@@ -114,7 +114,6 @@ const VOID_ACC_PIECES = [
 ];
 
 const TITLE_ICON_SRC = './brand/title.png';
-const FAVICON_SRC = './brand/favicon.png';
 
 const D1_COSTS = [20, 30, 40, 50, 40, 50, 60, 70, 60, 70, 80, 100, 100];
 const D2_COSTS = [50, 40, 50, 60, 70, 60, 70, 80, 100];
@@ -217,7 +216,6 @@ function isWeeklyCompleteForChar(weeklyState, criteria) {
   const activeKeys = WEEKLY_COLUMNS.filter((col) => Boolean(criteria?.[col.key])).map(
     (col) => col.key
   );
-  // Se nenhuma missão estiver marcada como critério, exige todas as 6
   const keysToCheck = activeKeys.length > 0 ? activeKeys : WEEKLY_COLUMNS.map((col) => col.key);
   return keysToCheck.every((key) => Boolean(weeklyState[key]));
 }
@@ -736,17 +734,37 @@ function PowerSelect({ value, onChange }) {
   const selected =
     POWER_RANGES.find((pr) => pr.id === resolvedValue) || POWER_RANGES[0];
 
+  const getTierBadge = (minK) => {
+    if (minK >= 1500) return { tag: 'END', cls: 'bg-fuchsia-500/20 text-fuchsia-200 border-fuchsia-400/40' };
+    if (minK >= 1000) return { tag: '1M+', cls: 'bg-purple-500/20 text-purple-200 border-purple-400/40' };
+    if (minK >= 800) return { tag: '3F·V4', cls: 'bg-sky-500/20 text-sky-200 border-sky-400/40' };
+    if (minK >= 550) return { tag: '3F·V1-2', cls: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40' };
+    if (minK >= 350) return { tag: '2F·V1-3', cls: 'bg-amber-500/20 text-amber-200 border-amber-400/40' };
+    return { tag: 'BASE', cls: 'bg-zinc-800 text-zinc-400 border-zinc-700/70' };
+  };
+
+  const tier = getTierBadge(selected.minK);
+
   return (
-    <div className="inline-flex items-center gap-1.5 bg-zinc-950 border border-zinc-700/80 hover:border-zinc-500 rounded-lg px-2 py-1 focus-within:ring-2 focus-within:ring-indigo-500/60">
+    <div
+      style={{ borderColor: `${selected.dotColor}88` }}
+      title={`${selected.label} • Patamar ${tier.tag}`}
+      className="inline-flex items-center gap-1.5 bg-zinc-950 border hover:brightness-110 rounded-lg px-2 py-1 focus-within:ring-2 focus-within:ring-indigo-500/60 transition-all"
+    >
       <span
-        className="w-3 h-3 rounded-full shrink-0 border border-black/30"
+        className="w-3 h-3 rounded-full shrink-0 border border-black/40 shadow-xs"
         style={{ backgroundColor: selected.dotColor }}
         aria-hidden="true"
       />
+      <span
+        className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border leading-none shrink-0 ${tier.cls}`}
+      >
+        {tier.tag}
+      </span>
       <select
         value={selected.id}
         onChange={(e) => onChange(e.target.value)}
-        className="bg-transparent text-xs font-medium text-zinc-100 focus:outline-none cursor-pointer pr-0.5"
+        className="bg-transparent text-xs font-semibold font-mono text-zinc-100 focus:outline-none cursor-pointer pr-0.5"
       >
         {POWER_RANGES.map((pr) => (
           <option key={pr.id} value={pr.id} className="bg-zinc-950 text-zinc-100">
@@ -767,6 +785,7 @@ export default function App() {
   const [cloudBusy, setCloudBusy] = useState(false);
   const [showCloudTutorial, setShowCloudTutorial] = useState(false);
   const [showWipeConfirm, setShowWipeConfirm] = useState(false);
+  const [showWeeklyResetConfirm, setShowWeeklyResetConfirm] = useState(false);
   const [titleImgError, setTitleImgError] = useState(false);
   const [activeTab, setActiveTab] = useState('weekly');
   const [searchQuery, setSearchQuery] = useState('');
@@ -876,7 +895,6 @@ export default function App() {
     return () => window.removeEventListener('resize', updateWidth);
   }, [activeTab, searchQuery, onlyPendingWeekly, onlyFavorites, powerFilter, sortCriteria, uiPrefs.compactMode]);
 
-  // Atalhos globais de teclado: '/' foca na busca, '1-9' troca de aba, 'Esc' limpa filtros ou fecha modais
   useEffect(() => {
     const onKeyDown = (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -892,6 +910,10 @@ export default function App() {
       if (e.key === 'Escape') {
         if (showWipeConfirm) {
           setShowWipeConfirm(false);
+          return;
+        }
+        if (showWeeklyResetConfirm) {
+          setShowWeeklyResetConfirm(false);
           return;
         }
         if (showCloudTutorial) {
@@ -927,6 +949,7 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
     showWipeConfirm,
+    showWeeklyResetConfirm,
     showCloudTutorial,
     searchQuery,
     onlyPendingWeekly,
@@ -1138,8 +1161,19 @@ export default function App() {
     let closestVoidBox = null;
     let favoritesCount = 0;
     let endgameCount = 0;
-    let totalAwakeningWeeksLeft = 0;
-    let closestAwakening = null;
+    let completedVoidSetPieces = 0;
+    let completedVoidAccPieces = 0;
+    let fullVoidSetChars = 0;
+    let fullVoidAccChars = 0;
+    let totalDimCores = 0;
+    let totalChaosFrags = 0;
+    let completeEarringChars = 0;
+    let chars1000kPlus = 0;
+    let chars1500kPlus = 0;
+
+    const totalVoidSetPieces = orderedCharacters.length * VOID_SET_PIECES.length;
+    const totalVoidAccPieces = orderedCharacters.length * VOID_ACC_PIECES.length;
+    const totalVoidPiecesAll = totalVoidSetPieces + totalVoidAccPieces;
 
     for (const char of orderedCharacters) {
       const st = saveData.characters[char.id] || createEmptyCharacterState();
@@ -1149,7 +1183,33 @@ export default function App() {
       const rangeObj = POWER_RANGES.find((p) => p.id === resolvedPower) || POWER_RANGES[0];
       if (rangeObj.minK >= 1000) {
         endgameCount += 1;
+        chars1000kPlus += 1;
       }
+      if (rangeObj.minK >= 1500) {
+        chars1500kPlus += 1;
+      }
+
+      const er = st.earrings || {};
+      const ms = st.milestones || {};
+      const dimCores = er.dimensionalCores ?? er.legendaryEarringFrags ?? 0;
+      const chaosFrags = er.chaosFragments ?? er.legendaryPiercingFrags ?? 0;
+      totalDimCores += dimCores;
+      totalChaosFrags += chaosFrags;
+      if (
+        ms.brincosLendarios &&
+        ms.piercingLendarios &&
+        ms.brincosCaos &&
+        ms.piercingCaos
+      ) {
+        completeEarringChars += 1;
+      }
+
+      const vsDone = VOID_SET_PIECES.filter((p) => Boolean(st.voidSet?.[p.key])).length;
+      const vaDone = VOID_ACC_PIECES.filter((p) => Boolean(st.voidAcc?.[p.key])).length;
+      completedVoidSetPieces += vsDone;
+      completedVoidAccPieces += vaDone;
+      if (vsDone === VOID_SET_PIECES.length) fullVoidSetChars += 1;
+      if (vaDone === VOID_ACC_PIECES.length) fullVoidAccChars += 1;
 
       const criteriaDone = criteriaColsForGlobal.filter((col) =>
         Boolean(st.weekly?.[col.key])
@@ -1185,23 +1245,16 @@ export default function App() {
           closestVoidBox = { charName: char.name, typeLabel: 'Acc.', missing: accMissingForBox };
         }
       }
-
-      const d1Checks = Array.isArray(st.awakening?.d1Checks) ? st.awakening.d1Checks : [];
-      const d2Checks = Array.isArray(st.awakening?.d2Checks) ? st.awakening.d2Checks : [];
-      const d1Weeks = calculateAwakeningWeeksRemaining(D1_STEPS, d1Checks);
-      const d2Weeks = calculateAwakeningWeeksRemaining(D2_STEPS, d2Checks);
-      totalAwakeningWeeksLeft += d1Weeks + d2Weeks;
-
-      if (d1Weeks > 0 && (!closestAwakening || d1Weeks < closestAwakening.weeks)) {
-        closestAwakening = { charName: char.name, track: 'D1', weeks: d1Weeks };
-      }
-      if (d2Weeks > 0 && (!closestAwakening || d2Weeks < closestAwakening.weeks)) {
-        closestAwakening = { charName: char.name, track: 'D2', weeks: d2Weeks };
-      }
     }
 
     const weeklyPct =
       maxWeeklyChecks > 0 ? Math.min(100, Math.round((totalWeeklyChecks / maxWeeklyChecks) * 100)) : 0;
+
+    const completedVoidPiecesAll = completedVoidSetPieces + completedVoidAccPieces;
+    const voidGearPct =
+      totalVoidPiecesAll > 0
+        ? Math.min(100, Math.round((completedVoidPiecesAll / totalVoidPiecesAll) * 100))
+        : 0;
 
     return {
       weeklyCompletedChars,
@@ -1215,10 +1268,61 @@ export default function App() {
       closestVoidBox,
       favoritesCount,
       endgameCount,
-      totalAwakeningWeeksLeft,
-      closestAwakening,
+      completedVoidSetPieces,
+      totalVoidSetPieces,
+      completedVoidAccPieces,
+      totalVoidAccPieces,
+      completedVoidPiecesAll,
+      totalVoidPiecesAll,
+      voidGearPct,
+      fullVoidSetChars,
+      fullVoidAccChars,
+      totalDimCores,
+      totalChaosFrags,
+      completeEarringChars,
+      chars1000kPlus,
+      chars1500kPlus,
     };
   }, [orderedCharacters, saveData.characters, weeklyCriteria]);
+
+  const accountSummaryText = useMemo(() => {
+    const lines = [
+      `📊 *Grand Chase Tracker — Resumo da Conta*`,
+      `• *Semanais:* ${accountSummary.weeklyCompletedChars}/${orderedCharacters.length} chars (${accountSummary.totalWeeklyChecks}/${accountSummary.maxWeeklyChecks} checks • ${accountSummary.weeklyPct}%)`,
+      `• *Calculadora Void:* ${accountSummary.totalVoidBoxes} ${accountSummary.totalVoidBoxes === 1 ? 'caixa' : 'caixas'} (${accountSummary.voidReadyChars} chars ≥40 • ${accountSummary.totalVoidHalfFrags} pela metade)`,
+      `• *Void Set & Acc:* ${accountSummary.completedVoidPiecesAll}/${accountSummary.totalVoidPiecesAll} peças (${accountSummary.voidGearPct}%) — Set: ${accountSummary.completedVoidSetPieces}/${accountSummary.totalVoidSetPieces} (${accountSummary.fullVoidSetChars} full) | Acc: ${accountSummary.completedVoidAccPieces}/${accountSummary.totalVoidAccPieces} (${accountSummary.fullVoidAccChars} full)`,
+      `• *Brincos & Recursos:* ${accountSummary.totalDimCores} Núcleos Dim. | ${accountSummary.totalChaosFrags} Frag. Caos | ${accountSummary.completeEarringChars} full brincos`,
+      `• *Mains & Poder:* ★ ${accountSummary.favoritesCount} mains | ${accountSummary.chars1000kPlus} chars 1000k+ | ${accountSummary.chars1500kPlus} chars 1500k+`,
+    ];
+    return lines.join('\n');
+  }, [accountSummary, orderedCharacters.length]);
+
+  const handleCopyAccountSummary = async () => {
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(accountSummaryText);
+        showBanner('Resumo da conta copiado para a área de transferência!');
+        return;
+      }
+    } catch {
+      // Fallback abaixo se clipboard API não estiver disponível
+    }
+
+    try {
+      const textarea = document.createElement('textarea');
+      textarea.value = accountSummaryText;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      showBanner('Resumo da conta copiado para a área de transferência!');
+    } catch (err) {
+      showBanner('Não foi possível copiar automaticamente: ' + err.message);
+    }
+  };
 
   const filteredCharacters = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -1319,6 +1423,74 @@ export default function App() {
     }));
   };
 
+  const handleBulkCompleteDisplayedWeekly = () => {
+    if (filteredCharacters.length === 0) return;
+    const snapshot = saveData;
+    const targetIds = new Set(filteredCharacters.map((c) => c.id));
+    setSaveData((prev) => {
+      const nextCharacters = { ...prev.characters };
+      for (const c of CHARACTERS) {
+        if (!targetIds.has(c.id)) continue;
+        const cur = nextCharacters[c.id] || createEmptyCharacterState();
+        nextCharacters[c.id] = {
+          ...cur,
+          weekly: {
+            furnace: true,
+            altar: true,
+            tower: true,
+            voidArmor: true,
+            voidAcc: true,
+            abyssPath: true,
+          },
+          epicDungeon: {
+            furnace: true,
+            altar: true,
+            tower: true,
+          },
+        };
+      }
+      return { ...prev, characters: nextCharacters };
+    });
+    showBanner(
+      `Semanais marcadas como concluídas em lote para ${filteredCharacters.length} personagem(ns) exibido(s).`,
+      snapshot
+    );
+  };
+
+  const handleBulkClearDisplayedWeekly = () => {
+    if (filteredCharacters.length === 0) return;
+    const snapshot = saveData;
+    const targetIds = new Set(filteredCharacters.map((c) => c.id));
+    setSaveData((prev) => {
+      const nextCharacters = { ...prev.characters };
+      for (const c of CHARACTERS) {
+        if (!targetIds.has(c.id)) continue;
+        const cur = nextCharacters[c.id] || createEmptyCharacterState();
+        nextCharacters[c.id] = {
+          ...cur,
+          weekly: {
+            furnace: false,
+            altar: false,
+            tower: false,
+            voidArmor: false,
+            voidAcc: false,
+            abyssPath: false,
+          },
+          epicDungeon: {
+            furnace: false,
+            altar: false,
+            tower: false,
+          },
+        };
+      }
+      return { ...prev, characters: nextCharacters };
+    });
+    showBanner(
+      `Semanais limpas em lote para ${filteredCharacters.length} personagem(ns) exibido(s).`,
+      snapshot
+    );
+  };
+
   const handleDragStart = (e, charId) => {
     setDraggedCharId(charId);
     try {
@@ -1383,7 +1555,8 @@ export default function App() {
     const snapshot = saveData;
     const latestReset = getLatestWednesdayResetMs(Date.now());
     setSaveData((prev) => applyWeeklyResetToData(prev, Math.max(prev.lastWeeklyResetMs, latestReset)));
-    showBanner('Atividades semanais resetadas manualmente.', snapshot);
+    setShowWeeklyResetConfirm(false);
+    showBanner('Atividades semanais resetadas manualmente em todos os 25 personagens.', snapshot);
   };
 
   const handleExportJson = () => {
@@ -1518,7 +1691,7 @@ export default function App() {
                         {isCriterion && (
                           <span
                             title="Faz parte do critério de semanal completa"
-                            className="text-[10px] px-1 py-0.2 rounded bg-teal-500/20 text-teal-300 border border-teal-500/40 font-mono"
+                            className="text-[10px] px-1 py-0.5 rounded bg-teal-500/20 text-teal-300 border border-teal-500/40 font-mono leading-none"
                           >
                             ★
                           </span>
@@ -2213,7 +2386,6 @@ export default function App() {
         </div>
 
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-          {/* BLOCO 1: VOID ARMADURAS */}
           <div className="overflow-x-auto max-h-[70vh] overflow-y-auto rounded-xl border border-zinc-800/90 bg-[#111827]/90 shadow-lg shadow-black/20">
             <div className="bg-[#0a0f1a] border-b border-zinc-800 py-2.5 px-3 text-center text-xs sm:text-sm font-bold uppercase tracking-wider text-indigo-200">
               Void Armaduras
@@ -2227,6 +2399,7 @@ export default function App() {
                   <th className="py-2.5 px-2 text-center bg-[#0d1320]">Fragmentos inteiros</th>
                   <th className="py-2.5 px-2 text-center bg-[#0d1320]">Pela metade</th>
                   <th className="py-2.5 px-2 text-center bg-[#0d1320]">Total completo</th>
+                  <th className="py-2.5 px-2 text-center bg-[#0d1320]">Meta Restante</th>
                   <th className="py-2.5 px-2 text-center bg-[#0d1320]">Fez essa semana?</th>
                 </tr>
               </thead>
@@ -2246,7 +2419,8 @@ export default function App() {
                     VOID_SET_PIECES.length - VOID_SET_PIECES.filter((p) => vs[p.key]).length
                   );
                   const targetFrags = remainingPieces * ARMOR_FRAGS_PER_PIECE;
-                  const readyForSet = targetFrags === 0 || totalComplete >= targetFrags;
+                  const missingForSet = Math.max(0, targetFrags - totalComplete);
+                  const readyForSet = targetFrags === 0 || missingForSet === 0;
                   const doneWeekly = Boolean(st.weekly?.voidArmor);
 
                   return (
@@ -2325,6 +2499,25 @@ export default function App() {
                             : totalComplete}
                         </span>
                       </td>
+                      <td className={`${compact ? 'py-1' : 'py-1.5'} px-2 text-center font-mono text-xs`}>
+                        {remainingPieces === 0 ? (
+                          <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                            Set Full
+                          </span>
+                        ) : missingForSet === 0 ? (
+                          <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-200 border border-emerald-400/50 font-semibold">
+                            Pronto ({remainingPieces}p)
+                          </span>
+                        ) : (
+                          <span
+                            title={`${remainingPieces} peça(s) restante(s) × ${ARMOR_FRAGS_PER_PIECE} = ${targetFrags} frags`}
+                            className="text-zinc-300"
+                          >
+                            -{missingForSet}{' '}
+                            <span className="text-[10px] text-zinc-400">({remainingPieces}p)</span>
+                          </span>
+                        )}
+                      </td>
                       <td className={`${compact ? 'py-1' : 'py-1.5'} px-2 text-center`}>
                         <CheckBoxButton
                           checked={doneWeekly}
@@ -2345,7 +2538,6 @@ export default function App() {
             </table>
           </div>
 
-          {/* BLOCO 2: VOID ACESSÓRIOS */}
           <div className="overflow-x-auto max-h-[70vh] overflow-y-auto rounded-xl border border-zinc-800/90 bg-[#111827]/90 shadow-lg shadow-black/20">
             <div className="bg-[#0a0f1a] border-b border-zinc-800 py-2.5 px-3 text-center text-xs sm:text-sm font-bold uppercase tracking-wider text-purple-200">
               Void Acessórios
@@ -2359,6 +2551,7 @@ export default function App() {
                   <th className="py-2.5 px-2 text-center bg-[#0d1320]">Fragmentos inteiros</th>
                   <th className="py-2.5 px-2 text-center bg-[#0d1320]">Pela metade</th>
                   <th className="py-2.5 px-2 text-center bg-[#0d1320]">Total completo</th>
+                  <th className="py-2.5 px-2 text-center bg-[#0d1320]">Meta Restante</th>
                   <th className="py-2.5 px-2 text-center bg-[#0d1320]">Fez essa semana?</th>
                 </tr>
               </thead>
@@ -2378,7 +2571,8 @@ export default function App() {
                     VOID_ACC_PIECES.length - VOID_ACC_PIECES.filter((p) => va[p.key]).length
                   );
                   const targetFrags = remainingPieces * ACC_FRAGS_PER_PIECE;
-                  const readyForAcc = targetFrags === 0 || totalComplete >= targetFrags;
+                  const missingForAcc = Math.max(0, targetFrags - totalComplete);
+                  const readyForAcc = targetFrags === 0 || missingForAcc === 0;
                   const doneWeekly = Boolean(st.weekly?.voidAcc);
 
                   return (
@@ -2456,6 +2650,25 @@ export default function App() {
                             ? `${totalComplete} (${boxesCount} ${boxesCount === 1 ? 'caixa' : 'caixas'})`
                             : totalComplete}
                         </span>
+                      </td>
+                      <td className={`${compact ? 'py-1' : 'py-1.5'} px-2 text-center font-mono text-xs`}>
+                        {remainingPieces === 0 ? (
+                          <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                            Acc Full
+                          </span>
+                        ) : missingForAcc === 0 ? (
+                          <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-200 border border-emerald-400/50 font-semibold">
+                            Pronto ({remainingPieces}p)
+                          </span>
+                        ) : (
+                          <span
+                            title={`${remainingPieces} acessório(s) restante(s) × ${ACC_FRAGS_PER_PIECE} = ${targetFrags} frags`}
+                            className="text-zinc-300"
+                          >
+                            -{missingForAcc}{' '}
+                            <span className="text-[10px] text-zinc-400">({remainingPieces}p)</span>
+                          </span>
+                        )}
                       </td>
                       <td className={`${compact ? 'py-1' : 'py-1.5'} px-2 text-center`}>
                         <CheckBoxButton
@@ -3072,7 +3285,6 @@ export default function App() {
                   );
                 })}
                 <th className="py-3 px-3 text-center bg-[#0d1320]">Marcos</th>
-                <th className="py-3 px-3 text-center bg-[#0d1320]">Pendências</th>
                 <th className="py-3 px-2 text-center w-[92px] bg-[#0d1320]">Linha</th>
               </tr>
             </thead>
@@ -3082,13 +3294,6 @@ export default function App() {
                 const ms = st.milestones || {};
                 const count = milestoneCols.filter((m) => ms[m.key]).length;
                 const allRowDone = count === milestoneCols.length;
-                const missingCoreLabels = [
-                  !ms.arma17 ? 'Arma +17' : null,
-                  !ms.despertar1 ? 'D1' : null,
-                  !ms.despertar2 ? 'D2' : null,
-                  !ms.brincosCaos ? 'Brincos Caos' : null,
-                  !ms.piercingCaos ? 'Piercing Caos' : null,
-                ].filter(Boolean);
 
                 const toggleRow = () => {
                   const nextVal = !allRowDone;
@@ -3146,21 +3351,6 @@ export default function App() {
                     <td className={`${cellPadY} px-3 text-center`}>
                       <ProgressBadge done={count} total={milestoneCols.length} compact={compact} />
                     </td>
-                    <td className={`${cellPadY} px-2.5 text-center text-[11px]`}>
-                      {missingCoreLabels.length === 0 ? (
-                        <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-mono">
-                          Base OK
-                        </span>
-                      ) : (
-                        <span
-                          title={`Pendências essenciais: ${missingCoreLabels.join(', ')}`}
-                          className="inline-block max-w-[140px] truncate px-2 py-0.5 rounded bg-amber-500/10 text-amber-200 border border-amber-400/30 font-mono"
-                        >
-                          {missingCoreLabels.slice(0, 2).join(' • ')}
-                          {missingCoreLabels.length > 2 ? ` +${missingCoreLabels.length - 2}` : ''}
-                        </span>
-                      )}
-                    </td>
                     <td className={`${cellPadY} px-2 text-center`}>
                       <button
                         type="button"
@@ -3209,7 +3399,7 @@ export default function App() {
           </button>
           <button
             type="button"
-            onClick={handleManualWeeklyReset}
+            onClick={() => setShowWeeklyResetConfirm(true)}
             className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-400/40 transition-colors"
           >
             Reset Semanal
@@ -3316,6 +3506,28 @@ export default function App() {
             Última sincronização: <span className="font-mono text-zinc-200">{cloudConfig.lastSyncedAt}</span>
           </p>
         )}
+      </div>
+
+      <div className="rounded-2xl border border-zinc-800/90 bg-[#111827] p-5 space-y-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold text-white">Resumo Rápido da Conta (Texto / Discord)</h2>
+            <p className="text-xs text-zinc-400 mt-0.5">
+              Copie um panorama pronto da sua conta para colar no Discord, guilda ou anotações.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleCopyAccountSummary}
+            className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-200 border border-emerald-400/50 transition-colors"
+          >
+            Copiar Resumo
+          </button>
+        </div>
+
+        <pre className="w-full rounded-xl bg-zinc-950/90 border border-zinc-800/90 p-3.5 text-xs font-mono text-zinc-300 whitespace-pre-wrap leading-relaxed select-all">
+          {accountSummaryText}
+        </pre>
       </div>
     </div>
   );
@@ -3472,7 +3684,7 @@ export default function App() {
         </div>
 
         <div className="max-w-[1640px] mx-auto px-3 sm:px-6 pb-3 space-y-1.5">
-          <div className="flex items-center justify-between gap-2 text-[11px] text-zinc-400">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400">
             <span>
               Dica: aperte a tecla{' '}
               <kbd className="px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-700 font-mono text-[10px] text-zinc-200">
@@ -3484,6 +3696,28 @@ export default function App() {
               </kbd>{' '}
               correspondente para ir direto para a aba.
             </span>
+
+            {activeTab === 'weekly' && filteredCharacters.length > 0 && (
+              <div className="flex items-center gap-1.5">
+                <span className="text-[10px] uppercase tracking-wider text-zinc-500">
+                  Lote ({filteredCharacters.length}):
+                </span>
+                <button
+                  type="button"
+                  onClick={handleBulkCompleteDisplayedWeekly}
+                  className="px-2 py-0.5 rounded bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 border border-emerald-400/40 text-[11px] font-semibold transition-colors"
+                >
+                  Marcar Semana Full
+                </button>
+                <button
+                  type="button"
+                  onClick={handleBulkClearDisplayedWeekly}
+                  className="px-2 py-0.5 rounded bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-700 text-[11px] font-semibold transition-colors"
+                >
+                  Limpar Semana
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="flex items-center gap-1.5 overflow-x-auto">
@@ -3524,7 +3758,7 @@ export default function App() {
         </div>
       </header>
 
-      {/* PAINEL DE RESUMO GERAL DA CONTA (REFORMULADO) */}
+      {/* PAINEL DE RESUMO GERAL DA CONTA */}
       {uiPrefs.showDashboard && (
         <section className="max-w-[1640px] w-full mx-auto px-3 sm:px-6 pt-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
@@ -3604,55 +3838,71 @@ export default function App() {
               </div>
             </button>
 
-            <button
-              type="button"
-              onClick={() => setActiveTab('awakening')}
-              className="text-left rounded-xl border border-zinc-800/90 bg-[#111827]/95 hover:border-indigo-500/45 px-3.5 py-3 transition-colors flex flex-col justify-between gap-1.5"
-            >
+            <div className="rounded-xl border border-zinc-800/90 bg-[#111827]/95 hover:border-indigo-500/45 px-3.5 py-3 transition-colors flex flex-col justify-between gap-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] uppercase tracking-wider text-zinc-400">
-                  Despertar D1 / D2
+                  Void Set & Void Acc
                 </span>
-                <span className="text-[11px] font-mono text-indigo-300">
-                  {accountSummary.totalAwakeningWeeksLeft}s total
-                </span>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('voidSet')}
+                    className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-200 border border-indigo-400/40 transition-colors"
+                  >
+                    Set
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('voidAcc')}
+                    className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-purple-500/15 hover:bg-purple-500/25 text-purple-200 border border-purple-400/40 transition-colors"
+                  >
+                    Acc
+                  </button>
+                </div>
               </div>
               <div className="flex items-baseline justify-between gap-2">
-                {accountSummary.closestAwakening ? (
-                  <>
-                    <span className="text-sm sm:text-base font-bold text-indigo-200 truncate">
-                      {accountSummary.closestAwakening.charName} ({accountSummary.closestAwakening.track})
-                    </span>
-                    <span className="text-xs font-mono text-amber-300 shrink-0">
-                      {accountSummary.closestAwakening.weeks}{' '}
-                      {accountSummary.closestAwakening.weeks === 1 ? 'sem.' : 'sems.'}
-                    </span>
-                  </>
-                ) : (
-                  <span className="text-sm font-semibold text-emerald-300">
-                    Todos concluídos!
-                  </span>
-                )}
+                <span className="text-base sm:text-lg font-bold font-mono text-indigo-200">
+                  {accountSummary.completedVoidPiecesAll}/{accountSummary.totalVoidPiecesAll} peças
+                </span>
+                <span className="text-xs font-mono text-emerald-300">
+                  ({accountSummary.voidGearPct}%)
+                </span>
               </div>
-              <div className="text-[11px] text-zinc-400 truncate">
-                {accountSummary.closestAwakening
-                  ? 'Menor tempo restante entre as trilhas ativas'
-                  : 'Nenhuma etapa pendente no Despertar'}
+              <div className="space-y-1">
+                <div className="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-indigo-400 transition-all duration-300"
+                    style={{ width: `${accountSummary.voidGearPct}%` }}
+                  />
+                </div>
+                <p className="text-[10px] text-zinc-400 truncate">
+                  Set: <strong className="text-zinc-200">{accountSummary.completedVoidSetPieces}/{accountSummary.totalVoidSetPieces}</strong> ({accountSummary.fullVoidSetChars} full) • Acc:{' '}
+                  <strong className="text-zinc-200">{accountSummary.completedVoidAccPieces}/{accountSummary.totalVoidAccPieces}</strong> ({accountSummary.fullVoidAccChars} full)
+                </p>
               </div>
-            </button>
+            </div>
 
             <div className="rounded-xl border border-zinc-800/90 bg-[#111827]/95 hover:border-amber-400/45 px-3.5 py-3 transition-colors flex flex-col justify-between gap-1.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] uppercase tracking-wider text-zinc-400">
-                  Mains & Endgame
+                  Mains, Brincos & Endgame
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setOnlyFavorites((v) => !v)}
-                  className="text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-400/40 transition-colors"
-                >
-                  {onlyFavorites ? 'Filtro ★ ativo' : 'Filtrar ★'}
-                </button>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setOnlyFavorites((v) => !v)}
+                    className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-400/40 transition-colors"
+                  >
+                    {onlyFavorites ? '★ Ativo' : '★ Mains'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('earrings')}
+                    className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 border border-sky-400/40 transition-colors"
+                  >
+                    Brincos
+                  </button>
+                </div>
               </div>
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-base sm:text-lg font-bold font-mono text-amber-200">
@@ -3662,10 +3912,10 @@ export default function App() {
                   {accountSummary.endgameCount} chars 1000k+
                 </span>
               </div>
-              <div className="text-[11px] text-zinc-400 truncate">
-                Atalhos: <span className="font-mono text-zinc-300">/</span> buscar •{' '}
-                <span className="font-mono text-zinc-300">1-9</span> abas •{' '}
-                <span className="font-mono text-zinc-300">Esc</span> limpar
+              <div className="text-[10px] text-zinc-400 truncate">
+                Núcleos: <strong className="font-mono text-indigo-200">{accountSummary.totalDimCores}</strong> • Caos:{' '}
+                <strong className="font-mono text-amber-200">{accountSummary.totalChaosFrags}</strong> •{' '}
+                <span className="text-emerald-300">{accountSummary.completeEarringChars}</span> full brincos
               </div>
             </div>
           </div>
@@ -3738,6 +3988,54 @@ export default function App() {
         Arraste qualquer linha de personagem para reordenar • Atalhos: <span className="font-mono text-zinc-400">/</span> buscar,{' '}
         <span className="font-mono text-zinc-400">1-9</span> abas, <span className="font-mono text-zinc-400">Esc</span> limpar • Dados salvos automaticamente no navegador
       </footer>
+
+      {showWeeklyResetConfirm && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setShowWeeklyResetConfirm(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-zinc-800 bg-[#111827] text-zinc-100 shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-800 bg-[#0d1320]">
+              <h3 className="text-base font-bold text-amber-200">Confirmar Reset Semanal</h3>
+              <button
+                type="button"
+                onClick={() => setShowWeeklyResetConfirm(false)}
+                className="text-zinc-400 hover:text-white px-2 py-1 rounded-lg hover:bg-zinc-800 text-sm font-bold"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="p-5 text-xs sm:text-sm text-zinc-300 space-y-2">
+              <p>
+                Isso vai desmarcar todas as missões semanais e masmorras épicas dos{' '}
+                <strong>25 personagens</strong> agora.
+              </p>
+              <p className="text-zinc-400 text-xs">
+                Se fizer por engano, você ainda poderá clicar em <strong>Desfazer</strong> no aviso após confirmar.
+              </p>
+            </div>
+            <div className="px-5 py-3.5 border-t border-zinc-800 bg-[#0d1320] flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowWeeklyResetConfirm(false)}
+                className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={handleManualWeeklyReset}
+                className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950"
+              >
+                Confirmar Reset Semanal
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {showWipeConfirm && (
         <div
