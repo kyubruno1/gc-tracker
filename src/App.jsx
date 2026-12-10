@@ -78,6 +78,16 @@ const POWER_RANGES = [
   { id: '2100k_plus', label: '2100k+', minK: 2100, dotColor: '#9869d1' },
 ];
 
+const HEADER_POWER_FILTERS = [
+  { id: 'all', label: 'Poder: Todos', minK: 0 },
+  { id: '350k_plus', label: 'Poder: 350k+ (2F - Void 1, 2, 3)', minK: 350 },
+  { id: '550k_plus', label: 'Poder: 550k+ (3F - Void 1 e 2 / 2F - Void 4)', minK: 550 },
+  { id: '700k_plus', label: 'Poder: 700k+', minK: 700 },
+  { id: '800k_plus', label: 'Poder: 800k+ (3F - Void 4)', minK: 800 },
+  { id: '1000k_plus', label: 'Poder: 1000k+', minK: 1000 },
+  { id: '1500k_plus', label: 'Poder: 1500k+', minK: 1500 },
+];
+
 const LEGACY_POWER_RANGE_MAP = {
   under_1_2m: '1100k_1200k',
   '1_2m_to_1_5m': '1400k_1500k',
@@ -1212,6 +1222,8 @@ export default function App() {
 
   const filteredCharacters = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    const activePowerFilterObj = HEADER_POWER_FILTERS.find((pf) => pf.id === powerFilter);
+
     const list = orderedCharacters.filter((c) => {
       const st = saveData.characters[c.id] || createEmptyCharacterState();
       if (q && !c.name.toLowerCase().includes(q)) return false;
@@ -1219,12 +1231,10 @@ export default function App() {
       if (onlyPendingWeekly) {
         if (isWeeklyCompleteForChar(st.weekly, weeklyCriteria)) return false;
       }
-      if (powerFilter !== 'all') {
+      if (activePowerFilterObj && activePowerFilterObj.minK > 0) {
         const resolvedPower = LEGACY_POWER_RANGE_MAP[st.powerRange] || st.powerRange;
         const rangeObj = POWER_RANGES.find((p) => p.id === resolvedPower) || POWER_RANGES[0];
-        if (powerFilter === '700k_plus' && rangeObj.minK < 700) return false;
-        if (powerFilter === '1000k_plus' && rangeObj.minK < 1000) return false;
-        if (powerFilter === '1500k_plus' && rangeObj.minK < 1500) return false;
+        if (rangeObj.minK < activePowerFilterObj.minK) return false;
       }
       return true;
     });
@@ -2197,8 +2207,7 @@ export default function App() {
             <strong className="text-amber-300">40 fragmentos inteiros = 1 caixa</strong> (destacado em dourado).
           </span>
           <span className="text-zinc-400">
-            Marcar <strong className="text-zinc-200">Fez essa semana?</strong> adiciona{' '}
-            <strong className="text-emerald-300">+1</strong> inteiro e sincroniza com{' '}
+            Marcar <strong className="text-zinc-200">Fez essa semana?</strong> sincroniza com{' '}
             <strong className="text-teal-200">Semanais</strong>.
           </span>
         </div>
@@ -2218,7 +2227,6 @@ export default function App() {
                   <th className="py-2.5 px-2 text-center bg-[#0d1320]">Fragmentos inteiros</th>
                   <th className="py-2.5 px-2 text-center bg-[#0d1320]">Pela metade</th>
                   <th className="py-2.5 px-2 text-center bg-[#0d1320]">Total completo</th>
-                  <th className="py-2.5 px-2 text-center bg-[#0d1320]">Meta / Semanas</th>
                   <th className="py-2.5 px-2 text-center bg-[#0d1320]">Fez essa semana?</th>
                 </tr>
               </thead>
@@ -2238,8 +2246,6 @@ export default function App() {
                     VOID_SET_PIECES.length - VOID_SET_PIECES.filter((p) => vs[p.key]).length
                   );
                   const targetFrags = remainingPieces * ARMOR_FRAGS_PER_PIECE;
-                  const missingForSet = Math.max(0, targetFrags - totalComplete);
-                  const estWeeksForSet = missingForSet;
                   const readyForSet = targetFrags === 0 || totalComplete >= targetFrags;
                   const doneWeekly = Boolean(st.weekly?.voidArmor);
 
@@ -2319,38 +2325,14 @@ export default function App() {
                             : totalComplete}
                         </span>
                       </td>
-                      <td className={`${compact ? 'py-1' : 'py-1.5'} px-2 text-center font-mono text-[11px]`}>
-                        {remainingPieces === 0 ? (
-                          <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                            Set Full
-                          </span>
-                        ) : missingForSet === 0 ? (
-                          <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-200 border border-emerald-400/50 font-semibold">
-                            Pronto ({targetFrags})
-                          </span>
-                        ) : (
-                          <span
-                            title={`Faltam ${missingForSet} fragmentos inteiros de ${targetFrags} para fechar as ${remainingPieces} peças restantes`}
-                            className="text-zinc-300"
-                          >
-                            Falta <strong className="text-indigo-300">{missingForSet}</strong>/{targetFrags}{' '}
-                            <span className="text-zinc-500">(~{estWeeksForSet}s)</span>
-                          </span>
-                        )}
-                      </td>
                       <td className={`${compact ? 'py-1' : 'py-1.5'} px-2 text-center`}>
                         <CheckBoxButton
                           checked={doneWeekly}
                           onChange={(val) =>
-                            updateCharacter(char.id, (prev) => {
-                              const prevFull = prev.voidCalc?.armorFull ?? 0;
-                              const nextFull = val ? prevFull + 1 : Math.max(0, prevFull - 1);
-                              return {
-                                ...prev,
-                                weekly: { ...prev.weekly, voidArmor: val },
-                                voidCalc: { ...prev.voidCalc, armorFull: nextFull },
-                              };
-                            })
+                            updateCharacter(char.id, (prev) => ({
+                              ...prev,
+                              weekly: { ...prev.weekly, voidArmor: val },
+                            }))
                           }
                           title="Sincronizado com Semanais (Void Armadura)"
                           compact={compact}
@@ -2377,7 +2359,6 @@ export default function App() {
                   <th className="py-2.5 px-2 text-center bg-[#0d1320]">Fragmentos inteiros</th>
                   <th className="py-2.5 px-2 text-center bg-[#0d1320]">Pela metade</th>
                   <th className="py-2.5 px-2 text-center bg-[#0d1320]">Total completo</th>
-                  <th className="py-2.5 px-2 text-center bg-[#0d1320]">Meta / Semanas</th>
                   <th className="py-2.5 px-2 text-center bg-[#0d1320]">Fez essa semana?</th>
                 </tr>
               </thead>
@@ -2397,8 +2378,6 @@ export default function App() {
                     VOID_ACC_PIECES.length - VOID_ACC_PIECES.filter((p) => va[p.key]).length
                   );
                   const targetFrags = remainingPieces * ACC_FRAGS_PER_PIECE;
-                  const missingForAcc = Math.max(0, targetFrags - totalComplete);
-                  const estWeeksForAcc = missingForAcc;
                   const readyForAcc = targetFrags === 0 || totalComplete >= targetFrags;
                   const doneWeekly = Boolean(st.weekly?.voidAcc);
 
@@ -2478,38 +2457,14 @@ export default function App() {
                             : totalComplete}
                         </span>
                       </td>
-                      <td className={`${compact ? 'py-1' : 'py-1.5'} px-2 text-center font-mono text-[11px]`}>
-                        {remainingPieces === 0 ? (
-                          <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                            Acc Full
-                          </span>
-                        ) : missingForAcc === 0 ? (
-                          <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-200 border border-emerald-400/50 font-semibold">
-                            Pronto ({targetFrags})
-                          </span>
-                        ) : (
-                          <span
-                            title={`Faltam ${missingForAcc} fragmentos inteiros de ${targetFrags} para fechar os ${remainingPieces} acessórios restantes`}
-                            className="text-zinc-300"
-                          >
-                            Falta <strong className="text-purple-300">{missingForAcc}</strong>/{targetFrags}{' '}
-                            <span className="text-zinc-500">(~{estWeeksForAcc}s)</span>
-                          </span>
-                        )}
-                      </td>
                       <td className={`${compact ? 'py-1' : 'py-1.5'} px-2 text-center`}>
                         <CheckBoxButton
                           checked={doneWeekly}
                           onChange={(val) =>
-                            updateCharacter(char.id, (prev) => {
-                              const prevFull = prev.voidCalc?.accFull ?? 0;
-                              const nextFull = val ? prevFull + 1 : Math.max(0, prevFull - 1);
-                              return {
-                                ...prev,
-                                weekly: { ...prev.weekly, voidAcc: val },
-                                voidCalc: { ...prev.voidCalc, accFull: nextFull },
-                              };
-                            })
+                            updateCharacter(char.id, (prev) => ({
+                              ...prev,
+                              weekly: { ...prev.weekly, voidAcc: val },
+                            }))
                           }
                           title="Sincronizado com Semanais (Void Acessório)"
                           compact={compact}
@@ -3446,13 +3401,14 @@ export default function App() {
             <select
               value={powerFilter}
               onChange={(e) => setPowerFilter(e.target.value)}
-              title="Filtrar por faixa mínima de poder"
+              title="Filtrar exibição por faixa mínima de poder e rotas de farm"
               className="bg-zinc-950 border border-zinc-800 hover:border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 cursor-pointer"
             >
-              <option value="all">Poder: Todos</option>
-              <option value="700k_plus">Poder: 700k+</option>
-              <option value="1000k_plus">Poder: 1000k+</option>
-              <option value="1500k_plus">Poder: 1500k+</option>
+              {HEADER_POWER_FILTERS.map((pf) => (
+                <option key={pf.id} value={pf.id}>
+                  {pf.label}
+                </option>
+              ))}
             </select>
 
             <select
