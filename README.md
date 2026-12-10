@@ -1,16 +1,62 @@
-# React + Vite
+# Grand Chase Tracker
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Aplicação web em React + Tailwind CSS para acompanhar o progresso semanal, equipamentos Void, Despertar, Brincos/Piercings, Runas de Raiva e marcos dos **25 personagens** do *Grand Chase*.
 
-Currently, two official plugins are available:
+## Funcionalidades
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Semanais com Critérios Configuráveis e Reset Automático:**
+  - Acompanhamento de **Fornalha**, **Altar**, **Torre**, **Void Armadura**, **Void Acessório** e **Caminho Abissal**.
+  - Escolha quais missões definem a conclusão da semana para cada personagem, com contador regressivo até o reset automático às **quartas-feiras às 03:00 BRT** (`06:00 UTC`), além de reset manual com confirmação e opção de **Desfazer**.
+- **Calculadora Void, Void Set & Void Acc:**
+  - Conversão automática de fragmentos pela metade (`2 = 1` completo) e destaque para caixas (`40` fragmentos completos), além de comparação com as peças restantes de **Void Set** (7 peças) e **Void Acc** (5 peças).
+- **Despertar (D1 e D2):**
+  - Controle unificado das etapas de **Despertar 1** e **Despertar 2** com estimativa de semanas restantes considerando ganho semanal de `100 pts` e teto acumulado de `200 pts`, sincronizado com a aba **Marcos**.
+- **Brincos & Piercings:**
+  - Registro de **Núcleos Dimensionais** e **Fragmentos do Caos** com botões rápidos (`+1`, `+5`, `+10`) e cálculo do que falta para Lendários e Caos.
+- **Marcos, Faixas de Poder, Runas e Favoritos:**
+  - Acompanhamento de 17 marcos por personagem, seleção de faixa de poder com patamar visual, **Runas de Raiva**, `★ Favoritos`, filtros rápidos, ordenação temporária e reordenação por *drag-and-drop*.
+- **Persistência, Backup, Nuvem e Resumo:**
+  - Salvamento automático no `localStorage`, exportação/importação de backup em **JSON**, sincronização opcional via **JSONBin.io** e geração de resumo rápido da conta para copiar em texto/Discord.
+- **Atalhos de Teclado:**
+  - `/` para focar na busca, `1`–`9` para alternar entre as abas e `Esc` para fechar modais ou limpar filtros ativos.
 
-## React Compiler
+## Estrutura do Projeto
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```text
+gc-tracker/
+├── .github/
+│   └── workflows/
+│       └── deploy.yml          # Deploy automático para o GitHub Pages
+├── public/
+│   ├── brand/
+│   │   ├── title.png           # Ícone ao lado do título
+│   │   └── favicon.png         # Ícone da aba do navegador
+│   ├── avatars/                # Avatares .png por ID de personagem (ex.: elesis.png)
+│   └── runes/                  # Imagens rune-1.png até rune-5.png
+├── src/
+│   ├── App.jsx                 # Componente principal da aplicação
+│   ├── index.css               # Estilos globais e Tailwind CSS
+│   └── main.jsx                # Ponto de entrada do Vite
+├── index.html
+├── package.json
+└── vite.config.js
+```
 
-## Expanding the ESLint configuration
+## Como Rodar Localmente
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+1. Instale as dependências:
+   ```bash
+   npm install
+   ```
+2. Inicie o servidor de desenvolvimento:
+   ```bash
+   npm run dev
+   ```
+3. Para gerar a versão de produção:
+   ```bash
+   npm run build
+   ```
+
+## Deploy no GitHub Pages
+
+O repositório está configurado para publicar automaticamente a pasta `dist` via **GitHub Actions** a cada `push` na branch `main` (com `base: '/gc-tracker/'` no `vite.config.js`). Certifique-se de que **Settings > Pages > Source** esteja definido como **GitHub Actions**.
