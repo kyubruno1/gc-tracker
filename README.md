@@ -32,9 +32,14 @@ gc-tracker/
 │   │   ├── title.png           # Ícone ao lado do título
 │   │   └── favicon.png         # Ícone da aba do navegador
 │   ├── avatars/                # Avatares .png por ID de personagem (ex.: elesis.png)
-│   └── runes/                  # Imagens rune-1.png até rune-5.png
+│   └── runes/                  # Imagens runa1.png até runa5.png
 ├── src/
-│   ├── App.jsx                 # Componente principal da aplicação
+│   ├── constants/              # Personagens, faixas de poder, dados do jogo e chaves de storage
+│   ├── utils/                  # Reset semanal, cálculos de progressão, sanitização e testes unitários
+│   ├── hooks/                  # Hooks de drag-and-drop, atalhos de teclado e sync JSONBin.io
+│   ├── components/             # Componentes de UI, layout (Header/Resumo) e modais
+│   ├── tabs/                   # As 9 abas da aplicação isoladas em arquivos próprios
+│   ├── App.jsx                 # Orquestrador principal da aplicação
 │   ├── index.css               # Estilos globais e Tailwind CSS
 │   └── main.jsx                # Ponto de entrada do Vite
 ├── index.html
@@ -52,7 +57,11 @@ gc-tracker/
    ```bash
    npm run dev
    ```
-3. Para gerar a versão de produção:
+3. Execute os testes unitários:
+   ```bash
+   npm test
+   ```
+4. Para gerar a versão de produção:
    ```bash
    npm run build
    ```

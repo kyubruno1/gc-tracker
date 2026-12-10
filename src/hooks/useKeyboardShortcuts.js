@@ -1,0 +1,61 @@
+import { useEffect } from 'react';
+import { TABS } from '../constants/gameData';
+
+export function useKeyboardShortcuts({
+  searchInputRef,
+  modals,
+  hasActiveFilter,
+  clearFilters,
+  setActiveTab,
+}) {
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      const target = e.target;
+      const isInputField =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+
+      if (e.key === 'Escape') {
+        for (const modal of modals) {
+          if (modal.open) {
+            modal.close();
+            return;
+          }
+        }
+        if (hasActiveFilter) {
+          clearFilters();
+        }
+        if (isInputField) {
+          e.preventDefault();
+          searchInputRef.current?.blur();
+          if (document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur();
+          }
+        }
+        return;
+      }
+
+      if (isInputField) return;
+
+      if (e.key === '/') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        return;
+      }
+
+      const num = Number(e.key);
+      if (num >= 1 && num <= TABS.length) {
+        e.preventDefault();
+        setActiveTab(TABS[num - 1].id);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [searchInputRef, modals, hasActiveFilter, clearFilters, setActiveTab]);
+}
