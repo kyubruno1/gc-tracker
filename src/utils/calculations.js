@@ -1,0 +1,188 @@
+import { LEGACY_POWER_RANGE_MAP, POWER_RANGES } from '../constants/characters';
+import { VOID_ACC_PIECES, VOID_SET_PIECES, WEEKLY_COLUMNS } from '../constants/gameData';
+import { BOX_COST } from '../constants/storage';
+import { createEmptyCharacterState } from './storage';
+
+export function calculateAwakeningWeeksRemaining(steps, checks) {
+  const remainingCosts = steps
+    .filter((_, idx) => !Boolean(checks[idx]))
+    .map((s) => s.cost);
+
+  if (remainingCosts.length === 0) return 0;
+
+  const WEEKLY_GAIN = 100;
+  const MAX_BANK = 200;
+  let weeks = 0;
+  let bank = 0;
+  let stepIdx = 0;
+
+  while (stepIdx < remainingCosts.length && weeks < 200) {
+    weeks += 1;
+    bank = Math.min(MAX_BANK, bank + WEEKLY_GAIN);
+
+    while (stepIdx < remainingCosts.length && bank >= remainingCosts[stepIdx]) {
+      bank -= remainingCosts[stepIdx];
+      stepIdx += 1;
+    }
+  }
+
+  return weeks;
+}
+
+export function isWeeklyCompleteForChar(weeklyState, criteria) {
+  if (!weeklyState) return false;
+  const activeKeys = WEEKLY_COLUMNS.filter((col) => Boolean(criteria?.[col.key])).map(
+    (col) => col.key
+  );
+  const keysToCheck = activeKeys.length > 0 ? activeKeys : WEEKLY_COLUMNS.map((col) => col.key);
+  return keysToCheck.every((key) => Boolean(weeklyState[key]));
+}
+
+export function computeAccountSummary(orderedCharacters, charactersState, weeklyCriteria) {
+  let weeklyCompletedChars = 0;
+  let totalWeeklyChecks = 0;
+  const activeCriteriaCols = WEEKLY_COLUMNS.filter((col) => Boolean(weeklyCriteria?.[col.key]));
+  const criteriaColsForGlobal =
+    activeCriteriaCols.length > 0 ? activeCriteriaCols : WEEKLY_COLUMNS;
+  const maxWeeklyChecks = orderedCharacters.length * criteriaColsForGlobal.length;
+  let voidReadyChars = 0;
+  let totalVoidBoxes = 0;
+  let totalVoidHalfFrags = 0;
+  let closestVoidBox = null;
+  let favoritesCount = 0;
+  let endgameCount = 0;
+  let completedVoidSetPieces = 0;
+  let completedVoidAccPieces = 0;
+  let fullVoidSetChars = 0;
+  let fullVoidAccChars = 0;
+  let totalDimCores = 0;
+  let totalChaosFrags = 0;
+  let completeEarringChars = 0;
+  let chars1000kPlus = 0;
+  let chars1500kPlus = 0;
+
+  const totalVoidSetPieces = orderedCharacters.length * VOID_SET_PIECES.length;
+  const totalVoidAccPieces = orderedCharacters.length * VOID_ACC_PIECES.length;
+  const totalVoidPiecesAll = totalVoidSetPieces + totalVoidAccPieces;
+
+  for (const char of orderedCharacters) {
+    const st = charactersState[char.id] || createEmptyCharacterState();
+    if (st.favorite) favoritesCount += 1;
+
+    const resolvedPower = LEGACY_POWER_RANGE_MAP[st.powerRange] || st.powerRange;
+    const rangeObj = POWER_RANGES.find((p) => p.id === resolvedPower) || POWER_RANGES[0];
+    if (rangeObj.minK >= 1000) {
+      endgameCount += 1;
+      chars1000kPlus += 1;
+    }
+    if (rangeObj.minK >= 1500) {
+      chars1500kPlus += 1;
+    }
+
+    const er = st.earrings || {};
+    const ms = st.milestones || {};
+    const dimCores = er.dimensionalCores ?? er.legendaryEarringFrags ?? 0;
+    const chaosFrags = er.chaosFragments ?? er.legendaryPiercingFrags ?? 0;
+    totalDimCores += dimCores;
+    totalChaosFrags += chaosFrags;
+    if (
+      ms.brincosLendarios &&
+      ms.piercingLendarios &&
+      ms.brincosCaos &&
+      ms.piercingCaos
+    ) {
+      completeEarringChars += 1;
+    }
+
+    const vsDone = VOID_SET_PIECES.filter((p) => Boolean(st.voidSet?.[p.key])).length;
+    const vaDone = VOID_ACC_PIECES.filter((p) => Boolean(st.voidAcc?.[p.key])).length;
+    completedVoidSetPieces += vsDone;
+    completedVoidAccPieces += vaDone;
+    if (vsDone === VOID_SET_PIECES.length) fullVoidSetChars += 1;
+    if (vaDone === VOID_ACC_PIECES.length) fullVoidAccChars += 1;
+
+    const criteriaDone = criteriaColsForGlobal.filter((col) =>
+      Boolean(st.weekly?.[col.key])
+    ).length;
+    totalWeeklyChecks += criteriaDone;
+    if (isWeeklyCompleteForChar(st.weekly, weeklyCriteria)) {
+      weeklyCompletedChars += 1;
+    }
+
+    const armorHalf = st.voidCalc?.armorHalf ?? 0;
+    const accHalf = st.voidCalc?.accHalf ?? 0;
+    totalVoidHalfFrags += armorHalf + accHalf;
+
+    const armorTotal = (st.voidCalc?.armorFull ?? 0) + Math.floor(armorHalf / 2);
+    const accTotal = (st.voidCalc?.accFull ?? 0) + Math.floor(accHalf / 2);
+    const armorBoxes = Math.floor(armorTotal / BOX_COST);
+    const accBoxes = Math.floor(accTotal / BOX_COST);
+    totalVoidBoxes += armorBoxes + accBoxes;
+    if (armorBoxes > 0 || accBoxes > 0) {
+      voidReadyChars += 1;
+    }
+
+    const armorMissingForBox = BOX_COST - (armorTotal % BOX_COST);
+    if (armorTotal > 0 && armorMissingForBox < BOX_COST) {
+      if (!closestVoidBox || armorMissingForBox < closestVoidBox.missing) {
+        closestVoidBox = { charName: char.name, typeLabel: 'Arm.', missing: armorMissingForBox };
+      }
+    }
+
+    const accMissingForBox = BOX_COST - (accTotal % BOX_COST);
+    if (accTotal > 0 && accMissingForBox < BOX_COST) {
+      if (!closestVoidBox || accMissingForBox < closestVoidBox.missing) {
+        closestVoidBox = { charName: char.name, typeLabel: 'Acc.', missing: accMissingForBox };
+      }
+    }
+  }
+
+  const weeklyPct =
+    maxWeeklyChecks > 0 ? Math.min(100, Math.round((totalWeeklyChecks / maxWeeklyChecks) * 100)) : 0;
+
+  const completedVoidPiecesAll = completedVoidSetPieces + completedVoidAccPieces;
+  const voidGearPct =
+    totalVoidPiecesAll > 0
+      ? Math.min(100, Math.round((completedVoidPiecesAll / totalVoidPiecesAll) * 100))
+      : 0;
+
+  return {
+    weeklyCompletedChars,
+    totalWeeklyChecks,
+    maxWeeklyChecks,
+    weeklyPct,
+    criteriaLabels: criteriaColsForGlobal.map((c) => c.label),
+    voidReadyChars,
+    totalVoidBoxes,
+    totalVoidHalfFrags,
+    closestVoidBox,
+    favoritesCount,
+    endgameCount,
+    completedVoidSetPieces,
+    totalVoidSetPieces,
+    completedVoidAccPieces,
+    totalVoidAccPieces,
+    completedVoidPiecesAll,
+    totalVoidPiecesAll,
+    voidGearPct,
+    fullVoidSetChars,
+    fullVoidAccChars,
+    totalDimCores,
+    totalChaosFrags,
+    completeEarringChars,
+    chars1000kPlus,
+    chars1500kPlus,
+  };
+}
+
+export function formatAccountSummaryText(accountSummary, totalChars) {
+  const lines = [
+    `📊 *Grand Chase Tracker — Resumo da Conta*`,
+    `• *Semanais:* ${accountSummary.weeklyCompletedChars}/${totalChars} chars (${accountSummary.totalWeeklyChecks}/${accountSummary.maxWeeklyChecks} checks • ${accountSummary.weeklyPct}%)`,
+    `• *Calculadora Void:* ${accountSummary.totalVoidBoxes} ${accountSummary.totalVoidBoxes === 1 ? 'caixa' : 'caixas'} (${accountSummary.voidReadyChars} chars ≥40 • ${accountSummary.totalVoidHalfFrags} pela metade)`,
+    `• *Void Set & Acc:* ${accountSummary.completedVoidPiecesAll}/${accountSummary.totalVoidPiecesAll} peças (${accountSummary.voidGearPct}%) — Set: ${accountSummary.completedVoidSetPieces}/${accountSummary.totalVoidSetPieces} (${accountSummary.fullVoidSetChars} full) | Acc: ${accountSummary.completedVoidAccPieces}/${accountSummary.totalVoidAccPieces} (${accountSummary.fullVoidAccChars} full)`,
+    `• *Brincos & Recursos:* ${accountSummary.totalDimCores.toLocaleString('pt-BR')} Núcleos Dim. | ${accountSummary.totalChaosFrags.toLocaleString('pt-BR')} Frag. Caos | ${accountSummary.completeEarringChars} full brincos`,
+    `• *Mains & Poder:* ★ ${accountSummary.favoritesCount} mains | ${accountSummary.chars1000kPlus} chars 1000k+ | ${accountSummary.chars1500kPlus} chars 1500k+`,
+  ];
+  return lines.join('\n');
+}

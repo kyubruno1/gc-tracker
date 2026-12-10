@@ -1,0 +1,237 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { CharacterBadge } from '../components/ui/CharacterBadge';
+import { CheckBoxButton } from '../components/ui/CheckBoxButton';
+import { PowerSelect } from '../components/ui/PowerSelect';
+import { ProgressBadge } from '../components/ui/ProgressBadge';
+import { MILESTONE_KEYS } from '../constants/gameData';
+import { createEmptyCharacterState } from '../utils/storage';
+
+const MILESTONE_COLS = [
+  { key: 'arma17', label: 'Arma +17' },
+  { key: 'andar30', label: 'Andar 30' },
+  { key: 'quatroSkill', label: '4 Skill' },
+  { key: 'esquiva2', label: 'Esquiva 2' },
+  { key: 'despertar1', label: 'Despertar 1' },
+  { key: 'despertar2', label: 'Despertar 2' },
+  ...MILESTONE_KEYS.filter(
+    (m) =>
+      ![
+        'arma17',
+        'andar30',
+        'quatroSkill',
+        'esquiva2',
+        'despertar1',
+        'despertar2',
+      ].includes(m.key)
+  ),
+];
+
+export function MilestonesTab({
+  filteredCharacters,
+  saveData,
+  setSaveData,
+  updateCharacter,
+  toggleCharacterFavorite,
+  setCharacterPowerRange,
+  showBanner,
+  compact,
+  cellPadY,
+  drag,
+}) {
+  const [scrollWidth, setScrollWidth] = useState(0);
+
+  const topScrollRef = useRef(null);
+  const tableScrollRef = useRef(null);
+  const tableRef = useRef(null);
+  const isSyncingRef = useRef(false);
+
+  useEffect(() => {
+    const updateWidth = () => {
+      if (tableRef.current) {
+        setScrollWidth(tableRef.current.scrollWidth);
+      }
+    };
+    updateWidth();
+    window.addEventListener('resize', updateWidth);
+    return () => window.removeEventListener('resize', updateWidth);
+  }, [filteredCharacters.length, compact]);
+
+  const handleTopScroll = (e) => {
+    if (isSyncingRef.current) return;
+    isSyncingRef.current = true;
+    if (tableScrollRef.current) {
+      tableScrollRef.current.scrollLeft = e.currentTarget.scrollLeft;
+    }
+    requestAnimationFrame(() => {
+      isSyncingRef.current = false;
+    });
+  };
+
+  const handleTableScroll = (e) => {
+    if (isSyncingRef.current) return;
+    isSyncingRef.current = true;
+    if (topScrollRef.current) {
+      topScrollRef.current.scrollLeft = e.currentTarget.scrollLeft;
+    }
+    requestAnimationFrame(() => {
+      isSyncingRef.current = false;
+    });
+  };
+
+  return (
+    <div className="space-y-1.5">
+      <div
+        ref={topScrollRef}
+        onScroll={handleTopScroll}
+        className="overflow-x-auto rounded-lg border border-zinc-800/80 bg-[#0d1320]/90 h-3.5"
+        title="Rolagem horizontal superior"
+      >
+        <div style={{ width: Math.max(scrollWidth, 1), height: '1px' }} />
+      </div>
+
+      <div
+        ref={tableScrollRef}
+        onScroll={handleTableScroll}
+        className="overflow-x-auto max-h-[72vh] overflow-y-auto rounded-xl border border-zinc-800/90 bg-[#111827]/90 shadow-lg shadow-black/20"
+      >
+        <table ref={tableRef} className="w-full border-collapse text-xs sm:text-sm">
+          <thead className="sticky top-0 z-20 shadow-sm">
+            <tr className="bg-[#0d1320] border-b border-zinc-800 text-zinc-300 text-xs uppercase tracking-wider">
+              <th className="py-3 px-3 text-left sticky left-0 bg-[#0d1320] z-30 w-[152px] sm:w-[212px] border-r border-zinc-800/80">
+                Personagem
+              </th>
+              <th className="py-3 px-3 text-center bg-[#0d1320]">Poder</th>
+              {MILESTONE_COLS.map((m) => {
+                const allColChecked =
+                  filteredCharacters.length > 0 &&
+                  filteredCharacters.every((c) => Boolean(saveData.characters[c.id]?.milestones?.[m.key]));
+
+                return (
+                  <th key={m.key} className="py-3 px-2.5 text-center bg-[#0d1320]">
+                    <div className="flex flex-col items-center gap-1.5">
+                      <span>{m.label}</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const snapshot = saveData;
+                          const nextVal = !allColChecked;
+                          setSaveData((prev) => {
+                            const nextCharacters = { ...prev.characters };
+                            for (const c of filteredCharacters) {
+                              const cur = nextCharacters[c.id] || createEmptyCharacterState();
+                              nextCharacters[c.id] = {
+                                ...cur,
+                                milestones: {
+                                  ...cur.milestones,
+                                  [m.key]: nextVal,
+                                },
+                              };
+                            }
+                            return { ...prev, characters: nextCharacters };
+                          });
+                          showBanner(
+                            `${nextVal ? 'Marcado' : 'Desmarcado'} "${m.label}" para ${filteredCharacters.length} personagem(ns).`,
+                            snapshot
+                          );
+                        }}
+                        className={`px-1.5 py-0.5 rounded text-[10px] font-semibold normal-case tracking-normal border transition-colors ${
+                          allColChecked
+                            ? 'bg-emerald-500/15 text-emerald-200 border-emerald-400/50 hover:bg-emerald-500/25'
+                            : 'bg-zinc-900 text-zinc-300 border-zinc-700 hover:bg-indigo-600/25 hover:border-indigo-500/50 hover:text-white'
+                        }`}
+                      >
+                        {allColChecked ? 'Limpar' : 'Todos'}
+                      </button>
+                    </div>
+                  </th>
+                );
+              })}
+              <th className="py-3 px-3 text-center bg-[#0d1320]">Marcos</th>
+              <th className="py-3 px-2 text-center w-[92px] bg-[#0d1320]">Linha</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-zinc-800/60">
+            {filteredCharacters.map((char) => {
+              const st = saveData.characters[char.id];
+              const ms = st.milestones || {};
+              const count = MILESTONE_COLS.filter((m) => ms[m.key]).length;
+              const allRowDone = count === MILESTONE_COLS.length;
+
+              const toggleRow = () => {
+                const nextVal = !allRowDone;
+                updateCharacter(char.id, (prev) => {
+                  const nextMilestones = { ...prev.milestones };
+                  for (const m of MILESTONE_COLS) {
+                    nextMilestones[m.key] = nextVal;
+                  }
+                  return { ...prev, milestones: nextMilestones };
+                });
+              };
+
+              return (
+                <tr
+                  key={char.id}
+                  draggable
+                  onDragStart={(e) => drag.handleDragStart(e, char.id)}
+                  onDragOver={(e) => drag.handleDragOver(e, char.id)}
+                  onDrop={(e) => drag.handleDrop(e, char.id)}
+                  onDragEnd={drag.handleDragEnd}
+                  className={`hover:bg-zinc-800/45 transition-colors ${
+                    drag.draggedCharId === char.id ? 'opacity-50' : ''
+                  } ${drag.dragOverCharId === char.id && drag.draggedCharId !== char.id ? 'border-t-2 border-t-indigo-400' : ''}`}
+                >
+                  <td className={`${cellPadY} px-3 sticky left-0 bg-[#111827] z-10 border-r border-zinc-800/70`}>
+                    <CharacterBadge
+                      char={char}
+                      isFavorite={Boolean(st.favorite)}
+                      onToggleFavorite={() => toggleCharacterFavorite(char.id)}
+                      compact={compact}
+                      isDragging={drag.draggedCharId === char.id}
+                      isDragOver={drag.dragOverCharId === char.id}
+                    />
+                  </td>
+                  <td className={`${cellPadY} px-2 text-center`}>
+                    <PowerSelect
+                      value={st.powerRange}
+                      onChange={(val) => setCharacterPowerRange(char.id, val)}
+                    />
+                  </td>
+                  {MILESTONE_COLS.map((m) => (
+                    <td key={m.key} className={`${cellPadY} px-2 text-center`}>
+                      <CheckBoxButton
+                        checked={Boolean(ms[m.key])}
+                        onChange={(val) =>
+                          updateCharacter(char.id, (prev) => ({
+                            ...prev,
+                            milestones: { ...prev.milestones, [m.key]: val },
+                          }))
+                        }
+                        compact={compact}
+                      />
+                    </td>
+                  ))}
+                  <td className={`${cellPadY} px-3 text-center`}>
+                    <ProgressBadge done={count} total={MILESTONE_COLS.length} compact={compact} />
+                  </td>
+                  <td className={`${cellPadY} px-2 text-center`}>
+                    <button
+                      type="button"
+                      onClick={toggleRow}
+                      className={`px-2 py-1 rounded-md text-[11px] font-semibold border transition-colors ${
+                        allRowDone
+                          ? 'bg-emerald-500/15 text-emerald-200 border-emerald-400/50 hover:bg-emerald-500/25'
+                          : 'bg-zinc-900 text-zinc-200 border-zinc-700 hover:bg-emerald-600/25 hover:border-emerald-500/50'
+                      }`}
+                    >
+                      {allRowDone ? 'Limpar' : 'Full'}
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

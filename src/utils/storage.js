@@ -1,0 +1,276 @@
+import { CHARACTERS, LEGACY_POWER_RANGE_MAP, POWER_RANGES } from '../constants/characters';
+import {
+  D1_STEPS,
+  D2_STEPS,
+  DEFAULT_WEEKLY_CRITERIA,
+  MILESTONE_KEYS,
+  WEEKLY_COLUMNS,
+} from '../constants/gameData';
+import {
+  CLOUD_CONFIG_KEY,
+  STORAGE_KEY,
+  UI_PREFS_KEY,
+  WEEKLY_CRITERIA_KEY,
+} from '../constants/storage';
+import { getLatestWednesdayResetMs } from './dateReset';
+
+export function createEmptyCharacterState() {
+  const milestones = {};
+  for (const m of MILESTONE_KEYS) {
+    milestones[m.key] = false;
+  }
+
+  return {
+    favorite: false,
+    powerRange: '100k_200k',
+    weekly: {
+      furnace: false,
+      altar: false,
+      tower: false,
+      voidArmor: false,
+      voidAcc: false,
+      abyssPath: false,
+    },
+    epicDungeon: {
+      furnace: false,
+      altar: false,
+      tower: false,
+    },
+    earrings: {
+      dimensionalCores: 0,
+      chaosFragments: 0,
+      legendaryEarringFrags: 0,
+      legendaryPiercingFrags: 0,
+    },
+    voidSet: {
+      weapon: false,
+      helm: false,
+      upper: false,
+      lower: false,
+      gloves: false,
+      shoes: false,
+      cape: false,
+    },
+    voidAcc: {
+      diadema: false,
+      mascara: false,
+      asas: false,
+      facas: false,
+      escudos: false,
+    },
+    voidCalc: {
+      armorFull: 0,
+      armorHalf: 0,
+      accFull: 0,
+      accHalf: 0,
+    },
+    wrathRunes: [false, false, false, false, false],
+    awakening: {
+      d1Checks: D1_STEPS.map(() => false),
+      d2Checks: D2_STEPS.map(() => false),
+    },
+    milestones,
+  };
+}
+
+export function createInitialData(nowMs = Date.now()) {
+  const characters = {};
+  for (const c of CHARACTERS) {
+    characters[c.id] = createEmptyCharacterState();
+  }
+  return {
+    lastWeeklyResetMs: getLatestWednesdayResetMs(nowMs),
+    characterOrder: CHARACTERS.map((c) => c.id),
+    characters,
+  };
+}
+
+export function applyWeeklyResetToData(data, resetTimestampMs) {
+  const nextCharacters = {};
+  for (const c of CHARACTERS) {
+    const prev = data.characters[c.id] || createEmptyCharacterState();
+    nextCharacters[c.id] = {
+      ...prev,
+      weekly: {
+        furnace: false,
+        altar: false,
+        tower: false,
+        voidArmor: false,
+        voidAcc: false,
+        abyssPath: false,
+      },
+      epicDungeon: {
+        furnace: false,
+        altar: false,
+        tower: false,
+      },
+    };
+  }
+  return {
+    ...data,
+    lastWeeklyResetMs: resetTimestampMs,
+    characters: nextCharacters,
+  };
+}
+
+export function sanitizeImportedData(raw, nowMs = Date.now()) {
+  const empty = createInitialData(nowMs);
+  if (!raw || typeof raw !== 'object') return empty;
+
+  const validIds = new Set(CHARACTERS.map((c) => c.id));
+  const rawOrder = Array.isArray(raw.characterOrder) ? raw.characterOrder : [];
+  const cleanOrder = [];
+  for (const id of rawOrder) {
+    if (validIds.has(id) && !cleanOrder.includes(id)) {
+      cleanOrder.push(id);
+    }
+  }
+  for (const c of CHARACTERS) {
+    if (!cleanOrder.includes(c.id)) {
+      cleanOrder.push(c.id);
+    }
+  }
+
+  const characters = {};
+  for (const c of CHARACTERS) {
+    const base = createEmptyCharacterState();
+    const saved = (raw.characters && raw.characters[c.id]) || {};
+    const mappedPower = LEGACY_POWER_RANGE_MAP[saved.powerRange] || saved.powerRange;
+    const validPower = POWER_RANGES.some((p) => p.id === mappedPower)
+      ? mappedPower
+      : base.powerRange;
+
+    const voidSet = { ...base.voidSet, ...(saved.voidSet || {}) };
+    const rawVoidAcc = saved.voidAcc || {};
+    const voidAcc = {
+      ...base.voidAcc,
+      ...rawVoidAcc,
+      diadema: rawVoidAcc.diadema ?? rawVoidAcc.circlet ?? false,
+      mascara: rawVoidAcc.mascara ?? rawVoidAcc.mask ?? false,
+      asas: rawVoidAcc.asas ?? rawVoidAcc.wings ?? rawVoidAcc.ring ?? false,
+      facas: rawVoidAcc.facas ?? rawVoidAcc.knives ?? rawVoidAcc.necklace ?? false,
+      escudos: rawVoidAcc.escudos ?? rawVoidAcc.shields ?? rawVoidAcc.anklet ?? false,
+    };
+
+    const runes = Array.isArray(saved.wrathRunes)
+      ? [0, 1, 2, 3, 4].map((idx) => Boolean(saved.wrathRunes[idx]))
+      : [...base.wrathRunes];
+
+    const safeNum = (v) => {
+      const n = Number(v);
+      return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
+    };
+
+    characters[c.id] = {
+      favorite: Boolean(saved.favorite),
+      powerRange: validPower,
+      weekly: { ...base.weekly, ...(saved.weekly || {}) },
+      epicDungeon: { ...base.epicDungeon, ...(saved.epicDungeon || {}) },
+      earrings: {
+        dimensionalCores: safeNum(saved.earrings?.dimensionalCores),
+        chaosFragments: safeNum(saved.earrings?.chaosFragments),
+        legendaryEarringFrags: safeNum(saved.earrings?.legendaryEarringFrags),
+        legendaryPiercingFrags: safeNum(saved.earrings?.legendaryPiercingFrags),
+      },
+      voidSet,
+      voidAcc,
+      voidCalc: {
+        armorFull: safeNum(saved.voidCalc?.armorFull ?? saved.voidCalc?.armorBoxes),
+        armorHalf: safeNum(saved.voidCalc?.armorHalf ?? saved.voidCalc?.armorExtra),
+        accFull: safeNum(saved.voidCalc?.accFull ?? saved.voidCalc?.accBoxes),
+        accHalf: safeNum(saved.voidCalc?.accHalf ?? saved.voidCalc?.accExtra),
+      },
+      wrathRunes: runes,
+      awakening: {
+        d1Checks: Array.isArray(saved.awakening?.d1Checks)
+          ? D1_STEPS.map((_, i) => Boolean(saved.awakening.d1Checks[i]))
+          : D1_STEPS.map(() => false),
+        d2Checks: Array.isArray(saved.awakening?.d2Checks)
+          ? D2_STEPS.map((_, i) => Boolean(saved.awakening.d2Checks[i]))
+          : D2_STEPS.map(() => false),
+      },
+      milestones: { ...base.milestones, ...(saved.milestones || {}) },
+    };
+  }
+
+  const latestReset = getLatestWednesdayResetMs(nowMs);
+  const savedReset =
+    typeof raw.lastWeeklyResetMs === 'number' && Number.isFinite(raw.lastWeeklyResetMs)
+      ? raw.lastWeeklyResetMs
+      : latestReset;
+
+  let result = {
+    lastWeeklyResetMs: savedReset,
+    characterOrder: cleanOrder,
+    characters,
+  };
+
+  if (latestReset > result.lastWeeklyResetMs) {
+    result = applyWeeklyResetToData(result, latestReset);
+  }
+
+  return result;
+}
+
+export function loadWeeklyCriteria() {
+  try {
+    const raw = window.localStorage.getItem(WEEKLY_CRITERIA_KEY);
+    if (!raw) return { ...DEFAULT_WEEKLY_CRITERIA };
+    const parsed = JSON.parse(raw);
+    const next = { ...DEFAULT_WEEKLY_CRITERIA };
+    for (const col of WEEKLY_COLUMNS) {
+      if (typeof parsed?.[col.key] === 'boolean') {
+        next[col.key] = parsed[col.key];
+      }
+    }
+    return next;
+  } catch {
+    return { ...DEFAULT_WEEKLY_CRITERIA };
+  }
+}
+
+export function loadInitialState() {
+  try {
+    const rawStr = window.localStorage.getItem(STORAGE_KEY);
+    if (!rawStr) {
+      return createInitialData();
+    }
+    const parsed = JSON.parse(rawStr);
+    return sanitizeImportedData(parsed);
+  } catch (err) {
+    console.warn('Falha ao carregar dados do localStorage, iniciando estado limpo:', err);
+    return createInitialData();
+  }
+}
+
+export function loadCloudConfig() {
+  try {
+    const raw = window.localStorage.getItem(CLOUD_CONFIG_KEY);
+    if (!raw) {
+      return { apiKey: '', binId: '', autoSync: false, lastSyncedAt: null };
+    }
+    const parsed = JSON.parse(raw);
+    return {
+      apiKey: typeof parsed.apiKey === 'string' ? parsed.apiKey : '',
+      binId: typeof parsed.binId === 'string' ? parsed.binId : '',
+      autoSync: Boolean(parsed.autoSync),
+      lastSyncedAt: typeof parsed.lastSyncedAt === 'string' ? parsed.lastSyncedAt : null,
+    };
+  } catch {
+    return { apiKey: '', binId: '', autoSync: false, lastSyncedAt: null };
+  }
+}
+
+export function loadUiPrefs() {
+  try {
+    const raw = window.localStorage.getItem(UI_PREFS_KEY);
+    if (!raw) return { compactMode: false, showDashboard: true };
+    const parsed = JSON.parse(raw);
+    return {
+      compactMode: Boolean(parsed.compactMode),
+      showDashboard: parsed.showDashboard === undefined ? true : Boolean(parsed.showDashboard),
+    };
+  } catch {
+    return { compactMode: false, showDashboard: true };
+  }
+}
