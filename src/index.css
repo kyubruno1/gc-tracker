@@ -1,5 +1,46 @@
 @import "tailwindcss";
 
+:root {
+  color-scheme: dark;
+}
+
+/* Custom themed scrollbars (Chromium / Safari / Edge) */
+*::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+*::-webkit-scrollbar-track {
+  background: #0b111e;
+  border-radius: 9999px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: #334155;
+  border: 2px solid #0b111e;
+  border-radius: 9999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: #6366f1;
+}
+
+*::-webkit-scrollbar-thumb:active {
+  background: #818cf8;
+}
+
+*::-webkit-scrollbar-corner {
+  background: #0b111e;
+}
+
+/* Fallback for Firefox (where ::-webkit-scrollbar is not supported) */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #334155 #0b111e;
+  }
+}
+
 /* Hide native number input spinners so multi-digit values don't clip */
 input[type="number"]::-webkit-outer-spin-button,
 input[type="number"]::-webkit-inner-spin-button {
