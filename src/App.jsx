@@ -17,8 +17,6 @@ const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const RESET_HOUR_UTC = 6; // Quarta-feira 03:00 BRT (UTC-3) === 06:00 UTC
 
 const BOX_COST = 40;
-const ARMOR_FRAGS_PER_PIECE = 15;
-const ACC_FRAGS_PER_PIECE = 15;
 
 // 25 personagens em ordem original canônica do Grand Chase
 const CHARACTERS = [
@@ -120,13 +118,13 @@ const D2_COSTS = [50, 40, 50, 60, 70, 60, 70, 80, 100];
 
 const D1_STEPS = D1_COSTS.map((cost, idx) => ({
   id: `d1_${idx}`,
-  type: idx === 0 || idx === 3 || idx === 7 || idx === D1_COSTS.length - 1 ? 'Skill' : 'Nucleo',
+  type: idx === 0 || idx === 3 || idx === 7 || idx === D1_COSTS.length - 1 ? 'Skill' : 'Núcleo',
   cost,
 }));
 
 const D2_STEPS = D2_COSTS.map((cost, idx) => ({
   id: `d2_${idx}`,
-  type: idx % 2 === 0 ? 'Skill' : 'Nucleo',
+  type: idx % 2 === 0 ? 'Skill' : 'Núcleo',
   cost,
 }));
 
@@ -662,10 +660,10 @@ function RuneHeaderIcon({ index }) {
   };
 
   return (
-    <div className="flex flex-col items-center justify-center gap-0.5" title={`Runa ${index + 1}`}>
+    <div className="flex flex-col items-center justify-center gap-1" title={`Runa ${index + 1}`}>
       {!imgError ? (
         <img
-          src={`./runes/rune-${index + 1}.png`}
+          src={`./runes/runa${index + 1}.png`}
           alt={`Runa ${index + 1}`}
           onError={() => setImgError(true)}
           className="w-6 h-6 object-contain drop-shadow"
@@ -673,6 +671,9 @@ function RuneHeaderIcon({ index }) {
       ) : (
         renderShapeFallback()
       )}
+      <span className="text-[10px] font-medium text-zinc-400 normal-case tracking-normal leading-none">
+        Slot {index + 1}
+      </span>
     </div>
   );
 }
@@ -695,8 +696,8 @@ function CharacterBadge({ char, isFavorite = false, onToggleFavorite, compact = 
       } ${isDragOver ? 'ring-2 ring-amber-300' : ''}`}
       title="Arraste para reordenar"
     >
-      <div className="flex items-center gap-2 min-w-0">
-        <span className={isLightBg ? 'text-zinc-900/60 text-xs leading-none' : 'text-white/75 text-xs leading-none'}>
+      <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+        <span className={`hidden sm:inline ${isLightBg ? 'text-zinc-900/60' : 'text-white/75'} text-xs leading-none`}>
           ⋮⋮
         </span>
         <CharacterAvatar char={char} compact={compact} />
@@ -786,6 +787,9 @@ export default function App() {
   const [showCloudTutorial, setShowCloudTutorial] = useState(false);
   const [showWipeConfirm, setShowWipeConfirm] = useState(false);
   const [showWeeklyResetConfirm, setShowWeeklyResetConfirm] = useState(false);
+  const [showBulkClearConfirm, setShowBulkClearConfirm] = useState(false);
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
+  const [awakeningView, setAwakeningView] = useState('all');
   const [titleImgError, setTitleImgError] = useState(false);
   const [activeTab, setActiveTab] = useState('weekly');
   const [searchQuery, setSearchQuery] = useState('');
@@ -893,7 +897,7 @@ export default function App() {
     updateWidth();
     window.addEventListener('resize', updateWidth);
     return () => window.removeEventListener('resize', updateWidth);
-  }, [activeTab, searchQuery, onlyPendingWeekly, onlyFavorites, powerFilter, sortCriteria, uiPrefs.compactMode]);
+  }, [activeTab, awakeningView, searchQuery, onlyPendingWeekly, onlyFavorites, powerFilter, sortCriteria, uiPrefs.compactMode]);
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -916,6 +920,10 @@ export default function App() {
           setShowWeeklyResetConfirm(false);
           return;
         }
+        if (showBulkClearConfirm) {
+          setShowBulkClearConfirm(false);
+          return;
+        }
         if (showCloudTutorial) {
           setShowCloudTutorial(false);
           return;
@@ -926,6 +934,13 @@ export default function App() {
           setOnlyFavorites(false);
           setPowerFilter('all');
           setSortCriteria('custom');
+        }
+        if (isInputField) {
+          e.preventDefault();
+          searchInputRef.current?.blur();
+          if (document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur();
+          }
         }
         return;
       }
@@ -950,6 +965,7 @@ export default function App() {
   }, [
     showWipeConfirm,
     showWeeklyResetConfirm,
+    showBulkClearConfirm,
     showCloudTutorial,
     searchQuery,
     onlyPendingWeekly,
@@ -1291,7 +1307,7 @@ export default function App() {
       `• *Semanais:* ${accountSummary.weeklyCompletedChars}/${orderedCharacters.length} chars (${accountSummary.totalWeeklyChecks}/${accountSummary.maxWeeklyChecks} checks • ${accountSummary.weeklyPct}%)`,
       `• *Calculadora Void:* ${accountSummary.totalVoidBoxes} ${accountSummary.totalVoidBoxes === 1 ? 'caixa' : 'caixas'} (${accountSummary.voidReadyChars} chars ≥40 • ${accountSummary.totalVoidHalfFrags} pela metade)`,
       `• *Void Set & Acc:* ${accountSummary.completedVoidPiecesAll}/${accountSummary.totalVoidPiecesAll} peças (${accountSummary.voidGearPct}%) — Set: ${accountSummary.completedVoidSetPieces}/${accountSummary.totalVoidSetPieces} (${accountSummary.fullVoidSetChars} full) | Acc: ${accountSummary.completedVoidAccPieces}/${accountSummary.totalVoidAccPieces} (${accountSummary.fullVoidAccChars} full)`,
-      `• *Brincos & Recursos:* ${accountSummary.totalDimCores} Núcleos Dim. | ${accountSummary.totalChaosFrags} Frag. Caos | ${accountSummary.completeEarringChars} full brincos`,
+      `• *Brincos & Recursos:* ${accountSummary.totalDimCores.toLocaleString('pt-BR')} Núcleos Dim. | ${accountSummary.totalChaosFrags.toLocaleString('pt-BR')} Frag. Caos | ${accountSummary.completeEarringChars} full brincos`,
       `• *Mains & Poder:* ★ ${accountSummary.favoritesCount} mains | ${accountSummary.chars1000kPlus} chars 1000k+ | ${accountSummary.chars1500kPlus} chars 1500k+`,
     ];
     return lines.join('\n');
@@ -1674,7 +1690,7 @@ export default function App() {
         <table className="w-full table-fixed border-collapse text-xs sm:text-sm">
           <thead className="sticky top-0 z-20 shadow-sm">
             <tr className="bg-[#0d1320] border-b border-zinc-800 text-zinc-300 text-xs uppercase tracking-wider">
-              <th className="py-3 px-3 text-left sticky left-0 bg-[#0d1320] z-30 w-[212px] border-r border-zinc-800/80">
+              <th className="py-3 px-3 text-left sticky left-0 bg-[#0d1320] z-30 w-[152px] sm:w-[212px] border-r border-zinc-800/80">
                 Personagem
               </th>
               {WEEKLY_COLUMNS.map((col) => {
@@ -1887,7 +1903,7 @@ export default function App() {
           <table className="w-full border-collapse text-xs sm:text-sm">
             <thead className="sticky top-0 z-20 shadow-sm">
               <tr className="bg-[#0d1320] border-b border-zinc-800 text-zinc-300 text-xs uppercase tracking-wider">
-                <th className="py-3 px-3 text-left sticky left-0 bg-[#0d1320] z-30 w-[212px] border-r border-zinc-800/80">
+                <th className="py-3 px-3 text-left sticky left-0 bg-[#0d1320] z-30 w-[152px] sm:w-[212px] border-r border-zinc-800/80">
                   Personagem
                 </th>
                 <th className="py-3 px-3 text-center bg-[#0d1320]">Núcleos Dim.</th>
@@ -1996,7 +2012,7 @@ export default function App() {
                               },
                             }));
                           }}
-                          className="w-16 bg-zinc-950 border border-zinc-700/80 rounded-lg px-2 py-1 text-center font-mono text-xs text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
+                          className="w-20 bg-zinc-950 border border-zinc-700/80 rounded-lg px-2 py-1 text-center font-mono text-xs text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
                         />
                         {[1, 5, 10].map((inc) => (
                           <button
@@ -2028,7 +2044,7 @@ export default function App() {
                               },
                             }));
                           }}
-                          className="w-16 bg-zinc-950 border border-zinc-700/80 rounded-lg px-2 py-1 text-center font-mono text-xs text-zinc-100 focus:outline-none focus:ring-2 focus:ring-amber-500/60"
+                          className="w-20 bg-zinc-950 border border-zinc-700/80 rounded-lg px-2 py-1 text-center font-mono text-xs text-zinc-100 focus:outline-none focus:ring-2 focus:ring-amber-500/60"
                         />
                         {[1, 5, 10].map((inc) => (
                           <button
@@ -2053,7 +2069,7 @@ export default function App() {
                         />
                       </td>
                     ))}
-                    <td className={`${cellPadY} px-2.5 text-center font-mono text-xs border-r border-zinc-800/60`}>
+                    <td className={`${cellPadY} px-2.5 text-center font-mono text-xs whitespace-nowrap border-r border-zinc-800/60`}>
                       {legRemainingCount === 0 ? (
                         <span className="px-2 py-1 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
                           Concluído
@@ -2065,7 +2081,7 @@ export default function App() {
                         </span>
                       )}
                     </td>
-                    <td className={`${cellPadY} px-2.5 text-center font-mono text-xs border-r border-zinc-800/60`}>
+                    <td className={`${cellPadY} px-2.5 text-center font-mono text-xs whitespace-nowrap border-r border-zinc-800/60`}>
                       {chaosRemainingCount === 0 ? (
                         <span className="px-2 py-1 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
                           Concluído
@@ -2078,15 +2094,15 @@ export default function App() {
                         </span>
                       )}
                     </td>
-                    <td className={`${cellPadY} px-2.5 text-center font-mono text-xs`}>
+                    <td className={`${cellPadY} px-2.5 text-center font-mono text-xs whitespace-nowrap`}>
                       {allDone ? (
                         <span className="px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-200 border border-emerald-400/50 font-semibold">
                           Pronto!
                         </span>
                       ) : (
                         <span className="text-zinc-300">
-                          Falta <strong className="text-indigo-300">{missingCores}</strong> Núc. •{' '}
-                          <strong className="text-amber-300">{missingChaos}</strong> Frag.
+                          Falta <strong className="text-indigo-300">{missingCores.toLocaleString('pt-BR')}</strong> Núc. •{' '}
+                          <strong className="text-amber-300">{missingChaos.toLocaleString('pt-BR')}</strong> Frag.
                         </span>
                       )}
                     </td>
@@ -2105,7 +2121,7 @@ export default function App() {
       <table className="w-full border-collapse text-xs sm:text-sm">
         <thead className="sticky top-0 z-20 shadow-sm">
           <tr className="bg-[#0d1320] border-b border-zinc-800 text-zinc-300 text-xs uppercase tracking-wider">
-            <th className="py-3 px-3 text-left sticky left-0 bg-[#0d1320] z-30 w-[212px] border-r border-zinc-800/80">
+            <th className="py-3 px-3 text-left sticky left-0 bg-[#0d1320] z-30 w-[152px] sm:w-[212px] border-r border-zinc-800/80">
               Personagem
             </th>
             {VOID_SET_PIECES.map((piece) => {
@@ -2240,7 +2256,7 @@ export default function App() {
       <table className="w-full border-collapse text-xs sm:text-sm">
         <thead className="sticky top-0 z-20 shadow-sm">
           <tr className="bg-[#0d1320] border-b border-zinc-800 text-zinc-300 text-xs uppercase tracking-wider">
-            <th className="py-3 px-3 text-left sticky left-0 bg-[#0d1320] z-30 w-[212px] border-r border-zinc-800/80">
+            <th className="py-3 px-3 text-left sticky left-0 bg-[#0d1320] z-30 w-[152px] sm:w-[212px] border-r border-zinc-800/80">
               Personagem
             </th>
             {VOID_ACC_PIECES.map((piece) => {
@@ -2393,13 +2409,12 @@ export default function App() {
             <table className="w-full border-collapse text-xs sm:text-sm">
               <thead className="sticky top-0 z-20 shadow-sm">
                 <tr className="bg-[#0d1320] border-b border-zinc-800 text-zinc-300 text-[11px] uppercase tracking-wider">
-                  <th className="py-2.5 px-3 text-left sticky left-0 bg-[#0d1320] z-30 w-[188px] border-r border-zinc-800/80">
+                  <th className="py-2.5 px-3 text-left sticky left-0 bg-[#0d1320] z-30 w-[152px] sm:w-[188px] border-r border-zinc-800/80">
                     Personagem
                   </th>
                   <th className="py-2.5 px-2 text-center bg-[#0d1320]">Fragmentos inteiros</th>
                   <th className="py-2.5 px-2 text-center bg-[#0d1320]">Pela metade</th>
                   <th className="py-2.5 px-2 text-center bg-[#0d1320]">Total completo</th>
-                  <th className="py-2.5 px-2 text-center bg-[#0d1320]">Meta Restante</th>
                   <th className="py-2.5 px-2 text-center bg-[#0d1320]">Fez essa semana?</th>
                 </tr>
               </thead>
@@ -2407,20 +2422,12 @@ export default function App() {
                 {filteredCharacters.map((char) => {
                   const st = saveData.characters[char.id];
                   const vc = st.voidCalc || {};
-                  const vs = st.voidSet || {};
 
                   const armorFull = vc.armorFull ?? 0;
                   const armorHalf = vc.armorHalf ?? 0;
                   const totalComplete = armorFull + Math.floor(armorHalf / 2);
                   const boxesCount = Math.floor(totalComplete / BOX_COST);
                   const isAtLeast40 = totalComplete >= BOX_COST;
-                  const remainingPieces = Math.max(
-                    0,
-                    VOID_SET_PIECES.length - VOID_SET_PIECES.filter((p) => vs[p.key]).length
-                  );
-                  const targetFrags = remainingPieces * ARMOR_FRAGS_PER_PIECE;
-                  const missingForSet = Math.max(0, targetFrags - totalComplete);
-                  const readyForSet = targetFrags === 0 || missingForSet === 0;
                   const doneWeekly = Boolean(st.weekly?.voidArmor);
 
                   return (
@@ -2479,18 +2486,12 @@ export default function App() {
                           className="w-16 bg-zinc-950 border border-zinc-700/80 rounded-lg px-2 py-1 text-center font-mono text-xs text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
                         />
                       </td>
-                      <td className={`${compact ? 'py-1' : 'py-1.5'} px-2 text-center font-mono text-xs`}>
+                      <td className={`${compact ? 'py-1' : 'py-1.5'} px-2 text-center font-mono text-xs whitespace-nowrap`}>
                         <span
-                          title={
-                            targetFrags > 0
-                              ? `Meta para peças restantes: ${targetFrags} • 40 completos = 1 caixa`
-                              : `Todas as ${VOID_SET_PIECES.length} peças marcadas no Void Set • 40 completos = 1 caixa`
-                          }
+                          title="40 fragmentos completos = 1 caixa"
                           className={`inline-block px-2.5 py-1 rounded-md border font-semibold ${
                             isAtLeast40
                               ? 'bg-amber-500/20 text-amber-200 border-amber-400/60 ring-1 ring-amber-400/30'
-                              : readyForSet && totalComplete > 0
-                              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
                               : 'bg-zinc-900 text-zinc-200 border-zinc-800'
                           }`}
                         >
@@ -2498,25 +2499,6 @@ export default function App() {
                             ? `${totalComplete} (${boxesCount} ${boxesCount === 1 ? 'caixa' : 'caixas'})`
                             : totalComplete}
                         </span>
-                      </td>
-                      <td className={`${compact ? 'py-1' : 'py-1.5'} px-2 text-center font-mono text-xs`}>
-                        {remainingPieces === 0 ? (
-                          <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                            Set Full
-                          </span>
-                        ) : missingForSet === 0 ? (
-                          <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-200 border border-emerald-400/50 font-semibold">
-                            Pronto ({remainingPieces}p)
-                          </span>
-                        ) : (
-                          <span
-                            title={`${remainingPieces} peça(s) restante(s) × ${ARMOR_FRAGS_PER_PIECE} = ${targetFrags} frags`}
-                            className="text-zinc-300"
-                          >
-                            -{missingForSet}{' '}
-                            <span className="text-[10px] text-zinc-400">({remainingPieces}p)</span>
-                          </span>
-                        )}
                       </td>
                       <td className={`${compact ? 'py-1' : 'py-1.5'} px-2 text-center`}>
                         <CheckBoxButton
@@ -2545,13 +2527,12 @@ export default function App() {
             <table className="w-full border-collapse text-xs sm:text-sm">
               <thead className="sticky top-0 z-20 shadow-sm">
                 <tr className="bg-[#0d1320] border-b border-zinc-800 text-zinc-300 text-[11px] uppercase tracking-wider">
-                  <th className="py-2.5 px-3 text-left sticky left-0 bg-[#0d1320] z-30 w-[188px] border-r border-zinc-800/80">
+                  <th className="py-2.5 px-3 text-left sticky left-0 bg-[#0d1320] z-30 w-[152px] sm:w-[188px] border-r border-zinc-800/80">
                     Personagem
                   </th>
                   <th className="py-2.5 px-2 text-center bg-[#0d1320]">Fragmentos inteiros</th>
                   <th className="py-2.5 px-2 text-center bg-[#0d1320]">Pela metade</th>
                   <th className="py-2.5 px-2 text-center bg-[#0d1320]">Total completo</th>
-                  <th className="py-2.5 px-2 text-center bg-[#0d1320]">Meta Restante</th>
                   <th className="py-2.5 px-2 text-center bg-[#0d1320]">Fez essa semana?</th>
                 </tr>
               </thead>
@@ -2559,20 +2540,12 @@ export default function App() {
                 {filteredCharacters.map((char) => {
                   const st = saveData.characters[char.id];
                   const vc = st.voidCalc || {};
-                  const va = st.voidAcc || {};
 
                   const accFull = vc.accFull ?? 0;
                   const accHalf = vc.accHalf ?? 0;
                   const totalComplete = accFull + Math.floor(accHalf / 2);
                   const boxesCount = Math.floor(totalComplete / BOX_COST);
                   const isAtLeast40 = totalComplete >= BOX_COST;
-                  const remainingPieces = Math.max(
-                    0,
-                    VOID_ACC_PIECES.length - VOID_ACC_PIECES.filter((p) => va[p.key]).length
-                  );
-                  const targetFrags = remainingPieces * ACC_FRAGS_PER_PIECE;
-                  const missingForAcc = Math.max(0, targetFrags - totalComplete);
-                  const readyForAcc = targetFrags === 0 || missingForAcc === 0;
                   const doneWeekly = Boolean(st.weekly?.voidAcc);
 
                   return (
@@ -2631,18 +2604,12 @@ export default function App() {
                           className="w-16 bg-zinc-950 border border-zinc-700/80 rounded-lg px-2 py-1 text-center font-mono text-xs text-zinc-100 focus:outline-none focus:ring-2 focus:ring-purple-500/60"
                         />
                       </td>
-                      <td className={`${compact ? 'py-1' : 'py-1.5'} px-2 text-center font-mono text-xs`}>
+                      <td className={`${compact ? 'py-1' : 'py-1.5'} px-2 text-center font-mono text-xs whitespace-nowrap`}>
                         <span
-                          title={
-                            targetFrags > 0
-                              ? `Meta para acessórios restantes: ${targetFrags} • 40 completos = 1 caixa`
-                              : 'Todos os 5 acessórios marcados no Void Acc • 40 completos = 1 caixa'
-                          }
+                          title="40 fragmentos completos = 1 caixa"
                           className={`inline-block px-2.5 py-1 rounded-md border font-semibold ${
                             isAtLeast40
                               ? 'bg-amber-500/20 text-amber-200 border-amber-400/60 ring-1 ring-amber-400/30'
-                              : readyForAcc && totalComplete > 0
-                              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
                               : 'bg-zinc-900 text-zinc-200 border-zinc-800'
                           }`}
                         >
@@ -2650,25 +2617,6 @@ export default function App() {
                             ? `${totalComplete} (${boxesCount} ${boxesCount === 1 ? 'caixa' : 'caixas'})`
                             : totalComplete}
                         </span>
-                      </td>
-                      <td className={`${compact ? 'py-1' : 'py-1.5'} px-2 text-center font-mono text-xs`}>
-                        {remainingPieces === 0 ? (
-                          <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                            Acc Full
-                          </span>
-                        ) : missingForAcc === 0 ? (
-                          <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-200 border border-emerald-400/50 font-semibold">
-                            Pronto ({remainingPieces}p)
-                          </span>
-                        ) : (
-                          <span
-                            title={`${remainingPieces} acessório(s) restante(s) × ${ACC_FRAGS_PER_PIECE} = ${targetFrags} frags`}
-                            className="text-zinc-300"
-                          >
-                            -{missingForAcc}{' '}
-                            <span className="text-[10px] text-zinc-400">({remainingPieces}p)</span>
-                          </span>
-                        )}
                       </td>
                       <td className={`${compact ? 'py-1' : 'py-1.5'} px-2 text-center`}>
                         <CheckBoxButton
@@ -2696,6 +2644,8 @@ export default function App() {
 
   const renderAwakeningTab = () => {
     const totalAllSteps = D1_STEPS.length + D2_STEPS.length;
+    const showD1 = awakeningView === 'all' || awakeningView === 'd1';
+    const showD2 = awakeningView === 'all' || awakeningView === 'd2';
 
     return (
       <div className="space-y-3">
@@ -2703,7 +2653,7 @@ export default function App() {
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span>
               <strong className="text-indigo-300">Despertar 1 (D1)</strong> e{' '}
-              <strong className="text-purple-300">Despertar 2 (D2)</strong> unificados na mesma tabela
+              <strong className="text-purple-300">Despertar 2 (D2)</strong>
             </span>
             <span className="text-zinc-600">•</span>
             <span>
@@ -2714,9 +2664,31 @@ export default function App() {
               Limite acumulado: <strong className="text-amber-300">200 pts</strong>
             </span>
           </div>
-          <span className="text-zinc-400">
-            Concluir todas as etapas de D1 ou D2 marca automaticamente em <strong className="text-zinc-200">Marcos</strong>.
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex items-center rounded-lg border border-zinc-800 bg-zinc-950 p-0.5 text-[11px]">
+              {[
+                { id: 'all', label: 'D1 + D2' },
+                { id: 'd1', label: 'Apenas D1' },
+                { id: 'd2', label: 'Apenas D2' },
+              ].map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setAwakeningView(opt.id)}
+                  className={`px-2 py-1 rounded-md font-semibold transition-colors ${
+                    awakeningView === opt.id
+                      ? 'bg-indigo-600 text-white'
+                      : 'text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            <span className="text-zinc-400 hidden lg:inline">
+              Concluir todas as etapas marca automaticamente em <strong className="text-zinc-200">Marcos</strong>.
+            </span>
+          </div>
         </div>
 
         <div className="space-y-1.5">
@@ -2740,166 +2712,178 @@ export default function App() {
                   <th className="py-2 px-3 text-left sticky left-0 bg-[#090d16] z-30 border-r border-zinc-800/80 text-zinc-400">
                     Trilha
                   </th>
-                  <th
-                    colSpan={D1_STEPS.length + 3}
-                    className="py-2 px-3 text-center text-indigo-300 border-r border-zinc-800 bg-indigo-950/25"
-                  >
-                    Despertar 1 (D1 — 13 etapas)
-                  </th>
-                  <th
-                    colSpan={D2_STEPS.length + 3}
-                    className="py-2 px-3 text-center text-purple-300 border-r border-zinc-800 bg-purple-950/25"
-                  >
-                    Despertar 2 (D2 — 9 etapas)
-                  </th>
+                  {showD1 && (
+                    <th
+                      colSpan={D1_STEPS.length + 3}
+                      className="py-2 px-3 text-center text-indigo-300 border-r border-zinc-800 bg-indigo-950/25"
+                    >
+                      Despertar 1 (D1 — 13 etapas)
+                    </th>
+                  )}
+                  {showD2 && (
+                    <th
+                      colSpan={D2_STEPS.length + 3}
+                      className="py-2 px-3 text-center text-purple-300 border-r border-zinc-800 bg-purple-950/25"
+                    >
+                      Despertar 2 (D2 — 9 etapas)
+                    </th>
+                  )}
                   <th className="py-2 px-2 text-center text-zinc-400 bg-[#090d16]">Geral</th>
                 </tr>
                 <tr className="bg-[#0d1320] border-b border-zinc-800 text-zinc-300 text-xs uppercase tracking-wider">
-                  <th className="py-2.5 px-3 text-left sticky left-0 bg-[#0d1320] z-30 w-[212px] border-r border-zinc-800/80">
+                  <th className="py-2.5 px-3 text-left sticky left-0 bg-[#0d1320] z-30 w-[152px] sm:w-[212px] border-r border-zinc-800/80">
                     Personagem
                   </th>
 
-                  {D1_STEPS.map((step, idx) => {
-                    const allColChecked =
-                      filteredCharacters.length > 0 &&
-                      filteredCharacters.every((c) => Boolean(saveData.characters[c.id]?.awakening?.d1Checks?.[idx]));
+                  {showD1 && (
+                    <>
+                      {D1_STEPS.map((step, idx) => {
+                        const allColChecked =
+                          filteredCharacters.length > 0 &&
+                          filteredCharacters.every((c) => Boolean(saveData.characters[c.id]?.awakening?.d1Checks?.[idx]));
 
-                    return (
-                      <th key={step.id} className="py-2 px-1.5 text-center min-w-[62px] bg-[#0d1320]">
-                        <div className="flex flex-col items-center gap-1">
-                          <span
-                            className={`text-[10px] font-bold ${
-                              step.type === 'Skill' ? 'text-amber-300' : 'text-sky-300'
-                            }`}
-                          >
-                            {step.type}
-                          </span>
-                          <span className="text-[10px] font-mono text-zinc-400 normal-case">
-                            {step.cost}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const snapshot = saveData;
-                              const nextVal = !allColChecked;
-                              setSaveData((prev) => {
-                                const nextCharacters = { ...prev.characters };
-                                for (const c of filteredCharacters) {
-                                  const cur = nextCharacters[c.id] || createEmptyCharacterState();
-                                  const prevChecks = Array.isArray(cur.awakening?.d1Checks)
-                                    ? [...cur.awakening.d1Checks]
-                                    : D1_STEPS.map(() => false);
-                                  prevChecks[idx] = nextVal;
-                                  const allD1Done = prevChecks.every(Boolean);
-                                  nextCharacters[c.id] = {
-                                    ...cur,
-                                    awakening: {
-                                      ...cur.awakening,
-                                      d1Checks: prevChecks,
-                                    },
-                                    milestones: {
-                                      ...cur.milestones,
-                                      despertar1: allD1Done,
-                                    },
-                                  };
-                                }
-                                return { ...prev, characters: nextCharacters };
-                              });
-                              showBanner(
-                                `${nextVal ? 'Marcada' : 'Desmarcada'} D1 etapa ${idx + 1} (${step.type}) para ${filteredCharacters.length} personagem(ns).`,
-                                snapshot
-                              );
-                            }}
-                            className={`px-1.5 py-0.5 rounded text-[10px] font-semibold normal-case tracking-normal border transition-colors ${
-                              allColChecked
-                                ? 'bg-emerald-500/15 text-emerald-200 border-emerald-400/50 hover:bg-emerald-500/25'
-                                : 'bg-zinc-900 text-zinc-300 border-zinc-700 hover:bg-indigo-600/25 hover:border-indigo-500/50 hover:text-white'
-                            }`}
-                          >
-                            {allColChecked ? 'Limpar' : 'Todos'}
-                          </button>
-                        </div>
+                        return (
+                          <th key={step.id} className="py-2 px-1.5 text-center min-w-[62px] bg-[#0d1320]">
+                            <div className="flex flex-col items-center gap-1">
+                              <span
+                                className={`text-[10px] font-bold ${
+                                  step.type === 'Skill' ? 'text-amber-300' : 'text-sky-300'
+                                }`}
+                              >
+                                {step.type}
+                              </span>
+                              <span className="text-[10px] font-mono text-zinc-400 normal-case">
+                                {step.cost}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const snapshot = saveData;
+                                  const nextVal = !allColChecked;
+                                  setSaveData((prev) => {
+                                    const nextCharacters = { ...prev.characters };
+                                    for (const c of filteredCharacters) {
+                                      const cur = nextCharacters[c.id] || createEmptyCharacterState();
+                                      const prevChecks = Array.isArray(cur.awakening?.d1Checks)
+                                        ? [...cur.awakening.d1Checks]
+                                        : D1_STEPS.map(() => false);
+                                      prevChecks[idx] = nextVal;
+                                      const allD1Done = prevChecks.every(Boolean);
+                                      nextCharacters[c.id] = {
+                                        ...cur,
+                                        awakening: {
+                                          ...cur.awakening,
+                                          d1Checks: prevChecks,
+                                        },
+                                        milestones: {
+                                          ...cur.milestones,
+                                          despertar1: allD1Done,
+                                        },
+                                      };
+                                    }
+                                    return { ...prev, characters: nextCharacters };
+                                  });
+                                  showBanner(
+                                    `${nextVal ? 'Marcada' : 'Desmarcada'} D1 etapa ${idx + 1} (${step.type}) para ${filteredCharacters.length} personagem(ns).`,
+                                    snapshot
+                                  );
+                                }}
+                                className={`px-1.5 py-0.5 rounded text-[10px] font-semibold normal-case tracking-normal border transition-colors ${
+                                  allColChecked
+                                    ? 'bg-emerald-500/15 text-emerald-200 border-emerald-400/50 hover:bg-emerald-500/25'
+                                    : 'bg-zinc-900 text-zinc-300 border-zinc-700 hover:bg-indigo-600/25 hover:border-indigo-500/50 hover:text-white'
+                                }`}
+                              >
+                                {allColChecked ? 'Limpar' : 'Todos'}
+                              </button>
+                            </div>
+                          </th>
+                        );
+                      })}
+                      <th className="py-2.5 px-2 text-center min-w-[76px] bg-[#0d1320]">D1 Etapas</th>
+                      <th className="py-2.5 px-2 text-center min-w-[88px] bg-[#0d1320]">
+                        D1 Sems.
                       </th>
-                    );
-                  })}
-                  <th className="py-2.5 px-2 text-center min-w-[76px] bg-[#0d1320]">D1 Etapas</th>
-                  <th className="py-2.5 px-2 text-center min-w-[88px] bg-[#0d1320]">
-                    D1 Sems.
-                  </th>
-                  <th className="py-2.5 px-2 text-center min-w-[78px] bg-[#0d1320] border-r border-zinc-800">
-                    D1 Linha
-                  </th>
-
-                  {D2_STEPS.map((step, idx) => {
-                    const allColChecked =
-                      filteredCharacters.length > 0 &&
-                      filteredCharacters.every((c) => Boolean(saveData.characters[c.id]?.awakening?.d2Checks?.[idx]));
-
-                    return (
-                      <th key={step.id} className="py-2 px-1.5 text-center min-w-[62px] bg-[#0d1320]">
-                        <div className="flex flex-col items-center gap-1">
-                          <span
-                            className={`text-[10px] font-bold ${
-                              step.type === 'Skill' ? 'text-amber-300' : 'text-purple-300'
-                            }`}
-                          >
-                            {step.type}
-                          </span>
-                          <span className="text-[10px] font-mono text-zinc-400 normal-case">
-                            {step.cost}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const snapshot = saveData;
-                              const nextVal = !allColChecked;
-                              setSaveData((prev) => {
-                                const nextCharacters = { ...prev.characters };
-                                for (const c of filteredCharacters) {
-                                  const cur = nextCharacters[c.id] || createEmptyCharacterState();
-                                  const prevChecks = Array.isArray(cur.awakening?.d2Checks)
-                                    ? [...cur.awakening.d2Checks]
-                                    : D2_STEPS.map(() => false);
-                                  prevChecks[idx] = nextVal;
-                                  const allD2Done = prevChecks.every(Boolean);
-                                  nextCharacters[c.id] = {
-                                    ...cur,
-                                    awakening: {
-                                      ...cur.awakening,
-                                      d2Checks: prevChecks,
-                                    },
-                                    milestones: {
-                                      ...cur.milestones,
-                                      despertar2: allD2Done,
-                                    },
-                                  };
-                                }
-                                return { ...prev, characters: nextCharacters };
-                              });
-                              showBanner(
-                                `${nextVal ? 'Marcada' : 'Desmarcada'} D2 etapa ${idx + 1} (${step.type}) para ${filteredCharacters.length} personagem(ns).`,
-                                snapshot
-                              );
-                            }}
-                            className={`px-1.5 py-0.5 rounded text-[10px] font-semibold normal-case tracking-normal border transition-colors ${
-                              allColChecked
-                                ? 'bg-emerald-500/15 text-emerald-200 border-emerald-400/50 hover:bg-emerald-500/25'
-                                : 'bg-zinc-900 text-zinc-300 border-zinc-700 hover:bg-purple-600/25 hover:border-purple-500/50 hover:text-white'
-                            }`}
-                          >
-                            {allColChecked ? 'Limpar' : 'Todos'}
-                          </button>
-                        </div>
+                      <th className="py-2.5 px-2 text-center min-w-[78px] bg-[#0d1320] border-r border-zinc-800">
+                        D1 Linha
                       </th>
-                    );
-                  })}
-                  <th className="py-2.5 px-2 text-center min-w-[76px] bg-[#0d1320]">D2 Etapas</th>
-                  <th className="py-2.5 px-2 text-center min-w-[88px] bg-[#0d1320]">
-                    D2 Sems.
-                  </th>
-                  <th className="py-2.5 px-2 text-center min-w-[78px] bg-[#0d1320] border-r border-zinc-800">
-                    D2 Linha
-                  </th>
+                    </>
+                  )}
+
+                  {showD2 && (
+                    <>
+                      {D2_STEPS.map((step, idx) => {
+                        const allColChecked =
+                          filteredCharacters.length > 0 &&
+                          filteredCharacters.every((c) => Boolean(saveData.characters[c.id]?.awakening?.d2Checks?.[idx]));
+
+                        return (
+                          <th key={step.id} className="py-2 px-1.5 text-center min-w-[62px] bg-[#0d1320]">
+                            <div className="flex flex-col items-center gap-1">
+                              <span
+                                className={`text-[10px] font-bold ${
+                                  step.type === 'Skill' ? 'text-amber-300' : 'text-purple-300'
+                                }`}
+                              >
+                                {step.type}
+                              </span>
+                              <span className="text-[10px] font-mono text-zinc-400 normal-case">
+                                {step.cost}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const snapshot = saveData;
+                                  const nextVal = !allColChecked;
+                                  setSaveData((prev) => {
+                                    const nextCharacters = { ...prev.characters };
+                                    for (const c of filteredCharacters) {
+                                      const cur = nextCharacters[c.id] || createEmptyCharacterState();
+                                      const prevChecks = Array.isArray(cur.awakening?.d2Checks)
+                                        ? [...cur.awakening.d2Checks]
+                                        : D2_STEPS.map(() => false);
+                                      prevChecks[idx] = nextVal;
+                                      const allD2Done = prevChecks.every(Boolean);
+                                      nextCharacters[c.id] = {
+                                        ...cur,
+                                        awakening: {
+                                          ...cur.awakening,
+                                          d2Checks: prevChecks,
+                                        },
+                                        milestones: {
+                                          ...cur.milestones,
+                                          despertar2: allD2Done,
+                                        },
+                                      };
+                                    }
+                                    return { ...prev, characters: nextCharacters };
+                                  });
+                                  showBanner(
+                                    `${nextVal ? 'Marcada' : 'Desmarcada'} D2 etapa ${idx + 1} (${step.type}) para ${filteredCharacters.length} personagem(ns).`,
+                                    snapshot
+                                  );
+                                }}
+                                className={`px-1.5 py-0.5 rounded text-[10px] font-semibold normal-case tracking-normal border transition-colors ${
+                                  allColChecked
+                                    ? 'bg-emerald-500/15 text-emerald-200 border-emerald-400/50 hover:bg-emerald-500/25'
+                                    : 'bg-zinc-900 text-zinc-300 border-zinc-700 hover:bg-purple-600/25 hover:border-purple-500/50 hover:text-white'
+                                }`}
+                              >
+                                {allColChecked ? 'Limpar' : 'Todos'}
+                              </button>
+                            </div>
+                          </th>
+                        );
+                      })}
+                      <th className="py-2.5 px-2 text-center min-w-[76px] bg-[#0d1320]">D2 Etapas</th>
+                      <th className="py-2.5 px-2 text-center min-w-[88px] bg-[#0d1320]">
+                        D2 Sems.
+                      </th>
+                      <th className="py-2.5 px-2 text-center min-w-[78px] bg-[#0d1320] border-r border-zinc-800">
+                        D2 Linha
+                      </th>
+                    </>
+                  )}
 
                   <th className="py-2.5 px-2 text-center w-[92px] bg-[#0d1320]">Linha</th>
                 </tr>
@@ -3010,91 +2994,99 @@ export default function App() {
                         />
                       </td>
 
-                      {D1_STEPS.map((step, idx) => (
-                        <td key={step.id} className={`${cellPadY} px-1.5 text-center`}>
-                          <CheckBoxButton
-                            checked={Boolean(d1Checks[idx])}
-                            onChange={(val) => toggleStep('d1', idx, val)}
-                            title={`D1 ${step.type} (${step.cost} pts)`}
-                            compact={compact}
-                          />
-                        </td>
-                      ))}
-                      <td className={`${cellPadY} px-2 text-center`}>
-                        <ProgressBadge done={d1Done} total={D1_STEPS.length} compact={compact} />
-                      </td>
-                      <td className={`${cellPadY} px-2 text-center font-mono text-xs`}>
-                        {d1WeeksLeft === 0 ? (
-                          <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-200 border border-emerald-400/50 font-semibold">
-                            OK
-                          </span>
-                        ) : (
-                          <span className="px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-200 border border-indigo-400/35 font-semibold">
-                            {d1WeeksLeft} {d1WeeksLeft === 1 ? 'sem.' : 'sems.'}
-                          </span>
-                        )}
-                      </td>
-                      <td className={`${cellPadY} px-2 text-center border-r border-zinc-800/80`}>
-                        <button
-                          type="button"
-                          onClick={() => toggleTrackRow('d1')}
-                          title={
-                            allD1Done
-                              ? `Limpar Despertar 1 de ${char.name}`
-                              : `Marcar Despertar 1 Full de ${char.name}`
-                          }
-                          className={`px-2 py-1 rounded-md text-[11px] font-semibold border transition-colors ${
-                            allD1Done
-                              ? 'bg-emerald-500/15 text-emerald-200 border-emerald-400/50 hover:bg-emerald-500/25'
-                              : 'bg-indigo-950/50 text-indigo-200 border-indigo-500/40 hover:bg-indigo-600/30 hover:text-white'
-                          }`}
-                        >
-                          {allD1Done ? 'Limpar' : 'Full'}
-                        </button>
-                      </td>
+                      {showD1 && (
+                        <>
+                          {D1_STEPS.map((step, idx) => (
+                            <td key={step.id} className={`${cellPadY} px-1.5 text-center`}>
+                              <CheckBoxButton
+                                checked={Boolean(d1Checks[idx])}
+                                onChange={(val) => toggleStep('d1', idx, val)}
+                                title={`D1 ${step.type} (${step.cost} pts)`}
+                                compact={compact}
+                              />
+                            </td>
+                          ))}
+                          <td className={`${cellPadY} px-2 text-center`}>
+                            <ProgressBadge done={d1Done} total={D1_STEPS.length} compact={compact} />
+                          </td>
+                          <td className={`${cellPadY} px-2 text-center font-mono text-xs`}>
+                            {d1WeeksLeft === 0 ? (
+                              <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-200 border border-emerald-400/50 font-semibold">
+                                OK
+                              </span>
+                            ) : (
+                              <span className="px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-200 border border-indigo-400/35 font-semibold">
+                                {d1WeeksLeft} {d1WeeksLeft === 1 ? 'sem.' : 'sems.'}
+                              </span>
+                            )}
+                          </td>
+                          <td className={`${cellPadY} px-2 text-center border-r border-zinc-800/80`}>
+                            <button
+                              type="button"
+                              onClick={() => toggleTrackRow('d1')}
+                              title={
+                                allD1Done
+                                  ? `Limpar Despertar 1 de ${char.name}`
+                                  : `Marcar Despertar 1 Full de ${char.name}`
+                              }
+                              className={`px-2 py-1 rounded-md text-[11px] font-semibold border transition-colors ${
+                                allD1Done
+                                  ? 'bg-emerald-500/15 text-emerald-200 border-emerald-400/50 hover:bg-emerald-500/25'
+                                  : 'bg-indigo-950/50 text-indigo-200 border-indigo-500/40 hover:bg-indigo-600/30 hover:text-white'
+                              }`}
+                            >
+                              {allD1Done ? 'Limpar' : 'Full'}
+                            </button>
+                          </td>
+                        </>
+                      )}
 
-                      {D2_STEPS.map((step, idx) => (
-                        <td key={step.id} className={`${cellPadY} px-1.5 text-center`}>
-                          <CheckBoxButton
-                            checked={Boolean(d2Checks[idx])}
-                            onChange={(val) => toggleStep('d2', idx, val)}
-                            title={`D2 ${step.type} (${step.cost} pts)`}
-                            compact={compact}
-                          />
-                        </td>
-                      ))}
-                      <td className={`${cellPadY} px-2 text-center`}>
-                        <ProgressBadge done={d2Done} total={D2_STEPS.length} compact={compact} />
-                      </td>
-                      <td className={`${cellPadY} px-2 text-center font-mono text-xs`}>
-                        {d2WeeksLeft === 0 ? (
-                          <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-200 border border-emerald-400/50 font-semibold">
-                            OK
-                          </span>
-                        ) : (
-                          <span className="px-2 py-0.5 rounded-md bg-purple-500/15 text-purple-200 border border-purple-400/35 font-semibold">
-                            {d2WeeksLeft} {d2WeeksLeft === 1 ? 'sem.' : 'sems.'}
-                          </span>
-                        )}
-                      </td>
-                      <td className={`${cellPadY} px-2 text-center border-r border-zinc-800/80`}>
-                        <button
-                          type="button"
-                          onClick={() => toggleTrackRow('d2')}
-                          title={
-                            allD2Done
-                              ? `Limpar Despertar 2 de ${char.name}`
-                              : `Marcar Despertar 2 Full de ${char.name}`
-                          }
-                          className={`px-2 py-1 rounded-md text-[11px] font-semibold border transition-colors ${
-                            allD2Done
-                              ? 'bg-emerald-500/15 text-emerald-200 border-emerald-400/50 hover:bg-emerald-500/25'
-                              : 'bg-purple-950/50 text-purple-200 border-purple-500/40 hover:bg-purple-600/30 hover:text-white'
-                          }`}
-                        >
-                          {allD2Done ? 'Limpar' : 'Full'}
-                        </button>
-                      </td>
+                      {showD2 && (
+                        <>
+                          {D2_STEPS.map((step, idx) => (
+                            <td key={step.id} className={`${cellPadY} px-1.5 text-center`}>
+                              <CheckBoxButton
+                                checked={Boolean(d2Checks[idx])}
+                                onChange={(val) => toggleStep('d2', idx, val)}
+                                title={`D2 ${step.type} (${step.cost} pts)`}
+                                compact={compact}
+                              />
+                            </td>
+                          ))}
+                          <td className={`${cellPadY} px-2 text-center`}>
+                            <ProgressBadge done={d2Done} total={D2_STEPS.length} compact={compact} />
+                          </td>
+                          <td className={`${cellPadY} px-2 text-center font-mono text-xs`}>
+                            {d2WeeksLeft === 0 ? (
+                              <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-200 border border-emerald-400/50 font-semibold">
+                                OK
+                              </span>
+                            ) : (
+                              <span className="px-2 py-0.5 rounded-md bg-purple-500/15 text-purple-200 border border-purple-400/35 font-semibold">
+                                {d2WeeksLeft} {d2WeeksLeft === 1 ? 'sem.' : 'sems.'}
+                              </span>
+                            )}
+                          </td>
+                          <td className={`${cellPadY} px-2 text-center border-r border-zinc-800/80`}>
+                            <button
+                              type="button"
+                              onClick={() => toggleTrackRow('d2')}
+                              title={
+                                allD2Done
+                                  ? `Limpar Despertar 2 de ${char.name}`
+                                  : `Marcar Despertar 2 Full de ${char.name}`
+                              }
+                              className={`px-2 py-1 rounded-md text-[11px] font-semibold border transition-colors ${
+                                allD2Done
+                                  ? 'bg-emerald-500/15 text-emerald-200 border-emerald-400/50 hover:bg-emerald-500/25'
+                                  : 'bg-purple-950/50 text-purple-200 border-purple-500/40 hover:bg-purple-600/30 hover:text-white'
+                              }`}
+                            >
+                              {allD2Done ? 'Limpar' : 'Full'}
+                            </button>
+                          </td>
+                        </>
+                      )}
 
                       <td className={`${cellPadY} px-2 text-center`}>
                         <button
@@ -3130,7 +3122,7 @@ export default function App() {
       <table className="w-full border-collapse text-xs sm:text-sm">
         <thead className="sticky top-0 z-20 shadow-sm">
           <tr className="bg-[#0d1320] border-b border-zinc-800 text-zinc-300 text-xs uppercase tracking-wider">
-            <th className="py-3 px-3 text-left sticky left-0 bg-[#0d1320] z-30 w-[212px] border-r border-zinc-800/80">
+            <th className="py-3 px-3 text-left sticky left-0 bg-[#0d1320] z-30 w-[152px] sm:w-[212px] border-r border-zinc-800/80">
               Personagem
             </th>
             {[0, 1, 2, 3, 4].map((idx) => (
@@ -3235,7 +3227,7 @@ export default function App() {
           <table ref={milestonesTableRef} className="w-full border-collapse text-xs sm:text-sm">
             <thead className="sticky top-0 z-20 shadow-sm">
               <tr className="bg-[#0d1320] border-b border-zinc-800 text-zinc-300 text-xs uppercase tracking-wider">
-                <th className="py-3 px-3 text-left sticky left-0 bg-[#0d1320] z-30 w-[212px] border-r border-zinc-800/80">
+                <th className="py-3 px-3 text-left sticky left-0 bg-[#0d1320] z-30 w-[152px] sm:w-[212px] border-r border-zinc-800/80">
                   Personagem
                 </th>
                 <th className="py-3 px-3 text-center bg-[#0d1320]">Poder</th>
@@ -3541,7 +3533,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#090d16] text-zinc-100 flex flex-col">
-      <header className="sticky top-0 z-30 bg-[#0d1320]/95 backdrop-blur-md border-b border-zinc-800/90 shadow-md">
+      <header className="bg-[#0d1320]/95 backdrop-blur-md border-b border-zinc-800/90 shadow-md">
         <div className="max-w-[1640px] mx-auto px-3 sm:px-6 py-3 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
           <div>
             <div className="flex items-center gap-2.5">
@@ -3574,104 +3566,126 @@ export default function App() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              ref={searchInputRef}
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Buscar personagem... (/)"
-              className="bg-zinc-950 border border-zinc-800 hover:border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 w-40 sm:w-48"
-            />
-
-            <button
-              type="button"
-              onClick={() => setOnlyPendingWeekly((v) => !v)}
-              className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-                onlyPendingWeekly
-                  ? 'bg-teal-600/25 text-teal-200 border-teal-400/60'
-                  : 'bg-zinc-950 text-zinc-300 border-zinc-800 hover:border-zinc-700'
-              }`}
-              title="Mostrar apenas personagens com semanais pendentes"
-            >
-              Pendentes Semana
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setOnlyFavorites((v) => !v)}
-              className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-                onlyFavorites
-                  ? 'bg-amber-500/20 text-amber-200 border-amber-400/60'
-                  : 'bg-zinc-950 text-zinc-300 border-zinc-800 hover:border-zinc-700'
-              }`}
-              title="Mostrar apenas personagens marcados com estrela"
-            >
-              ★ Favoritos ({accountSummary.favoritesCount})
-            </button>
-
-            <select
-              value={powerFilter}
-              onChange={(e) => setPowerFilter(e.target.value)}
-              title="Filtrar exibição por faixa mínima de poder e rotas de farm"
-              className="bg-zinc-950 border border-zinc-800 hover:border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 cursor-pointer"
-            >
-              {HEADER_POWER_FILTERS.map((pf) => (
-                <option key={pf.id} value={pf.id}>
-                  {pf.label}
-                </option>
-              ))}
-            </select>
-
-            <select
-              value={sortCriteria}
-              onChange={(e) => setSortCriteria(e.target.value)}
-              title="Ordenar exibição sem alterar sua ordem personalizada"
-              className="bg-zinc-950 border border-zinc-800 hover:border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 cursor-pointer"
-            >
-              <option value="custom">Ordenar: Personalizada</option>
-              <option value="power_desc">Ordenar: Maior Poder</option>
-              <option value="weekly_pending">Ordenar: Mais Semanais Pendentes</option>
-              <option value="awakening_weeks">Ordenar: Menos Semanas Despertar</option>
-            </select>
-
-            {hasActiveFilter && (
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2">
+            <div className="flex items-center gap-2">
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    e.preventDefault();
+                    setSearchQuery('');
+                    e.currentTarget.blur();
+                  }
+                }}
+                placeholder="Buscar personagem... (/)"
+                className="bg-zinc-950 border border-zinc-800 hover:border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 flex-1 sm:flex-none sm:w-48"
+              />
               <button
                 type="button"
-                onClick={() => {
-                  setSearchQuery('');
-                  setOnlyPendingWeekly(false);
-                  setOnlyFavorites(false);
-                  setPowerFilter('all');
-                  setSortCriteria('custom');
-                }}
-                className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-rose-500/15 text-rose-200 border border-rose-400/40 hover:bg-rose-500/25 transition-colors"
+                onClick={() => setShowMobileFilters((v) => !v)}
+                className={`sm:hidden px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors shrink-0 ${
+                  showMobileFilters || hasActiveFilter
+                    ? 'bg-indigo-600/25 text-indigo-200 border-indigo-400/50'
+                    : 'bg-zinc-950 text-zinc-300 border-zinc-800'
+                }`}
               >
-                Limpar filtros
+                {showMobileFilters ? 'Ocultar filtros' : `Filtros${hasActiveFilter ? ' •' : ''}`}
               </button>
-            )}
+            </div>
 
-            <button
-              type="button"
-              onClick={() => setUiPrefs((p) => ({ ...p, compactMode: !p.compactMode }))}
-              title="Alternar densidade das linhas da tabela"
-              className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-                uiPrefs.compactMode
-                  ? 'bg-indigo-600/25 text-indigo-200 border-indigo-400/50'
-                  : 'bg-zinc-950 text-zinc-300 border-zinc-800 hover:border-zinc-700'
-              }`}
-            >
-              {uiPrefs.compactMode ? 'Modo Compacto' : 'Modo Confortável'}
-            </button>
+            <div className={`${showMobileFilters ? 'flex' : 'hidden'} sm:flex flex-wrap items-center gap-2`}>
+              <button
+                type="button"
+                onClick={() => setOnlyPendingWeekly((v) => !v)}
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                  onlyPendingWeekly
+                    ? 'bg-teal-600/25 text-teal-200 border-teal-400/60'
+                    : 'bg-zinc-950 text-zinc-300 border-zinc-800 hover:border-zinc-700'
+                }`}
+                title="Mostrar apenas personagens com semanais pendentes"
+              >
+                Pendentes Semana
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setUiPrefs((p) => ({ ...p, showDashboard: !p.showDashboard }))}
-              title="Mostrar ou ocultar os cards de resumo"
-              className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-zinc-950 text-zinc-400 hover:text-zinc-200 border border-zinc-800 hover:border-zinc-700 transition-colors"
-            >
-              {uiPrefs.showDashboard ? 'Ocultar Resumo' : 'Mostrar Resumo'}
-            </button>
+              <button
+                type="button"
+                onClick={() => setOnlyFavorites((v) => !v)}
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                  onlyFavorites
+                    ? 'bg-amber-500/20 text-amber-200 border-amber-400/60'
+                    : 'bg-zinc-950 text-zinc-300 border-zinc-800 hover:border-zinc-700'
+                }`}
+                title="Mostrar apenas personagens marcados com estrela"
+              >
+                ★ Favoritos ({accountSummary.favoritesCount})
+              </button>
+
+              <select
+                value={powerFilter}
+                onChange={(e) => setPowerFilter(e.target.value)}
+                title="Filtrar exibição por faixa mínima de poder e rotas de farm"
+                className="bg-zinc-950 border border-zinc-800 hover:border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 cursor-pointer"
+              >
+                {HEADER_POWER_FILTERS.map((pf) => (
+                  <option key={pf.id} value={pf.id}>
+                    {pf.label}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={sortCriteria}
+                onChange={(e) => setSortCriteria(e.target.value)}
+                title="Ordenar exibição sem alterar sua ordem personalizada"
+                className="bg-zinc-950 border border-zinc-800 hover:border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 cursor-pointer"
+              >
+                <option value="custom">Ordenar: Personalizada</option>
+                <option value="power_desc">Ordenar: Maior Poder</option>
+                <option value="weekly_pending">Ordenar: Mais Semanais Pendentes</option>
+                <option value="awakening_weeks">Ordenar: Menos Semanas Despertar</option>
+              </select>
+
+              {hasActiveFilter && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setOnlyPendingWeekly(false);
+                    setOnlyFavorites(false);
+                    setPowerFilter('all');
+                    setSortCriteria('custom');
+                  }}
+                  className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-rose-500/15 text-rose-200 border border-rose-400/40 hover:bg-rose-500/25 transition-colors"
+                >
+                  Limpar filtros
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setUiPrefs((p) => ({ ...p, compactMode: !p.compactMode }))}
+                title="Alternar densidade das linhas da tabela"
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                  uiPrefs.compactMode
+                    ? 'bg-indigo-600/25 text-indigo-200 border-indigo-400/50'
+                    : 'bg-zinc-950 text-zinc-300 border-zinc-800 hover:border-zinc-700'
+                }`}
+              >
+                {uiPrefs.compactMode ? 'Densidade: Compacta' : 'Densidade: Confortável'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setUiPrefs((p) => ({ ...p, showDashboard: !p.showDashboard }))}
+                title="Mostrar ou ocultar os cards de resumo"
+                className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-zinc-950 text-zinc-400 hover:text-zinc-200 border border-zinc-800 hover:border-zinc-700 transition-colors"
+              >
+                {uiPrefs.showDashboard ? 'Ocultar Resumo' : 'Mostrar Resumo'}
+              </button>
+            </div>
 
             <input
               ref={fileInputRef}
@@ -3684,8 +3698,8 @@ export default function App() {
         </div>
 
         <div className="max-w-[1640px] mx-auto px-3 sm:px-6 pb-3 space-y-1.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400">
-            <span>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400 sm:min-h-[26px]">
+            <span className="hidden sm:inline">
               Dica: aperte a tecla{' '}
               <kbd className="px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-700 font-mono text-[10px] text-zinc-200">
                 1
@@ -3711,7 +3725,7 @@ export default function App() {
                 </button>
                 <button
                   type="button"
-                  onClick={handleBulkClearDisplayedWeekly}
+                  onClick={() => setShowBulkClearConfirm(true)}
                   className="px-2 py-0.5 rounded bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-700 text-[11px] font-semibold transition-colors"
                 >
                   Limpar Semana
@@ -3729,8 +3743,6 @@ export default function App() {
                 ? isWeekly
                   ? 'bg-teal-600/90 text-white border-teal-400/75 shadow-sm shadow-teal-600/30'
                   : 'bg-indigo-600 text-white border-indigo-400/70 shadow-sm shadow-indigo-600/30'
-                : isWeekly
-                ? 'bg-teal-950/45 text-teal-200 border-teal-500/35 hover:bg-teal-900/55 hover:text-white'
                 : 'bg-[#111827] text-zinc-300 border-zinc-800/90 hover:bg-zinc-800/70 hover:text-white';
 
               return (
@@ -3913,8 +3925,8 @@ export default function App() {
                 </span>
               </div>
               <div className="text-[10px] text-zinc-400 truncate">
-                Núcleos: <strong className="font-mono text-indigo-200">{accountSummary.totalDimCores}</strong> • Caos:{' '}
-                <strong className="font-mono text-amber-200">{accountSummary.totalChaosFrags}</strong> •{' '}
+                Núcleos: <strong className="font-mono text-indigo-200">{accountSummary.totalDimCores.toLocaleString('pt-BR')}</strong> • Caos:{' '}
+                <strong className="font-mono text-amber-200">{accountSummary.totalChaosFrags.toLocaleString('pt-BR')}</strong> •{' '}
                 <span className="text-emerald-300">{accountSummary.completeEarringChars}</span> full brincos
               </div>
             </div>
@@ -4031,6 +4043,57 @@ export default function App() {
                 className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950"
               >
                 Confirmar Reset Semanal
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showBulkClearConfirm && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setShowBulkClearConfirm(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-zinc-800 bg-[#111827] text-zinc-100 shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-800 bg-[#0d1320]">
+              <h3 className="text-base font-bold text-amber-200">Confirmar Limpeza da Semana</h3>
+              <button
+                type="button"
+                onClick={() => setShowBulkClearConfirm(false)}
+                className="text-zinc-400 hover:text-white px-2 py-1 rounded-lg hover:bg-zinc-800 text-sm font-bold"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="p-5 text-xs sm:text-sm text-zinc-300 space-y-2">
+              <p>
+                Isso vai desmarcar todas as missões semanais dos{' '}
+                <strong>{filteredCharacters.length} personagem(ns)</strong> exibidos na lista atual.
+              </p>
+              <p className="text-zinc-400 text-xs">
+                Se fizer por engano, você ainda poderá clicar em <strong>Desfazer</strong> no aviso após confirmar.
+              </p>
+            </div>
+            <div className="px-5 py-3.5 border-t border-zinc-800 bg-[#0d1320] flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowBulkClearConfirm(false)}
+                className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowBulkClearConfirm(false);
+                  handleBulkClearDisplayedWeekly();
+                }}
+                className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950"
+              >
+                Limpar Semana
               </button>
             </div>
           </div>
