@@ -11,6 +11,11 @@ import {
   calculateMonsterCardBonuses,
   computeAccountCollectionBonuses,
 } from '../utils/calculations';
+import {
+  VISUAL_CHASE_CATALOG,
+  VISUAL_CHASE_STAT_META,
+  formatVisualChaseReward,
+} from '../constants/visualChaseCatalog';
 import { createDefaultAccountCollections } from '../utils/storage';
 
 const MONSTER_CARD_FIELDS = [
@@ -163,6 +168,7 @@ export function CollectionsTab({
   const [heroEffectView, setHeroEffectView] = useState('lv85');
   const [visualCharFilter, setVisualCharFilter] = useState('all');
   const [visualStatusFilter, setVisualStatusFilter] = useState('all');
+  const [visualStatFilter, setVisualStatFilter] = useState('all');
 
   const collections = useMemo(
     () => accountCollections || createDefaultAccountCollections(),
@@ -677,13 +683,27 @@ export function CollectionsTab({
         const ringCircumference = 2 * Math.PI * 44;
         const ringOffset = ringCircumference * (1 - ringPct / 100);
 
+        const getSlotMeta = (charId, slot) => {
+          const entry = VISUAL_CHASE_CATALOG[charId]?.[slot.key];
+          return {
+            ...slot,
+            name: entry?.name || slot.label,
+            maxPieces: entry?.maxPieces ?? slot.maxPieces,
+            statKey: entry?.statKey || null,
+            amount: entry?.amount ?? 0,
+            statMeta: entry?.statKey ? VISUAL_CHASE_STAT_META[entry.statKey] : null,
+            rewardText: entry ? formatVisualChaseReward(entry) : '',
+          };
+        };
+
         const updateVisualSlot = (charId, slotKey, nextVal) => {
           updateVisualChase((prev) => {
             const prevCharSlots = prev.slotProgress?.[charId] || { '1': 0, '2': 0, '3': 0, '4': 0, awk: 0 };
             const nextCharSlots = { ...prevCharSlots, [slotKey]: nextVal };
-            const completedCount = VISUAL_CHASE_SLOTS.filter(
-              (s) => (nextCharSlots[s.key] ?? 0) >= s.maxPieces
-            ).length;
+            const completedCount = VISUAL_CHASE_SLOTS.filter((s) => {
+              const meta = getSlotMeta(charId, s);
+              return (nextCharSlots[s.key] ?? 0) >= meta.maxPieces;
+            }).length;
             return {
               ...prev,
               completedSets: {
@@ -711,20 +731,24 @@ export function CollectionsTab({
 
               for (const slot of VISUAL_CHASE_SLOTS) {
                 if (slot.key !== 'awk' && Number(slot.key) > maxClasses) continue;
-                if (onlyFiltered && visualStatusFilter !== 'all') {
-                  const isComplete = (prevCharSlots[slot.key] ?? 0) >= slot.maxPieces;
-                  if (visualStatusFilter === 'complete' && !isComplete) continue;
-                  if (visualStatusFilter === 'incomplete' && isComplete) continue;
+                const meta = getSlotMeta(c.id, slot);
+                if (onlyFiltered) {
+                  if (visualStatFilter !== 'all' && meta.statKey !== visualStatFilter) continue;
+                  if (visualStatusFilter !== 'all') {
+                    const isComplete = (prevCharSlots[slot.key] ?? 0) >= meta.maxPieces;
+                    if (visualStatusFilter === 'complete' && !isComplete) continue;
+                    if (visualStatusFilter === 'incomplete' && isComplete) continue;
+                  }
                 }
-                nextCharSlots[slot.key] = fillAll ? slot.maxPieces : 0;
+                nextCharSlots[slot.key] = fillAll ? meta.maxPieces : 0;
               }
 
               nextSlotProgress[c.id] = nextCharSlots;
-              nextCompletedSets[c.id] = VISUAL_CHASE_SLOTS.filter(
-                (s) =>
-                  (s.key === 'awk' || Number(s.key) <= maxClasses) &&
-                  (nextCharSlots[s.key] ?? 0) >= s.maxPieces
-              ).length;
+              nextCompletedSets[c.id] = VISUAL_CHASE_SLOTS.filter((s) => {
+                if (s.key !== 'awk' && Number(s.key) > maxClasses) return false;
+                const meta = getSlotMeta(c.id, s);
+                return (nextCharSlots[s.key] ?? 0) >= meta.maxPieces;
+              }).length;
             }
 
             return {
@@ -742,7 +766,8 @@ export function CollectionsTab({
             const nextCharSlots = { ...prevCharSlots };
             for (const slot of VISUAL_CHASE_SLOTS) {
               if (slot.key !== 'awk' && Number(slot.key) > maxClasses) continue;
-              nextCharSlots[slot.key] = fillAll ? slot.maxPieces : 0;
+              const meta = getSlotMeta(char.id, slot);
+              nextCharSlots[slot.key] = fillAll ? meta.maxPieces : 0;
             }
             const completedCount = fillAll ? maxClasses + 1 : 0;
             return {
@@ -753,7 +778,10 @@ export function CollectionsTab({
           });
         };
 
-        const isVisualFiltered = visualStatusFilter !== 'all' || visualCharFilter !== 'all';
+        const isVisualFiltered =
+          visualStatusFilter !== 'all' ||
+          visualCharFilter !== 'all' ||
+          visualStatFilter !== 'all';
 
         return (
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-4 items-start">
@@ -771,6 +799,19 @@ export function CollectionsTab({
                       <option value="all">Todos os Conjuntos</option>
                       <option value="complete">Apenas Completos</option>
                       <option value="incomplete">Apenas Incompletos</option>
+                    </select>
+
+                    <select
+                      value={visualStatFilter}
+                      onChange={(e) => setVisualStatFilter(e.target.value)}
+                      className="bg-zinc-950 border border-zinc-700/80 rounded-lg px-2.5 py-1 text-xs text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
+                    >
+                      <option value="all">Todos os Atributos</option>
+                      {Object.entries(VISUAL_CHASE_STAT_META).map(([statKey, meta]) => (
+                        <option key={statKey} value={statKey}>
+                          {meta.label}
+                        </option>
+                      ))}
                     </select>
 
                     <select
@@ -834,14 +875,17 @@ export function CollectionsTab({
                 {filteredVisualChars.map((char) => {
                   const charSlots = slotProgressMap[char.id] || {};
                   const maxClasses = char.classCount || 4;
-                  const visibleSlots = VISUAL_CHASE_SLOTS.filter((slot) => {
-                    if (slot.key !== 'awk' && Number(slot.key) > maxClasses) return false;
-                    const count = charSlots[slot.key] ?? 0;
-                    const isComplete = count >= slot.maxPieces;
-                    if (visualStatusFilter === 'complete') return isComplete;
-                    if (visualStatusFilter === 'incomplete') return !isComplete;
-                    return true;
-                  });
+                  const visibleSlots = VISUAL_CHASE_SLOTS.map((s) => getSlotMeta(char.id, s)).filter(
+                    (meta) => {
+                      if (meta.key !== 'awk' && Number(meta.key) > maxClasses) return false;
+                      if (visualStatFilter !== 'all' && meta.statKey !== visualStatFilter) return false;
+                      const count = charSlots[meta.key] ?? 0;
+                      const isComplete = count >= meta.maxPieces;
+                      if (visualStatusFilter === 'complete') return isComplete;
+                      if (visualStatusFilter === 'incomplete') return !isComplete;
+                      return true;
+                    }
+                  );
 
                   if (visibleSlots.length === 0) return null;
 
@@ -857,11 +901,11 @@ export function CollectionsTab({
                         </div>
                         <div className="flex items-center gap-1.5">
                           <span className="text-[10px] font-mono text-zinc-500">
-                            {VISUAL_CHASE_SLOTS.filter(
-                              (s) =>
-                                (s.key === 'awk' || Number(s.key) <= maxClasses) &&
-                                (charSlots[s.key] ?? 0) >= s.maxPieces
-                            ).length}
+                            {VISUAL_CHASE_SLOTS.filter((s) => {
+                              if (s.key !== 'awk' && Number(s.key) > maxClasses) return false;
+                              const meta = getSlotMeta(char.id, s);
+                              return (charSlots[s.key] ?? 0) >= meta.maxPieces;
+                            }).length}
                             /{maxClasses + 1} completos
                           </span>
                           <button
@@ -888,6 +932,9 @@ export function CollectionsTab({
                           const count = charSlots[slot.key] ?? 0;
                           const isComplete = count >= slot.maxPieces;
                           const isPartial = count > 0 && !isComplete;
+                          const tooltip = slot.rewardText
+                            ? `${char.name} - ${slot.name} (${count}/${slot.maxPieces}) • ${slot.rewardText}`
+                            : `${char.name} — ${slot.name} (${count}/${slot.maxPieces})`;
 
                           return (
                             <div
@@ -909,7 +956,7 @@ export function CollectionsTab({
                                     count >= slot.maxPieces ? 0 : count + 1
                                   )
                                 }
-                                title={`${char.name} — ${slot.label} (${count}/${slot.maxPieces})`}
+                                title={tooltip}
                                 className="block w-full aspect-[3/3.9] focus:outline-none"
                               >
                                 <ClassPortrait
@@ -920,16 +967,19 @@ export function CollectionsTab({
                                 />
                               </button>
 
-                              {/* Barra inferior no estilo da print (badge + contador 0/7) */}
+                              {/* Barra inferior no estilo da print (tag de atributo + contador 0/7) */}
                               <div className="px-1.5 py-1 bg-[#0a0f1a]/95 border-t border-zinc-800/80 flex items-center justify-between gap-1">
                                 <span
+                                  title={slot.rewardText || slot.name}
                                   className={`text-[10px] font-mono font-bold px-1 rounded ${
-                                    slot.key === 'awk'
-                                      ? 'bg-fuchsia-500/20 text-fuchsia-300'
-                                      : 'bg-zinc-800/90 text-zinc-300'
+                                    slot.statMeta
+                                      ? 'bg-indigo-500/20 text-indigo-200 border border-indigo-400/30'
+                                      : slot.key === 'awk'
+                                        ? 'bg-fuchsia-500/20 text-fuchsia-300'
+                                        : 'bg-zinc-800/90 text-zinc-300'
                                   }`}
                                 >
-                                  {slot.short}
+                                  {slot.statMeta ? slot.statMeta.short : slot.short}
                                 </span>
 
                                 <div className="inline-flex items-center gap-1">
