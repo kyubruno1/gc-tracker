@@ -102,6 +102,29 @@ export const VISUAL_CHASE_CATALOG = {
     '4': { name: 'Insurgente', statKey: 'critDamageReduction', amount: 0.8 },
     awk: { name: 'Despertar', statKey: 'critDamage', amount: 0.5 },
   },
+  rey: {
+    '1': { name: 'Invocadora', statKey: 'attack', amount: 50 },
+    '2': { name: 'Encantrix', statKey: 'mpRecovery', amount: 0.5 },
+    '3': { name: 'Princesa de Elyos', statKey: 'defense', amount: 30 },
+    '4': { name: 'Imperatriz das Trevas', statKey: 'expBonus', amount: 0.5 },
+    awk: { name: 'Despertar', statKey: 'specialAttack', amount: 40 },
+  },
+  lupus: {
+    '1': { name: 'Caçador de Recompensas', statKey: 'specialAttack', amount: 40 },
+    awk: { name: 'Despertar', statKey: 'attack', amount: 50 },
+  },
+  lin: {
+    '1': { name: 'Sacerdotisa', statKey: 'attack', amount: 50 },
+    '2': { name: 'Despertada', statKey: 'defense', amount: 30 },
+    '3': { name: 'Caótica', statKey: 'critDamage', amount: 0.5 },
+    '4': { name: 'Escolhida', statKey: 'expBonus', amount: 0.5 },
+    awk: { name: 'Despertar', statKey: 'critDamage', amount: 0.5 },
+  },
+  azin: {
+    '1': { name: 'Guerreiro', statKey: 'critDamage', amount: 0.5 },
+    '2': { name: 'Ryujin', statKey: 'critChance', amount: 0.3 },
+    awk: { name: 'Despertar', statKey: 'specialAttack', amount: 40 },
+  },
 };
 
 export function formatVisualChaseReward(entry) {
