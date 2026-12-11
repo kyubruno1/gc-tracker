@@ -68,7 +68,7 @@ export function AwakeningTab({
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span>
             <strong className="text-indigo-300">Despertar 1 (D1)</strong> e{' '}
-            <strong className="text-purple-300">Despertar 2 (D2)</strong>
+            <strong className="text-purple-300">Despertar - Liberação (D2)</strong>
           </span>
           <span className="text-zinc-600">•</span>
           <span>

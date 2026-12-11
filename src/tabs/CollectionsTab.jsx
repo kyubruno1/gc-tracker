@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import {
   COLLECTION_SUBTABS,
+  HERO_AWAKENING_LIBERATION_MILESTONES,
+  HERO_AWAKENING_MILESTONES,
   HERO_LV85_MILESTONES,
   MONSTER_CARD_MAX_LEVEL,
   MONSTER_CARD_MILESTONES,
@@ -152,11 +154,13 @@ function ClassPortrait({ char, slotKey, badgeLabel, active = true }) {
 
 export function CollectionsTab({
   orderedCharacters,
+  charactersState,
   accountCollections,
   onUpdateCollections,
 }) {
   const [activeSubTab, setActiveSubTab] = useState('monsterCards');
   const [cardFilter, setCardFilter] = useState('all');
+  const [heroEffectView, setHeroEffectView] = useState('lv85');
   const [visualCharFilter, setVisualCharFilter] = useState('all');
   const [visualStatusFilter, setVisualStatusFilter] = useState('all');
 
@@ -192,6 +196,28 @@ export function CollectionsTab({
     return orderedCharacters.filter((c) => (levels[c.id] ?? 0) >= 85).length;
   }, [collections.heroes?.levels, orderedCharacters]);
 
+  const { awakeningCount, liberationCount } = useMemo(() => {
+    let d1 = 0;
+    let d2 = 0;
+    for (const c of orderedCharacters) {
+      const st = charactersState?.[c.id];
+      if (!st) continue;
+      const d1Done =
+        Boolean(st.milestones?.despertar1) ||
+        (Array.isArray(st.awakening?.d1Checks) &&
+          st.awakening.d1Checks.length > 0 &&
+          st.awakening.d1Checks.every(Boolean));
+      const d2Done =
+        Boolean(st.milestones?.despertar2) ||
+        (Array.isArray(st.awakening?.d2Checks) &&
+          st.awakening.d2Checks.length > 0 &&
+          st.awakening.d2Checks.every(Boolean));
+      if (d1Done) d1 += 1;
+      if (d2Done) d2 += 1;
+    }
+    return { awakeningCount: d1, liberationCount: d2 };
+  }, [charactersState, orderedCharacters]);
+
   const updateMonsterCards = (updater) => {
     onUpdateCollections((prev) => ({
       ...prev,
@@ -220,6 +246,16 @@ export function CollectionsTab({
         nextLevels[c.id] = level;
       }
       return { ...prev, levels: nextLevels };
+    });
+  };
+
+  const setAllHeroClasses = (selectAll) => {
+    updateHeroes((prev) => {
+      const nextClasses = { ...prev.classes };
+      for (const c of orderedCharacters) {
+        nextClasses[c.id] = selectAll ? c.classCount || 4 : 0;
+      }
+      return { ...prev, classes: nextClasses };
     });
   };
 
@@ -401,14 +437,23 @@ export function CollectionsTab({
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-4 items-start">
           <div className="rounded-2xl border border-zinc-800/90 bg-[#111827]/95 shadow-lg shadow-black/20 overflow-hidden">
             <div className="px-4 py-3 bg-[#0d1320] border-b border-zinc-800 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-sm font-bold text-white">Coleção de Heróis de Vermécia</h2>
-                <p className="text-xs text-zinc-400 mt-0.5">
-                  Clique nas classes para ativar/desativar. Imagens em{' '}
-                  <code className="text-indigo-300 font-mono text-[11px]">public/classes/&lt;id&gt;_1..4.webp</code>.
-                </p>
-              </div>
-              <div className="flex items-center gap-1.5">
+              <h2 className="text-sm font-bold text-white">Coleção de Heróis de Vermécia</h2>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setAllHeroClasses(true)}
+                  className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-200 border border-emerald-500/45 transition-colors"
+                >
+                  Selecionar Todos
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAllHeroClasses(false)}
+                  className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-700 transition-colors"
+                >
+                  Limpar Todos
+                </button>
+                <span className="h-4 w-px bg-zinc-800 mx-0.5 hidden sm:inline-block" />
                 <button
                   type="button"
                   onClick={() => setAllHeroLevels(85)}
@@ -552,41 +597,69 @@ export function CollectionsTab({
               </div>
             </div>
 
-            <div className="rounded-2xl border border-zinc-800/90 bg-[#111827]/95 shadow-lg shadow-black/20 overflow-hidden">
-              <div className="px-4 py-2.5 bg-[#0d1320] border-b border-zinc-800 flex items-center justify-between">
-                <span className="text-xs font-bold text-zinc-200">
-                  Efeito de Nv. 85 ({lv85Count} Personagens)
-                </span>
-                <span className="text-[11px] font-mono text-emerald-300 font-semibold">
-                  {lv85Count}/{orderedCharacters.length}
-                </span>
-              </div>
-              <div className="p-3.5 space-y-2 text-xs">
-                {HERO_LV85_MILESTONES.map((m) => {
-                  const unlocked = lv85Count >= m.count;
-                  return (
-                    <div
-                      key={m.count}
-                      className={`rounded-lg border px-3 py-2 ${
-                        unlocked
-                          ? 'bg-emerald-500/10 border-emerald-500/35 text-zinc-200'
-                          : 'bg-zinc-950/60 border-zinc-800/80 text-zinc-500'
-                      }`}
+            {(() => {
+              const effectMeta =
+                heroEffectView === 'awakening'
+                  ? {
+                      count: awakeningCount,
+                      milestones: HERO_AWAKENING_MILESTONES,
+                    }
+                  : heroEffectView === 'liberation'
+                    ? {
+                        count: liberationCount,
+                        milestones: HERO_AWAKENING_LIBERATION_MILESTONES,
+                      }
+                    : {
+                        count: lv85Count,
+                        milestones: HERO_LV85_MILESTONES,
+                      };
+
+              return (
+                <div className="rounded-2xl border border-zinc-800/90 bg-[#111827]/95 shadow-lg shadow-black/20 overflow-hidden">
+                  <div className="px-3 py-2.5 bg-[#0d1320] border-b border-zinc-800 flex items-center justify-between gap-2">
+                    <select
+                      value={heroEffectView}
+                      onChange={(e) => setHeroEffectView(e.target.value)}
+                      className="flex-1 min-w-0 bg-zinc-950 border border-zinc-700/80 rounded-lg px-2 py-1 text-xs font-bold text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-medium">{m.label}</span>
-                        <span className="text-[10px] font-mono">
-                          {unlocked ? '✓' : `${lv85Count}/${m.count}`}
-                        </span>
-                      </div>
-                      <div className={unlocked ? 'text-emerald-300 font-semibold mt-0.5' : 'mt-0.5'}>
-                        {m.reward}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+                      <option value="lv85">Efeito de Nv. 85 ({lv85Count} Personagens)</option>
+                      <option value="awakening">Efeito de Despertar ({awakeningCount} Personagens)</option>
+                      <option value="liberation">
+                        Despertar - Efeito de Liberação ({liberationCount} Personagens)
+                      </option>
+                    </select>
+                    <span className="text-[11px] font-mono text-emerald-300 font-semibold shrink-0">
+                      {effectMeta.count}/{orderedCharacters.length}
+                    </span>
+                  </div>
+                  <div className="p-3.5 space-y-2 text-xs">
+                    {effectMeta.milestones.map((m) => {
+                      const unlocked = effectMeta.count >= m.count;
+                      return (
+                        <div
+                          key={m.count}
+                          className={`rounded-lg border px-3 py-2 ${
+                            unlocked
+                              ? 'bg-emerald-500/10 border-emerald-500/35 text-zinc-200'
+                              : 'bg-zinc-950/60 border-zinc-800/80 text-zinc-500'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-medium">{m.label}</span>
+                            <span className="text-[10px] font-mono shrink-0">
+                              {unlocked ? '✓' : `${effectMeta.count}/${m.count}`}
+                            </span>
+                          </div>
+                          <div className={unlocked ? 'text-emerald-300 font-semibold mt-0.5' : 'mt-0.5'}>
+                            {m.reward}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         </div>
       )}
@@ -625,41 +698,135 @@ export function CollectionsTab({
           });
         };
 
+        const setVisualBulk = (fillAll, onlyFiltered = false) => {
+          updateVisualChase((prev) => {
+            const nextSlotProgress = { ...(prev.slotProgress || {}) };
+            const nextCompletedSets = { ...(prev.completedSets || {}) };
+            const targetChars = onlyFiltered ? filteredVisualChars : orderedCharacters;
+
+            for (const c of targetChars) {
+              const maxClasses = c.classCount || 4;
+              const prevCharSlots = nextSlotProgress[c.id] || { '1': 0, '2': 0, '3': 0, '4': 0, awk: 0 };
+              const nextCharSlots = { ...prevCharSlots };
+
+              for (const slot of VISUAL_CHASE_SLOTS) {
+                if (slot.key !== 'awk' && Number(slot.key) > maxClasses) continue;
+                if (onlyFiltered && visualStatusFilter !== 'all') {
+                  const isComplete = (prevCharSlots[slot.key] ?? 0) >= slot.maxPieces;
+                  if (visualStatusFilter === 'complete' && !isComplete) continue;
+                  if (visualStatusFilter === 'incomplete' && isComplete) continue;
+                }
+                nextCharSlots[slot.key] = fillAll ? slot.maxPieces : 0;
+              }
+
+              nextSlotProgress[c.id] = nextCharSlots;
+              nextCompletedSets[c.id] = VISUAL_CHASE_SLOTS.filter(
+                (s) =>
+                  (s.key === 'awk' || Number(s.key) <= maxClasses) &&
+                  (nextCharSlots[s.key] ?? 0) >= s.maxPieces
+              ).length;
+            }
+
+            return {
+              ...prev,
+              completedSets: nextCompletedSets,
+              slotProgress: nextSlotProgress,
+            };
+          });
+        };
+
+        const setVisualForChar = (char, fillAll) => {
+          updateVisualChase((prev) => {
+            const maxClasses = char.classCount || 4;
+            const prevCharSlots = prev.slotProgress?.[char.id] || { '1': 0, '2': 0, '3': 0, '4': 0, awk: 0 };
+            const nextCharSlots = { ...prevCharSlots };
+            for (const slot of VISUAL_CHASE_SLOTS) {
+              if (slot.key !== 'awk' && Number(slot.key) > maxClasses) continue;
+              nextCharSlots[slot.key] = fillAll ? slot.maxPieces : 0;
+            }
+            const completedCount = fillAll ? maxClasses + 1 : 0;
+            return {
+              ...prev,
+              completedSets: { ...prev.completedSets, [char.id]: completedCount },
+              slotProgress: { ...prev.slotProgress, [char.id]: nextCharSlots },
+            };
+          });
+        };
+
+        const isVisualFiltered = visualStatusFilter !== 'all' || visualCharFilter !== 'all';
+
         return (
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-4 items-start">
             <div className="rounded-2xl border border-zinc-800/90 bg-[#111827]/95 shadow-lg shadow-black/20 overflow-hidden">
-              <div className="px-4 py-3 bg-[#0d1320] border-b border-zinc-800 flex flex-wrap items-center justify-between gap-2">
-                <div>
+              <div className="px-4 py-3 bg-[#0d1320] border-b border-zinc-800 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-sm font-bold text-white">Coleção de Visual Chase</h2>
-                  <p className="text-xs text-zinc-400 mt-0.5">
-                    Clique no retrato para somar peças (ou use - / +). Imagens em{' '}
-                    <code className="text-indigo-300 font-mono text-[11px]">public/classes/&lt;id&gt;_1..4 / _awk.webp</code>.
-                  </p>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      value={visualStatusFilter}
+                      onChange={(e) => setVisualStatusFilter(e.target.value)}
+                      className="bg-zinc-950 border border-zinc-700/80 rounded-lg px-2.5 py-1 text-xs text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
+                    >
+                      <option value="all">Todos os Conjuntos</option>
+                      <option value="complete">Apenas Completos</option>
+                      <option value="incomplete">Apenas Incompletos</option>
+                    </select>
+
+                    <select
+                      value={visualCharFilter}
+                      onChange={(e) => setVisualCharFilter(e.target.value)}
+                      className="bg-zinc-950 border border-zinc-700/80 rounded-lg px-2.5 py-1 text-xs text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
+                    >
+                      <option value="all">Todos os Personagens</option>
+                      {orderedCharacters.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <select
-                    value={visualStatusFilter}
-                    onChange={(e) => setVisualStatusFilter(e.target.value)}
-                    className="bg-zinc-950 border border-zinc-700/80 rounded-lg px-2.5 py-1 text-xs text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
-                  >
-                    <option value="all">Todos os Conjuntos</option>
-                    <option value="complete">Apenas Completos</option>
-                    <option value="incomplete">Apenas Incompletos</option>
-                  </select>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-800/70">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setVisualBulk(true, false)}
+                      className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-200 border border-emerald-500/45 transition-colors"
+                    >
+                      Selecionar Todos
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setVisualBulk(false, false)}
+                      className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-700 transition-colors"
+                    >
+                      Limpar Todos
+                    </button>
+                  </div>
 
-                  <select
-                    value={visualCharFilter}
-                    onChange={(e) => setVisualCharFilter(e.target.value)}
-                    className="bg-zinc-950 border border-zinc-700/80 rounded-lg px-2.5 py-1 text-xs text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
-                  >
-                    <option value="all">Todos os Personagens</option>
-                    {orderedCharacters.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">
+                      Por status/filtro:
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setVisualBulk(true, true)}
+                      disabled={!isVisualFiltered}
+                      className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-600/20 hover:bg-indigo-600/30 disabled:opacity-40 disabled:cursor-not-allowed text-indigo-200 border border-indigo-400/45 transition-colors"
+                    >
+                      Selecionar Filtrados
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setVisualBulk(false, true)}
+                      disabled={!isVisualFiltered}
+                      className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-zinc-900 hover:bg-zinc-800 disabled:opacity-40 disabled:cursor-not-allowed text-zinc-300 border border-zinc-700 transition-colors"
+                    >
+                      Limpar Filtrados
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -688,14 +855,32 @@ export function CollectionsTab({
                           />
                           <span className="text-[11px] font-bold text-zinc-200">{char.name}</span>
                         </div>
-                        <span className="text-[10px] font-mono text-zinc-500">
-                          {VISUAL_CHASE_SLOTS.filter(
-                            (s) =>
-                              (s.key === 'awk' || Number(s.key) <= maxClasses) &&
-                              (charSlots[s.key] ?? 0) >= s.maxPieces
-                          ).length}
-                          /{maxClasses + 1} completos
-                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[10px] font-mono text-zinc-500">
+                            {VISUAL_CHASE_SLOTS.filter(
+                              (s) =>
+                                (s.key === 'awk' || Number(s.key) <= maxClasses) &&
+                                (charSlots[s.key] ?? 0) >= s.maxPieces
+                            ).length}
+                            /{maxClasses + 1} completos
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setVisualForChar(char, true)}
+                            title={`Selecionar todos os visuais de ${char.name}`}
+                            className="px-1.5 py-0.5 rounded bg-emerald-600/15 hover:bg-emerald-600/30 border border-emerald-500/35 text-[10px] font-bold text-emerald-300"
+                          >
+                            ✓
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setVisualForChar(char, false)}
+                            title={`Limpar visuais de ${char.name}`}
+                            className="px-1.5 py-0.5 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[10px] font-bold text-zinc-400 hover:text-zinc-200"
+                          >
+                            ✕
+                          </button>
+                        </div>
                       </div>
 
                       <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
