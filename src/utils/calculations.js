@@ -259,8 +259,7 @@ export function calculateVisualChaseBonuses(slotProgress) {
     const charProgress = slotProgress[charId];
     if (!charProgress || typeof charProgress !== 'object') continue;
     for (const [slotKey, entry] of Object.entries(catalogSlots)) {
-      const count = Number(charProgress[slotKey]) || 0;
-      if (count >= entry.maxPieces && entry.statKey in bonuses) {
+      if (Number(charProgress[slotKey]) > 0 && entry.statKey in bonuses) {
         bonuses[entry.statKey] += entry.amount;
       }
     }

@@ -688,7 +688,6 @@ export function CollectionsTab({
           return {
             ...slot,
             name: entry?.name || slot.label,
-            maxPieces: entry?.maxPieces ?? slot.maxPieces,
             statKey: entry?.statKey || null,
             amount: entry?.amount ?? 0,
             statMeta: entry?.statKey ? VISUAL_CHASE_STAT_META[entry.statKey] : null,
@@ -696,14 +695,14 @@ export function CollectionsTab({
           };
         };
 
-        const updateVisualSlot = (charId, slotKey, nextVal) => {
+        const toggleVisualSlot = (charId, slotKey) => {
           updateVisualChase((prev) => {
             const prevCharSlots = prev.slotProgress?.[charId] || { '1': 0, '2': 0, '3': 0, '4': 0, awk: 0 };
-            const nextCharSlots = { ...prevCharSlots, [slotKey]: nextVal };
-            const completedCount = VISUAL_CHASE_SLOTS.filter((s) => {
-              const meta = getSlotMeta(charId, s);
-              return (nextCharSlots[s.key] ?? 0) >= meta.maxPieces;
-            }).length;
+            const isSelected = Number(prevCharSlots[slotKey]) > 0;
+            const nextCharSlots = { ...prevCharSlots, [slotKey]: isSelected ? 0 : 1 };
+            const completedCount = VISUAL_CHASE_SLOTS.filter(
+              (s) => Number(nextCharSlots[s.key]) > 0
+            ).length;
             return {
               ...prev,
               completedSets: {
@@ -735,20 +734,20 @@ export function CollectionsTab({
                 if (onlyFiltered) {
                   if (visualStatFilter !== 'all' && meta.statKey !== visualStatFilter) continue;
                   if (visualStatusFilter !== 'all') {
-                    const isComplete = (prevCharSlots[slot.key] ?? 0) >= meta.maxPieces;
+                    const isComplete = Number(prevCharSlots[slot.key]) > 0;
                     if (visualStatusFilter === 'complete' && !isComplete) continue;
                     if (visualStatusFilter === 'incomplete' && isComplete) continue;
                   }
                 }
-                nextCharSlots[slot.key] = fillAll ? meta.maxPieces : 0;
+                nextCharSlots[slot.key] = fillAll ? 1 : 0;
               }
 
               nextSlotProgress[c.id] = nextCharSlots;
-              nextCompletedSets[c.id] = VISUAL_CHASE_SLOTS.filter((s) => {
-                if (s.key !== 'awk' && Number(s.key) > maxClasses) return false;
-                const meta = getSlotMeta(c.id, s);
-                return (nextCharSlots[s.key] ?? 0) >= meta.maxPieces;
-              }).length;
+              nextCompletedSets[c.id] = VISUAL_CHASE_SLOTS.filter(
+                (s) =>
+                  (s.key === 'awk' || Number(s.key) <= maxClasses) &&
+                  Number(nextCharSlots[s.key]) > 0
+              ).length;
             }
 
             return {
@@ -766,8 +765,7 @@ export function CollectionsTab({
             const nextCharSlots = { ...prevCharSlots };
             for (const slot of VISUAL_CHASE_SLOTS) {
               if (slot.key !== 'awk' && Number(slot.key) > maxClasses) continue;
-              const meta = getSlotMeta(char.id, slot);
-              nextCharSlots[slot.key] = fillAll ? meta.maxPieces : 0;
+              nextCharSlots[slot.key] = fillAll ? 1 : 0;
             }
             const completedCount = fillAll ? maxClasses + 1 : 0;
             return {
@@ -871,7 +869,7 @@ export function CollectionsTab({
                 </div>
               </div>
 
-              <div className="p-2.5 space-y-2.5 max-h-[68vh] overflow-y-auto">
+              <div className="p-2.5 space-y-3 max-h-[68vh] overflow-y-auto">
                 {filteredVisualChars.map((char) => {
                   const charSlots = slotProgressMap[char.id] || {};
                   const maxClasses = char.classCount || 4;
@@ -879,8 +877,7 @@ export function CollectionsTab({
                     (meta) => {
                       if (meta.key !== 'awk' && Number(meta.key) > maxClasses) return false;
                       if (visualStatFilter !== 'all' && meta.statKey !== visualStatFilter) return false;
-                      const count = charSlots[meta.key] ?? 0;
-                      const isComplete = count >= meta.maxPieces;
+                      const isComplete = Number(charSlots[meta.key]) > 0;
                       if (visualStatusFilter === 'complete') return isComplete;
                       if (visualStatusFilter === 'incomplete') return !isComplete;
                       return true;
@@ -890,23 +887,23 @@ export function CollectionsTab({
                   if (visibleSlots.length === 0) return null;
 
                   return (
-                    <div key={char.id} className="space-y-1">
+                    <div key={char.id} className="space-y-1.5">
                       <div className="flex items-center justify-between px-1">
                         <div className="flex items-center gap-1.5">
                           <span
                             className="w-2 h-2 rounded-full"
                             style={{ backgroundColor: char.bgHex }}
                           />
-                          <span className="text-[11px] font-bold text-zinc-200">{char.name}</span>
+                          <span className="text-xs font-bold text-zinc-100">{char.name}</span>
                         </div>
                         <div className="flex items-center gap-1.5">
-                          <span className="text-[10px] font-mono text-zinc-500">
-                            {VISUAL_CHASE_SLOTS.filter((s) => {
-                              if (s.key !== 'awk' && Number(s.key) > maxClasses) return false;
-                              const meta = getSlotMeta(char.id, s);
-                              return (charSlots[s.key] ?? 0) >= meta.maxPieces;
-                            }).length}
-                            /{maxClasses + 1} completos
+                          <span className="text-[11px] font-mono text-zinc-400">
+                            {VISUAL_CHASE_SLOTS.filter(
+                              (s) =>
+                                (s.key === 'awk' || Number(s.key) <= maxClasses) &&
+                                Number(charSlots[s.key]) > 0
+                            ).length}
+                            /{maxClasses + 1}
                           </span>
                           <button
                             type="button"
@@ -927,100 +924,50 @@ export function CollectionsTab({
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
                         {visibleSlots.map((slot) => {
-                          const count = charSlots[slot.key] ?? 0;
-                          const isComplete = count >= slot.maxPieces;
-                          const isPartial = count > 0 && !isComplete;
-                          const tooltip = slot.rewardText
-                            ? `${char.name} - ${slot.name} (${count}/${slot.maxPieces}) • ${slot.rewardText}`
-                            : `${char.name} — ${slot.name} (${count}/${slot.maxPieces})`;
+                          const isSelected = Number(charSlots[slot.key]) > 0;
+                          const displayProperty = slot.rewardText || slot.name;
 
                           return (
-                            <div
+                            <button
                               key={slot.key}
-                              className={`group relative rounded-lg overflow-hidden border transition-all bg-[#070b12] ${
-                                isComplete
-                                  ? 'border-amber-400/75 shadow-[0_0_12px_-3px_rgba(251,191,36,0.45)]'
-                                  : isPartial
-                                    ? 'border-sky-500/60'
-                                    : 'border-zinc-800/90 hover:border-zinc-700'
+                              type="button"
+                              onClick={() => toggleVisualSlot(char.id, slot.key)}
+                              title={`${char.name} - ${slot.name}${slot.rewardText ? ` • ${slot.rewardText}` : ''}`}
+                              className={`group relative rounded-lg overflow-hidden border text-left transition-all bg-[#070b12] focus:outline-none focus:ring-2 focus:ring-indigo-500/60 ${
+                                isSelected
+                                  ? 'border-amber-400/80 shadow-[0_0_14px_-3px_rgba(251,191,36,0.45)]'
+                                  : 'border-zinc-800/90 hover:border-zinc-600'
                               }`}
                             >
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  updateVisualSlot(
-                                    char.id,
-                                    slot.key,
-                                    count >= slot.maxPieces ? 0 : count + 1
-                                  )
-                                }
-                                title={tooltip}
-                                className="block w-full aspect-[3/3.9] focus:outline-none"
-                              >
+                              <div className="relative w-full aspect-[3/3.8]">
                                 <ClassPortrait
                                   char={char}
                                   slotKey={slot.key}
                                   badgeLabel={slot.short}
-                                  active={isComplete}
+                                  active={isSelected}
                                 />
-                              </button>
-
-                              {/* Barra inferior no estilo da print (tag de atributo + contador 0/7) */}
-                              <div className="px-1.5 py-1 bg-[#0a0f1a]/95 border-t border-zinc-800/80 flex items-center justify-between gap-1">
-                                <span
-                                  title={slot.rewardText || slot.name}
-                                  className={`text-[10px] font-mono font-bold px-1 rounded ${
-                                    slot.statMeta
-                                      ? 'bg-indigo-500/20 text-indigo-200 border border-indigo-400/30'
-                                      : slot.key === 'awk'
-                                        ? 'bg-fuchsia-500/20 text-fuchsia-300'
-                                        : 'bg-zinc-800/90 text-zinc-300'
-                                  }`}
-                                >
-                                  {slot.statMeta ? slot.statMeta.short : slot.short}
-                                </span>
-
-                                <div className="inline-flex items-center gap-1">
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      updateVisualSlot(char.id, slot.key, Math.max(0, count - 1))
-                                    }
-                                    aria-label="Diminuir peça"
-                                    className="w-4 h-4 rounded bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white text-[10px] leading-none flex items-center justify-center opacity-70 group-hover:opacity-100"
-                                  >
-                                    −
-                                  </button>
-                                  <span
-                                    className={`font-mono text-[11px] font-bold min-w-[26px] text-center ${
-                                      isComplete
-                                        ? 'text-amber-300'
-                                        : isPartial
-                                          ? 'text-sky-300'
-                                          : 'text-zinc-400'
-                                    }`}
-                                  >
-                                    {count}/{slot.maxPieces}
+                                {isSelected && (
+                                  <span className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-amber-400 text-zinc-950 font-black text-[11px] flex items-center justify-center shadow">
+                                    ✓
                                   </span>
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      updateVisualSlot(
-                                        char.id,
-                                        slot.key,
-                                        Math.min(slot.maxPieces, count + 1)
-                                      )
-                                    }
-                                    aria-label="Adicionar peça"
-                                    className="w-4 h-4 rounded bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white text-[10px] leading-none flex items-center justify-center opacity-70 group-hover:opacity-100"
-                                  >
-                                    +
-                                  </button>
-                                </div>
+                                )}
                               </div>
-                            </div>
+
+                              {/* Rodapé com propriedade por extenso e fonte maior */}
+                              <div
+                                className={`px-2 py-1.5 border-t min-h-[38px] flex items-center justify-center text-center transition-colors ${
+                                  isSelected
+                                    ? 'bg-amber-500/15 border-amber-400/40 text-amber-200'
+                                    : 'bg-[#0a0f1a]/95 border-zinc-800/80 text-zinc-300 group-hover:text-white'
+                                }`}
+                              >
+                                <span className="text-xs font-semibold leading-tight">
+                                  {displayProperty}
+                                </span>
+                              </div>
+                            </button>
                           );
                         })}
                       </div>
