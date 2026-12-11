@@ -37,7 +37,7 @@ export const MILESTONE_KEYS = [
   { key: 'quatroSkill', label: '4 skill' },
   { key: 'esquiva2', label: 'esquiva 2' },
   { key: 'despertar1', label: 'despertar 1' },
-  { key: 'despertar2', label: 'despertar 2' },
+  { key: 'despertar2', label: 'despertar liberação' },
   { key: 'brincosLendarios', label: 'brincos lenda' },
   { key: 'piercingLendarios', label: 'piercing lendario' },
   { key: 'brincosCaos', label: 'brincos caos' },
@@ -137,10 +137,24 @@ export const MONSTER_CARD_MILESTONES = Array.from(
 );
 
 export const HERO_LV85_MILESTONES = [
-  { count: 1, label: 'Atinja Nv. 85 em 1 Personagem', reward: 'Vitalidade + 100', stat: { hp: 100 } },
-  { count: 3, label: 'Atinja Nv. 85 em 3 Personagens', reward: 'Dano Crítico + 10.00%', stat: { critDamage: 10 } },
-  { count: 5, label: 'Atinja Nv. 85 em 5 Personagens', reward: 'Acerto Crítico + 5.00%', stat: { critChance: 5 } },
-  { count: 10, label: 'Atinja Nv. 85 em 10 Personagens', reward: 'Ganho de EXP Adicional + 2.50%', stat: { expBonus: 2.5 } },
+  { count: 1, label: 'Atinja Nv. 85 em 1 Personagem(ns)', reward: 'Vitalidade + 100', stat: { hp: 100 } },
+  { count: 3, label: 'Atinja Nv. 85 em 3 Personagem(ns)', reward: 'Dano Crítico + 10.00%', stat: { critDamage: 10 } },
+  { count: 5, label: 'Atinja Nv. 85 em 5 Personagem(ns)', reward: 'Acerto Crítico + 5.00%', stat: { critChance: 5 } },
+  { count: 10, label: 'Atinja Nv. 85 em 10 Personagem(ns)', reward: 'Ganho de EXP Adicional + 2.50%', stat: { expBonus: 2.5 } },
+];
+
+export const HERO_AWAKENING_MILESTONES = [
+  { count: 1, label: 'Desperte 1 Personagem(ns)', reward: 'Vitalidade + 1000', stat: { hp: 1000 } },
+  { count: 3, label: 'Desperte 3 Personagem(ns)', reward: 'Dano Crítico + 10.00%', stat: { critDamage: 10 } },
+  { count: 5, label: 'Desperte 5 Personagem(ns)', reward: 'Acerto Crítico + 3.00%', stat: { critChance: 3 } },
+  { count: 10, label: 'Desperte 10 Personagem(ns)', reward: 'Ganho de EXP Adicional + 5.00%', stat: { expBonus: 5 } },
+];
+
+export const HERO_AWAKENING_LIBERATION_MILESTONES = [
+  { count: 1, label: 'Alcance Despertar - Liberação com 1 Personagem', reward: 'Dano de Habilidade de Despertar + 1.50%', stat: { awakeningSkillDmg: 1.5 } },
+  { count: 3, label: 'Alcance Despertar - Liberação com 3 Personagens', reward: 'Ataque Especial + 200', stat: { specialAttack: 200 } },
+  { count: 5, label: 'Alcance Despertar - Liberação com 5 Personagens', reward: 'Dano de Habilidade de Despertar + 3.50%', stat: { awakeningSkillDmg: 3.5 } },
+  { count: 10, label: 'Alcance Despertar - Liberação com 10 Personagens', reward: 'Dano Crítico + 10.00%', stat: { critDamage: 10 } },
 ];
 
 export const EARRING_COSTS = {

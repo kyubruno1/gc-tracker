@@ -576,6 +576,7 @@ export default function App() {
         ) : activeTab === 'collections' ? (
           <CollectionsTab
             orderedCharacters={orderedCharacters}
+            charactersState={saveData.characters}
             accountCollections={saveData.accountCollections}
             onUpdateCollections={updateAccountCollections}
           />
