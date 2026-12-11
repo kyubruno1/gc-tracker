@@ -209,7 +209,12 @@ export default function App() {
       if (onlyFavorites && !st.favorite) return false;
       if (onlyPendingWeekly && isWeeklyCompleteForChar(st.weekly, weeklyCriteria)) return false;
       if (activePowerFilterObj && activePowerFilterObj.minK > 0) {
-        const power = resolveCharacterPower(st, c.resourceType || 'MP', saveData.accountCollections);
+        const power = resolveCharacterPower(
+          st,
+          c.resourceType || 'MP',
+          saveData.accountCollections,
+          saveData.characters
+        );
         if (power.powerK < activePowerFilterObj.minK) return false;
       }
       return true;
@@ -222,8 +227,18 @@ export default function App() {
       const stB = saveData.characters[b.id] || createEmptyCharacterState();
 
       if (sortCriteria === 'power_desc') {
-        const pA = resolveCharacterPower(stA, a.resourceType || 'MP', saveData.accountCollections);
-        const pB = resolveCharacterPower(stB, b.resourceType || 'MP', saveData.accountCollections);
+        const pA = resolveCharacterPower(
+          stA,
+          a.resourceType || 'MP',
+          saveData.accountCollections,
+          saveData.characters
+        );
+        const pB = resolveCharacterPower(
+          stB,
+          b.resourceType || 'MP',
+          saveData.accountCollections,
+          saveData.characters
+        );
         const scoreA = pA.isAuto ? pA.totalAttack : pA.powerK * 1000;
         const scoreB = pB.isAuto ? pB.totalAttack : pB.powerK * 1000;
         return scoreB - scoreA;

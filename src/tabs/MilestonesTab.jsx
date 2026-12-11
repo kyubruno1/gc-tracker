@@ -161,7 +161,8 @@ export function MilestonesTab({
               const power = resolveCharacterPower(
                 st,
                 char.resourceType || 'MP',
-                saveData.accountCollections
+                saveData.accountCollections,
+                saveData.characters
               );
 
               const toggleRow = () => {

@@ -1,5 +1,8 @@
-import { LEGACY_POWER_RANGE_MAP, POWER_RANGES } from '../constants/characters';
+import { CHARACTERS, LEGACY_POWER_RANGE_MAP, POWER_RANGES } from '../constants/characters';
 import {
+  HERO_AWAKENING_LIBERATION_MILESTONES,
+  HERO_AWAKENING_MILESTONES,
+  HERO_LV85_MILESTONES,
   MONSTER_CARD_MAX_LEVEL,
   MONSTER_CARD_MILESTONES,
   VOID_ACC_PIECES,
@@ -90,7 +93,8 @@ export function computeAccountSummary(
     const resolvedPowerInfo = resolveCharacterPower(
       st,
       char.resourceType || 'MP',
-      accountCollections
+      accountCollections,
+      charactersState
     );
     if (resolvedPowerInfo.powerK >= 1000) {
       endgameCount += 1;
@@ -281,7 +285,70 @@ export function calculateVisualChaseBonuses(slotProgress) {
   return bonuses;
 }
 
-export function computeAccountCollectionBonuses(accountCollections) {
+export function countAccountAwakeningProgress(charactersState) {
+  let awakeningCount = 0;
+  let liberationCount = 0;
+  if (!charactersState || typeof charactersState !== 'object') {
+    return { awakeningCount, liberationCount };
+  }
+
+  for (const c of CHARACTERS) {
+    const st = charactersState[c.id];
+    if (!st) continue;
+    const d1Done =
+      Boolean(st.milestones?.despertar1) ||
+      (Array.isArray(st.awakening?.d1Checks) && st.awakening.d1Checks.some(Boolean));
+    const d2Done =
+      Boolean(st.milestones?.despertar2) ||
+      (Array.isArray(st.awakening?.d2Checks) && st.awakening.d2Checks.some(Boolean));
+    if (d1Done) awakeningCount += 1;
+    if (d2Done) liberationCount += 1;
+  }
+
+  return { awakeningCount, liberationCount };
+}
+
+export function calculateHeroEffectBonuses(accountCollections, charactersState = null) {
+  const bonuses = {
+    hp: 0,
+    specialAttack: 0,
+    critChance: 0,
+    critDamage: 0,
+    expBonus: 0,
+    awakeningSkillDmg: 0,
+  };
+
+  const applyMilestones = (list, count) => {
+    for (const m of list) {
+      if (count >= m.count && m.stat) {
+        for (const [k, v] of Object.entries(m.stat)) {
+          if (k in bonuses) bonuses[k] += v;
+        }
+      }
+    }
+  };
+
+  if (accountCollections?.heroes?.levels) {
+    const levels = accountCollections.heroes.levels;
+    const lv85Count = CHARACTERS.filter((c) => (levels[c.id] ?? 0) >= 85).length;
+    applyMilestones(HERO_LV85_MILESTONES, lv85Count);
+  }
+
+  if (charactersState) {
+    const { awakeningCount, liberationCount } = countAccountAwakeningProgress(charactersState);
+    applyMilestones(HERO_AWAKENING_MILESTONES, awakeningCount);
+    applyMilestones(HERO_AWAKENING_LIBERATION_MILESTONES, liberationCount);
+  }
+
+  bonuses.critChance = Math.round(bonuses.critChance * 100) / 100;
+  bonuses.critDamage = Math.round(bonuses.critDamage * 100) / 100;
+  bonuses.expBonus = Math.round(bonuses.expBonus * 100) / 100;
+  bonuses.awakeningSkillDmg = Math.round(bonuses.awakeningSkillDmg * 100) / 100;
+
+  return bonuses;
+}
+
+export function computeAccountCollectionBonuses(accountCollections, charactersState = null) {
   const totals = {
     attack: 0,
     defense: 0,
@@ -296,6 +363,7 @@ export function computeAccountCollectionBonuses(accountCollections) {
     expBonus: 0,
     gpBonus: 0,
     hellSpearDamage: 0,
+    awakeningSkillDmg: 0,
   };
 
   if (!accountCollections || typeof accountCollections !== 'object') {
@@ -314,6 +382,7 @@ export function computeAccountCollectionBonuses(accountCollections) {
 
   addStats(calculateMonsterCardBonuses(accountCollections.monsterCards?.totalLevel));
   addStats(accountCollections.heroes?.stats);
+  addStats(calculateHeroEffectBonuses(accountCollections, charactersState));
   addStats(calculateVisualChaseBonuses(accountCollections.visualChase?.slotProgress));
 
   totals.hpRecovery = Math.round(totals.hpRecovery * 100) / 100;
@@ -323,6 +392,7 @@ export function computeAccountCollectionBonuses(accountCollections) {
   totals.critDamageReduction = Math.round(totals.critDamageReduction * 100) / 100;
   totals.expBonus = Math.round(totals.expBonus * 100) / 100;
   totals.gpBonus = Math.round(totals.gpBonus * 100) / 100;
+  totals.awakeningSkillDmg = Math.round(totals.awakeningSkillDmg * 100) / 100;
 
   return totals;
 }
@@ -387,7 +457,12 @@ export function calculateAwakeningBonuses(awakening) {
  * Calcula os atributos agregados e o Ataque Total do personagem com base nos slots equipados
  * + bônus de Despertar + bônus globais de Coleções da Conta, usando a fórmula oficial de Total-Attack-BR (MP vs AP).
  */
-export function calculateCharacterStats(charState, characterType = 'MP', accountCollections = null) {
+export function calculateCharacterStats(
+  charState,
+  characterType = 'MP',
+  accountCollections = null,
+  charactersState = null
+) {
   const base = {
     attack: 0,
     defense: 0,
@@ -469,7 +544,7 @@ export function calculateCharacterStats(charState, characterType = 'MP', account
   }
 
   // Soma bônus globais de Coleções da Conta (Cartas, Heróis de Vermécia, Visual Chase)
-  const collectionBonuses = computeAccountCollectionBonuses(accountCollections);
+  const collectionBonuses = computeAccountCollectionBonuses(accountCollections, charactersState);
   for (const [key, val] of Object.entries(collectionBonuses)) {
     if (key in base && Number.isFinite(val)) {
       base[key] += val;
@@ -521,8 +596,18 @@ export function getPowerTierBadge(minK) {
  * - Quando há equipamentos ou coleções produzindo Ataque Total > 0, usa o Ataque Total calculado.
  * - Caso contrário, mantém a faixa manual selecionada (powerRange) como fallback.
  */
-export function resolveCharacterPower(charState, characterType = 'MP', accountCollections = null) {
-  const stats = calculateCharacterStats(charState, characterType, accountCollections);
+export function resolveCharacterPower(
+  charState,
+  characterType = 'MP',
+  accountCollections = null,
+  charactersState = null
+) {
+  const stats = calculateCharacterStats(
+    charState,
+    characterType,
+    accountCollections,
+    charactersState
+  );
   if (stats.totalAttack > 0) {
     const powerK = Math.floor(stats.totalAttack / 1000);
     const rangeObj = getPowerRangeForTotalAttack(stats.totalAttack);
