@@ -556,7 +556,6 @@ export default function App() {
             {activeTab === 'characters' && (
               <CharactersTab
                 {...sharedTabProps}
-                setCharacterPowerRange={setCharacterPowerRange}
                 focusCharId={focusCharId}
               />
             )}

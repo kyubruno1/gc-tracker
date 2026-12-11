@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { EquipmentPickerModal } from '../components/modals/EquipmentPickerModal';
 import { CharacterAvatar } from '../components/ui/CharacterAvatar';
-import { PowerSelect } from '../components/ui/PowerSelect';
 import { RuneHeaderIcon } from '../components/ui/RuneHeaderIcon';
 import {
   CHARACTER_SUBTABS,
@@ -343,14 +342,12 @@ export function CharactersTab({
   saveData,
   updateCharacter,
   toggleCharacterFavorite,
-  setCharacterPowerRange,
   focusCharId,
 }) {
   const [selectedCharId, setSelectedCharId] = useState(
     () => focusCharId || filteredCharacters[0]?.id || 'elesis'
   );
   const [activeSubTab, setActiveSubTab] = useState('equipment');
-  const [statusMode, setStatusMode] = useState('mission');
   const [pickerState, setPickerState] = useState(null);
 
   useEffect(() => {
@@ -544,10 +541,6 @@ export function CharactersTab({
           </div>
 
           <div className="flex items-center gap-2">
-            <PowerSelect
-              value={charState.powerRange}
-              onChange={(val) => setCharacterPowerRange(selectedChar.id, val)}
-            />
             <button
               type="button"
               onClick={() => toggleCharacterFavorite(selectedChar.id)}
@@ -766,7 +759,7 @@ export function CharactersTab({
 
           {/* PAINEL DE STATUS INFERIOR */}
           <div className="border-t border-zinc-800/90 bg-[#0d1320]/95">
-            <div className="px-4 py-2.5 border-b border-zinc-800/90 flex flex-wrap items-center justify-between gap-2 bg-[#0a0f1a]">
+            <div className="px-4 py-2.5 border-b border-zinc-800/90 flex items-center justify-between gap-2 bg-[#0a0f1a]">
               <div className="flex items-center gap-2.5">
                 <span className="text-xs font-bold uppercase tracking-wider text-zinc-200">
                   Status
@@ -774,31 +767,6 @@ export function CharactersTab({
                 <span className="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-400/50 font-black text-xs text-amber-300 tracking-wide">
                   {stats.rank}
                 </span>
-              </div>
-
-              <div className="inline-flex items-center rounded-lg border border-zinc-800 bg-zinc-950 p-0.5 text-[11px]">
-                <button
-                  type="button"
-                  onClick={() => setStatusMode('mission')}
-                  className={`px-2.5 py-0.5 rounded-md font-semibold transition-colors ${
-                    statusMode === 'mission'
-                      ? 'bg-sky-600 text-white'
-                      : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
-                >
-                  Missão
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStatusMode('pvp')}
-                  className={`px-2.5 py-0.5 rounded-md font-semibold transition-colors ${
-                    statusMode === 'pvp'
-                      ? 'bg-sky-600 text-white'
-                      : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
-                >
-                  PvP
-                </button>
               </div>
             </div>
 
