@@ -3,10 +3,11 @@ import {
   RUNE_RARITIES,
   RUNE_SET_MAP,
   RUNE_SHAPES,
-  RUNE_STAT_CATALOG,
+  calculateRunePrimaryValue,
   calculateRuneSetEffects,
   extractRuneStats,
   formatRuneStatValue,
+  getRuneStatMeta,
 } from '../../constants/runeCatalog';
 import { RuneConfigModal, RuneShapeSvg } from '../modals/RuneConfigModal';
 
@@ -35,12 +36,15 @@ export function RunesPanel({ char, charState, updateCharacter }) {
     }
     return Object.entries(acc)
       .filter(([, val]) => Number(val) > 0)
-      .map(([key, value]) => ({
-        key,
-        label: RUNE_STAT_CATALOG[key]?.label || key,
-        isPercent: Boolean(RUNE_STAT_CATALOG[key]?.isPercent),
-        value,
-      }));
+      .map(([key, value]) => {
+        const meta = getRuneStatMeta(key);
+        return {
+          key,
+          label: meta?.label || key,
+          isPercent: Boolean(meta?.isPercent),
+          value,
+        };
+      });
   }, [runeItems, setEffects.statusBonuses]);
 
   const equippedCount = runeItems.filter(Boolean).length;
@@ -158,7 +162,9 @@ export function RunesPanel({ char, charState, updateCharacter }) {
               const rarityDef = rune ? RUNE_RARITIES[rune.rarity] || RUNE_RARITIES.lendario : null;
               const setDef = rune?.setId ? RUNE_SET_MAP[rune.setId] : null;
               const primaryKey = rune?.primaryStat?.key;
-              const primaryVal = rune?.primaryStat?.value;
+              const primaryVal = primaryKey
+                ? calculateRunePrimaryValue(primaryKey, rune.rarity, rune.tier, rune.level)
+                : 0;
 
               return (
                 <div

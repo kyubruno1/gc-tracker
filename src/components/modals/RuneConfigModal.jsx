@@ -8,11 +8,14 @@ import {
   RUNE_SHAPES,
   RUNE_STAT_CATALOG,
   RUNE_TIERS,
+  calculateDarkStonesCost,
+  calculateRunePrimaryBreakdown,
+  calculateRunePrimaryValue,
+  calculateRuneSecondaryValue,
   createDefaultRune,
   formatRuneStatValue,
   getSecondaryUnlockLevel,
   getSecondaryUpgradeCount,
-  getSuggestedPrimaryValue,
   getUnlockedSecondarySlots,
 } from '../../constants/runeCatalog';
 
@@ -67,6 +70,19 @@ export function RuneShapeSvg({ shapeKey, className = 'w-7 h-7' }) {
   }
 }
 
+function clampSecondaryUpgradesToBudget(secondaryStats, unlockedCount, maxBudget) {
+  let remaining = maxBudget;
+  return secondaryStats.map((sec, idx) => {
+    if (idx >= unlockedCount || !sec.key) {
+      return { ...sec, upgrades: 0 };
+    }
+    const desired = Math.max(0, Math.min(2, Math.floor(Number(sec.upgrades) || 0)));
+    const granted = Math.min(desired, remaining);
+    remaining -= granted;
+    return { ...sec, upgrades: granted };
+  });
+}
+
 export function RuneConfigModal({
   open,
   characterName,
@@ -77,36 +93,43 @@ export function RuneConfigModal({
   onClose,
 }) {
   const shape = RUNE_SHAPES[shapeIndex] || RUNE_SHAPES[0];
-
   const [draft, setDraft] = useState(() => createDefaultRune(shapeIndex));
-  const [manualPrimaryValue, setManualPrimaryValue] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     if (currentRune && currentRune.primaryStat) {
-      const normalizedSecondaries = [0, 1, 2].map((i) => ({
-        key: currentRune.secondaryStats?.[i]?.key || '',
-        value: Number(currentRune.secondaryStats?.[i]?.value) || 0,
-      }));
+      const rarity = RUNE_RARITIES[currentRune.rarity] ? currentRune.rarity : 'lendario';
+      const tier = RUNE_TIERS.some((t) => t.id === currentRune.tier) ? currentRune.tier : 'T4';
+      const level = Math.max(0, Math.min(10, Math.floor(Number(currentRune.level) || 0)));
+      const pKey = shape.primaryStats.includes(currentRune.primaryStat.key)
+        ? currentRune.primaryStat.key
+        : shape.primaryStats[0];
+
+      const unlocked = getUnlockedSecondarySlots(rarity, level);
+      const budget = getSecondaryUpgradeCount(rarity, level);
+
+      const rawSecondaries = [0, 1, 2].map((i) => {
+        const s = currentRune.secondaryStats?.[i];
+        const key = s && RUNE_STAT_CATALOG[s.key] && s.key !== pKey ? s.key : '';
+        const upgrades = key ? Math.max(0, Math.min(2, Math.floor(Number(s.upgrades) || 0))) : 0;
+        return { key, upgrades, value: 0 };
+      });
+
       setDraft({
         id: currentRune.id || `rune_${shape.key}_${Date.now()}`,
         shapeKey: shape.key,
         setId: RUNE_SET_MAP[currentRune.setId] ? currentRune.setId : 'raiva',
-        rarity: RUNE_RARITIES[currentRune.rarity] ? currentRune.rarity : 'lendario',
-        tier: RUNE_TIERS.some((t) => t.id === currentRune.tier) ? currentRune.tier : 'T4',
-        level: Math.max(0, Math.min(10, Math.floor(Number(currentRune.level) || 0))),
+        rarity,
+        tier,
+        level,
         primaryStat: {
-          key: shape.primaryStats.includes(currentRune.primaryStat.key)
-            ? currentRune.primaryStat.key
-            : shape.primaryStats[0],
-          value: Number(currentRune.primaryStat.value) || 0,
+          key: pKey,
+          value: calculateRunePrimaryValue(pKey, rarity, tier, level),
         },
-        secondaryStats: normalizedSecondaries,
+        secondaryStats: clampSecondaryUpgradesToBudget(rawSecondaries, unlocked, budget),
       });
-      setManualPrimaryValue(true);
     } else {
       setDraft(createDefaultRune(shapeIndex));
-      setManualPrimaryValue(false);
     }
   }, [open, shapeIndex, currentRune, shape.key, shape.primaryStats]);
 
@@ -127,81 +150,129 @@ export function RuneConfigModal({
   const rarityDef = RUNE_RARITIES[draft.rarity] || RUNE_RARITIES.lendario;
   const setDef = RUNE_SET_MAP[draft.setId] || RUNE_SETS[0];
   const primaryDef = RUNE_STAT_CATALOG[draft.primaryStat.key] || RUNE_STAT_CATALOG.attack;
+
   const unlockedCount = getUnlockedSecondarySlots(draft.rarity, draft.level);
-  const extraUpgrades = getSecondaryUpgradeCount(draft.rarity, draft.level);
-  const suggestedPrimary = getSuggestedPrimaryValue(
+  const maxUpgradeBudget = getSecondaryUpgradeCount(draft.rarity, draft.level);
+  const usedUpgradeBudget = draft.secondaryStats.reduce(
+    (sum, s, idx) => (idx < unlockedCount && s.key ? sum + (Number(s.upgrades) || 0) : sum),
+    0
+  );
+  const remainingUpgradeBudget = Math.max(0, maxUpgradeBudget - usedUpgradeBudget);
+
+  const primaryBreakdown = calculateRunePrimaryBreakdown(
     draft.primaryStat.key,
     draft.rarity,
     draft.tier,
     draft.level
   );
 
-  const updateFieldWithOptionalPrimarySync = (patch) => {
+  const stonesPlus1 = calculateDarkStonesCost(draft.tier, draft.level, Math.min(10, draft.level + 1));
+  const stonesPlus3 = calculateDarkStonesCost(draft.tier, draft.level, Math.min(10, draft.level + 3));
+  const stonesTo10 = calculateDarkStonesCost(draft.tier, draft.level, 10);
+
+  const updateRarityOrLevel = (patch) => {
     setDraft((prev) => {
       const next = { ...prev, ...patch };
-      if (!manualPrimaryValue) {
-        next.primaryStat = {
+      const nextUnlocked = getUnlockedSecondarySlots(next.rarity, next.level);
+      const nextBudget = getSecondaryUpgradeCount(next.rarity, next.level);
+      return {
+        ...next,
+        primaryStat: {
           ...next.primaryStat,
-          value: getSuggestedPrimaryValue(
+          value: calculateRunePrimaryValue(
             next.primaryStat.key,
             next.rarity,
             next.tier,
             next.level
           ),
-        };
-      }
-      return next;
+        },
+        secondaryStats: clampSecondaryUpgradesToBudget(
+          next.secondaryStats,
+          nextUnlocked,
+          nextBudget
+        ),
+      };
     });
   };
 
-  const applyEnhanceDelta = (delta) => {
-    const nextLvl = Math.max(0, Math.min(10, draft.level + delta));
-    updateFieldWithOptionalPrimarySync({ level: nextLvl });
-  };
-
-  const setEnhanceDirect = (targetLvl) => {
-    const nextLvl = Math.max(0, Math.min(10, targetLvl));
-    updateFieldWithOptionalPrimarySync({ level: nextLvl });
-  };
-
   const handlePrimaryStatChange = (newKey) => {
-    setDraft((prev) => ({
-      ...prev,
-      primaryStat: {
-        key: newKey,
-        value: getSuggestedPrimaryValue(newKey, prev.rarity, prev.tier, prev.level),
-      },
-    }));
-    setManualPrimaryValue(false);
+    setDraft((prev) => {
+      // Remove da lista de secundárias caso o novo primário já estivesse selecionado lá
+      const cleanedSecondaries = prev.secondaryStats.map((s) =>
+        s.key === newKey ? { key: '', upgrades: 0, value: 0 } : s
+      );
+      return {
+        ...prev,
+        primaryStat: {
+          key: newKey,
+          value: calculateRunePrimaryValue(newKey, prev.rarity, prev.tier, prev.level),
+        },
+        secondaryStats: cleanedSecondaries,
+      };
+    });
   };
 
-  const handleSecondaryChange = (slotIdx, field, val) => {
+  const handleSecondaryKeyChange = (slotIdx, newKey) => {
     setDraft((prev) => {
       const nextSec = [...prev.secondaryStats];
       nextSec[slotIdx] = {
-        ...nextSec[slotIdx],
-        [field]: field === 'value' ? val : val,
+        key: newKey,
+        upgrades: newKey ? nextSec[slotIdx].upgrades || 0 : 0,
+        value: 0,
       };
+      const unlocked = getUnlockedSecondarySlots(prev.rarity, prev.level);
+      const budget = getSecondaryUpgradeCount(prev.rarity, prev.level);
+      return {
+        ...prev,
+        secondaryStats: clampSecondaryUpgradesToBudget(nextSec, unlocked, budget),
+      };
+    });
+  };
+
+  const handleSecondaryUpgradeChange = (slotIdx, targetUpgrades) => {
+    setDraft((prev) => {
+      const nextSec = [...prev.secondaryStats];
+      const currentUpg = nextSec[slotIdx]?.upgrades || 0;
+      const otherUsed = nextSec.reduce(
+        (sum, s, i) => (i !== slotIdx && i < unlockedCount && s.key ? sum + (s.upgrades || 0) : sum),
+        0
+      );
+      const maxAllowedHere = Math.min(2, Math.max(0, maxUpgradeBudget - otherUsed));
+      const nextUpg = Math.max(0, Math.min(maxAllowedHere, targetUpgrades));
+      if (nextUpg === currentUpg) return prev;
+      nextSec[slotIdx] = { ...nextSec[slotIdx], upgrades: nextUpg };
       return { ...prev, secondaryStats: nextSec };
     });
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    const cleanedPrimaryVal = Math.max(0, Number(draft.primaryStat.value) || 0);
-    const cleanedSecondaries = draft.secondaryStats.map((s) => ({
-      key: s.key || '',
-      value: Math.max(0, Number(s.value) || 0),
-    }));
+    const finalPrimaryVal = calculateRunePrimaryValue(
+      draft.primaryStat.key,
+      draft.rarity,
+      draft.tier,
+      draft.level
+    );
+    const finalSecondaries = draft.secondaryStats.map((s, idx) => {
+      if (idx >= unlockedCount || !s.key) {
+        return { key: '', upgrades: 0, value: 0 };
+      }
+      const upg = Math.max(0, Math.min(2, Math.floor(Number(s.upgrades) || 0)));
+      return {
+        key: s.key,
+        upgrades: upg,
+        value: calculateRuneSecondaryValue(s.key, draft.tier, upg),
+      };
+    });
 
     onSave({
       ...draft,
       name: `Runa de ${setDef.name} ${draft.tier} (+${draft.level})`,
       primaryStat: {
         key: draft.primaryStat.key,
-        value: cleanedPrimaryVal,
+        value: finalPrimaryVal,
       },
-      secondaryStats: cleanedSecondaries,
+      secondaryStats: finalSecondaries,
     });
   };
 
@@ -239,7 +310,15 @@ export function RuneConfigModal({
                 Runa de {setDef.name} {draft.tier} (+{draft.level})
               </h3>
               <div className="text-xs text-zinc-400 truncate">
-                {primaryDef.label}: <strong className="text-zinc-100 font-mono">+{formatRuneStatValue(draft.primaryStat.key, draft.primaryStat.value)}</strong>
+                {primaryDef.label}:{' '}
+                <strong className="text-amber-200 font-mono">
+                  {formatRuneStatValue(draft.primaryStat.key, primaryBreakdown.total)}
+                </strong>
+                {primaryBreakdown.bonus > 0 && (
+                  <span className="text-emerald-300 font-mono ml-1">
+                    (+{formatRuneStatValue(draft.primaryStat.key, primaryBreakdown.bonus)})
+                  </span>
+                )}
               </div>
             </div>
           </div>
@@ -285,7 +364,7 @@ export function RuneConfigModal({
                   <button
                     key={t.id}
                     type="button"
-                    onClick={() => updateFieldWithOptionalPrimarySync({ tier: t.id })}
+                    onClick={() => updateRarityOrLevel({ tier: t.id })}
                     className={`px-2.5 py-1.5 rounded-lg text-xs font-mono font-bold transition-colors ${
                       draft.tier === t.id
                         ? 'bg-indigo-600 text-white'
@@ -302,7 +381,7 @@ export function RuneConfigModal({
           {/* RARIDADE */}
           <div className="space-y-1.5">
             <label className="block text-xs font-bold uppercase tracking-wider text-zinc-300">
-              Raridade (define espaços secundários iniciais e escala do atributo primário)
+              Raridade
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {RUNE_RARITY_LIST.map((r) => {
@@ -311,7 +390,7 @@ export function RuneConfigModal({
                   <button
                     key={r.id}
                     type="button"
-                    onClick={() => updateFieldWithOptionalPrimarySync({ rarity: r.id })}
+                    onClick={() => updateRarityOrLevel({ rarity: r.id })}
                     className={`px-3 py-2 rounded-xl border text-left transition-all ${
                       active
                         ? `${r.badgeClass} shadow-sm`
@@ -328,7 +407,7 @@ export function RuneConfigModal({
             </div>
           </div>
 
-          {/* APRIMORAMENTO (+0 ATÉ +10) */}
+          {/* APRIMORAMENTO (+0 ATÉ +10) + PEDRAS SOMBRIAS */}
           <div className="rounded-xl border border-zinc-800 bg-[#090e1b] p-3.5 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -336,21 +415,28 @@ export function RuneConfigModal({
                   Aprimoramento (Fortalecer)
                 </div>
                 <div className="text-xs text-zinc-400 mt-0.5">
-                  Secundárias liberadas: <strong className="text-zinc-100 font-mono">{unlockedCount}/3</strong>
-                  {extraUpgrades > 0 && (
-                    <span className="ml-2 text-emerald-300">
-                      • +{extraUpgrades} melhoria(s) em secundárias
-                    </span>
-                  )}
+                  Secundárias: <strong className="text-zinc-100 font-mono">{unlockedCount}/3</strong>
+                  {' • '}
+                  Pontos de melhoria:{' '}
+                  <strong className="text-emerald-300 font-mono">
+                    {usedUpgradeBudget}/{maxUpgradeBudget}
+                  </strong>
                 </div>
               </div>
-              <span className="text-lg font-mono font-black text-amber-300">+{draft.level}</span>
+              <div className="text-right">
+                <span className="text-lg font-mono font-black text-amber-300">+{draft.level}</span>
+                {draft.level < 10 && (
+                  <div className="text-[11px] font-mono text-purple-300">
+                    Pedras até +10: <strong>{stonesTo10.toLocaleString('pt-BR')}</strong>
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => setEnhanceDirect(0)}
+                onClick={() => updateRarityOrLevel({ level: 0 })}
                 disabled={draft.level === 0}
                 className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-zinc-900 hover:bg-zinc-800 disabled:opacity-40 border border-zinc-700 text-zinc-300"
               >
@@ -358,7 +444,7 @@ export function RuneConfigModal({
               </button>
               <button
                 type="button"
-                onClick={() => applyEnhanceDelta(-1)}
+                onClick={() => updateRarityOrLevel({ level: Math.max(0, draft.level - 1) })}
                 disabled={draft.level === 0}
                 className="px-2.5 py-1.5 rounded-lg text-xs font-mono font-bold bg-zinc-900 hover:bg-zinc-800 disabled:opacity-40 border border-zinc-700 text-zinc-200"
               >
@@ -366,30 +452,33 @@ export function RuneConfigModal({
               </button>
               <button
                 type="button"
-                onClick={() => applyEnhanceDelta(1)}
+                onClick={() => updateRarityOrLevel({ level: Math.min(10, draft.level + 1) })}
                 disabled={draft.level >= 10}
+                title={`Custo: ${stonesPlus1.toLocaleString('pt-BR')} Pedras Sombrias`}
                 className="px-3 py-1.5 rounded-lg text-xs font-mono font-bold bg-indigo-600/25 hover:bg-indigo-600/40 disabled:opacity-40 border border-indigo-400/50 text-indigo-100"
               >
-                +1 Nível
+                +1 {draft.level < 10 ? `(${stonesPlus1.toLocaleString('pt-BR')})` : ''}
               </button>
               <button
                 type="button"
-                onClick={() => applyEnhanceDelta(3)}
+                onClick={() => updateRarityOrLevel({ level: Math.min(10, draft.level + 3) })}
                 disabled={draft.level >= 10}
+                title={`Custo: ${stonesPlus3.toLocaleString('pt-BR')} Pedras Sombrias`}
                 className="px-3 py-1.5 rounded-lg text-xs font-mono font-bold bg-sky-600/25 hover:bg-sky-600/40 disabled:opacity-40 border border-sky-400/50 text-sky-100"
               >
-                +3 Níveis
+                +3 {draft.level < 10 ? `(${stonesPlus3.toLocaleString('pt-BR')})` : ''}
               </button>
               <button
                 type="button"
-                onClick={() => setEnhanceDirect(10)}
+                onClick={() => updateRarityOrLevel({ level: 10 })}
                 disabled={draft.level >= 10}
+                title={`Custo total até +10: ${stonesTo10.toLocaleString('pt-BR')} Pedras Sombrias`}
                 className="px-3 py-1.5 rounded-lg text-xs font-mono font-bold bg-amber-500/20 hover:bg-amber-500/35 disabled:opacity-40 border border-amber-400/55 text-amber-200"
               >
-                Direto +10
+                +10 {draft.level < 10 ? `(${stonesTo10.toLocaleString('pt-BR')})` : ''}
               </button>
 
-              <div className="ml-auto flex items-center gap-1.5">
+              <div className="ml-auto flex items-center gap-1">
                 {[3, 6, 9, 10].map((m) => (
                   <span
                     key={m}
@@ -406,27 +495,17 @@ export function RuneConfigModal({
             </div>
           </div>
 
-          {/* ATRIBUTO PRIMÁRIO */}
+          {/* ATRIBUTO PRIMÁRIO (CÁLCULO OFICIAL AUTOMÁTICO) */}
           <div className="rounded-xl border border-zinc-800 bg-[#090e1b] p-3.5 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-bold uppercase tracking-wider text-amber-300">
                 Atributo Primário ({shape.label})
               </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setDraft((prev) => ({
-                    ...prev,
-                    primaryStat: { ...prev.primaryStat, value: suggestedPrimary },
-                  }));
-                  setManualPrimaryValue(false);
-                }}
-                className="text-xs text-indigo-300 hover:text-indigo-200 underline underline-offset-2"
-              >
-                Usar sugerido ({formatRuneStatValue(draft.primaryStat.key, suggestedPrimary)})
-              </button>
+              <span className="text-xs text-zinc-400">
+                Calculado automaticamente por Tier, Raridade e Nível
+              </span>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-[1fr_140px] gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2.5 items-center">
               <select
                 value={draft.primaryStat.key}
                 onChange={(e) => handlePrimaryStatChange(e.target.value)}
@@ -441,39 +520,29 @@ export function RuneConfigModal({
                   );
                 })}
               </select>
-              <div className="flex items-center gap-1.5">
-                <input
-                  type="number"
-                  min={0}
-                  step={primaryDef.step || 1}
-                  value={draft.primaryStat.value}
-                  onChange={(e) => {
-                    setManualPrimaryValue(true);
-                    setDraft((prev) => ({
-                      ...prev,
-                      primaryStat: {
-                        ...prev.primaryStat,
-                        value: e.target.value === '' ? '' : Number(e.target.value),
-                      },
-                    }));
-                  }}
-                  className="w-full bg-zinc-950 border border-amber-400/50 rounded-lg px-3 py-2 text-right font-mono text-sm font-bold text-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-400/60"
-                />
-                {primaryDef.isPercent && (
-                  <span className="text-sm font-mono text-zinc-400">%</span>
+              <div className="px-3.5 py-2 rounded-lg bg-amber-500/10 border border-amber-400/45 font-mono text-sm font-black text-amber-200 whitespace-nowrap text-right">
+                {formatRuneStatValue(draft.primaryStat.key, primaryBreakdown.total)}
+                {primaryBreakdown.bonus > 0 && (
+                  <span className="text-xs font-semibold text-emerald-300 ml-1.5">
+                    (+{formatRuneStatValue(draft.primaryStat.key, primaryBreakdown.bonus)})
+                  </span>
                 )}
               </div>
             </div>
           </div>
 
-          {/* PROPRIEDADES SECUNDÁRIAS (3 ESPAÇOS) */}
+          {/* PROPRIEDADES SECUNDÁRIAS (14 OPÇÕES OFICIAIS + MELHORIA +0/+1/+2) */}
           <div className="rounded-xl border border-zinc-800 bg-[#090e1b] p-3.5 space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-bold uppercase tracking-wider text-indigo-200">
                 Propriedades Secundárias ({unlockedCount}/3 desbloqueadas)
               </span>
               <span className="text-xs text-zinc-400">
-                Desbloqueio em +3, +6 e +9
+                Melhorias disponíveis:{' '}
+                <strong className="font-mono text-emerald-300">
+                  {remainingUpgradeBudget}
+                </strong>{' '}
+                (máx +2 por linha)
               </span>
             </div>
 
@@ -481,8 +550,7 @@ export function RuneConfigModal({
               {[0, 1, 2].map((idx) => {
                 const isUnlocked = idx < unlockedCount;
                 const unlockLvl = getSecondaryUnlockLevel(draft.rarity, idx);
-                const sec = draft.secondaryStats[idx] || { key: '', value: 0 };
-                const secDef = sec.key ? RUNE_STAT_CATALOG[sec.key] : null;
+                const sec = draft.secondaryStats[idx] || { key: '', upgrades: 0 };
 
                 if (!isUnlocked) {
                   return (
@@ -501,43 +569,84 @@ export function RuneConfigModal({
                   );
                 }
 
+                // Bloqueia duplicatas: exclui o primário e os secundários já escolhidos nas outras linhas
+                const usedElsewhere = new Set([
+                  draft.primaryStat.key,
+                  ...draft.secondaryStats
+                    .filter((_, otherIdx) => otherIdx !== idx)
+                    .map((s) => s.key)
+                    .filter(Boolean),
+                ]);
+
+                const otherUsedUpgrades = draft.secondaryStats.reduce(
+                  (sum, s, otherIdx) =>
+                    otherIdx !== idx && otherIdx < unlockedCount && s.key
+                      ? sum + (s.upgrades || 0)
+                      : sum,
+                  0
+                );
+                const maxUpgradesHere = Math.min(2, Math.max(0, maxUpgradeBudget - otherUsedUpgrades));
+                const computedSecVal = sec.key
+                  ? calculateRuneSecondaryValue(sec.key, draft.tier, sec.upgrades || 0)
+                  : 0;
+
                 return (
                   <div
                     key={idx}
-                    className="grid grid-cols-1 sm:grid-cols-[1fr_130px] gap-2 items-center"
+                    className="grid grid-cols-1 sm:grid-cols-[1fr_auto_108px] gap-2 items-center"
                   >
                     <select
                       value={sec.key}
-                      onChange={(e) => handleSecondaryChange(idx, 'key', e.target.value)}
+                      onChange={(e) => handleSecondaryKeyChange(idx, e.target.value)}
                       className="bg-zinc-950 border border-zinc-700/80 rounded-lg px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
                     >
                       <option value="">— Selecione a {idx + 1}ª propriedade secundária —</option>
-                      {RUNE_SECONDARY_STAT_LIST.map((opt) => (
+                      {RUNE_SECONDARY_STAT_LIST.filter(
+                        (opt) => opt.key === sec.key || !usedElsewhere.has(opt.key)
+                      ).map((opt) => (
                         <option key={opt.key} value={opt.key}>
                           {opt.label}{opt.isPercent ? ' (%)' : ''}
                         </option>
                       ))}
                     </select>
-                    <div className="flex items-center gap-1.5">
-                      <input
-                        type="number"
-                        min={0}
-                        step={secDef?.step || 0.01}
-                        disabled={!sec.key}
-                        value={sec.key ? sec.value : ''}
-                        placeholder="0"
-                        onChange={(e) =>
-                          handleSecondaryChange(
-                            idx,
-                            'value',
-                            e.target.value === '' ? '' : Number(e.target.value)
-                          )
-                        }
-                        className="w-full bg-zinc-950 border border-zinc-700/80 disabled:opacity-40 rounded-lg px-3 py-2 text-right font-mono text-sm font-semibold text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
-                      />
-                      {secDef?.isPercent && (
-                        <span className="text-sm font-mono text-zinc-400">%</span>
-                      )}
+
+                    {/* Seletor de melhorias (+0 / +1 / +2) */}
+                    <div className="inline-flex items-center gap-1 bg-zinc-950 p-1 rounded-lg border border-zinc-800 justify-self-start sm:justify-self-auto">
+                      {[0, 1, 2].map((upg) => {
+                        const isSelected = (sec.upgrades || 0) === upg;
+                        const disabled = !sec.key || upg > maxUpgradesHere;
+                        return (
+                          <button
+                            key={upg}
+                            type="button"
+                            disabled={disabled}
+                            onClick={() => handleSecondaryUpgradeChange(idx, upg)}
+                            title={
+                              disabled
+                                ? 'Sem pontos de melhoria disponíveis (aprimore a runa)'
+                                : `Aplicar (+${upg}) nesta propriedade secundária`
+                            }
+                            className={`px-2 py-1 rounded text-xs font-mono font-bold transition-colors ${
+                              isSelected && sec.key
+                                ? 'bg-indigo-600 text-white'
+                                : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/80 disabled:opacity-30 disabled:cursor-not-allowed'
+                            }`}
+                          >
+                            +{upg}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Valor oficial calculado */}
+                    <div
+                      className={`px-2.5 py-2 rounded-lg border font-mono text-sm font-bold text-right ${
+                        sec.key
+                          ? 'bg-zinc-950/90 border-indigo-500/35 text-amber-200'
+                          : 'bg-zinc-950/40 border-zinc-800/70 text-zinc-600'
+                      }`}
+                    >
+                      {sec.key ? formatRuneStatValue(sec.key, computedSecVal) : '—'}
                     </div>
                   </div>
                 );
