@@ -55,14 +55,155 @@ function SubTabIcon({ id }) {
   }
 }
 
-function EquipmentSlotButton({ label, item, onClick, accent = 'indigo', disabled = false, badge = null }) {
+function SlotIcon({ slotKey, className = 'w-5 h-5' }) {
+  const common = {
+    viewBox: '0 0 24 24',
+    className,
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: '1.7',
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+  };
+
+  switch (slotKey) {
+    case 'elmo':
+      return (
+        <svg {...common}>
+          <path d="M5 13a7 7 0 0 1 14 0v4l-3 2H8l-3-2v-4z" />
+          <path d="M9 13h6M12 6v7" />
+        </svg>
+      );
+    case 'cota':
+      return (
+        <svg {...common}>
+          <path d="M16 4l4 3-2 4-2-1v10H8V10l-2 1-2-4 4-3 2 2h4l2-2z" />
+        </svg>
+      );
+    case 'calca':
+      return (
+        <svg {...common}>
+          <path d="M7 4h10l1 16h-4l-2-9-2 9H6L7 4z" />
+        </svg>
+      );
+    case 'luva':
+      return (
+        <svg {...common}>
+          <path d="M8 12V6a1 1 0 0 1 2 0v4m0-5a1 1 0 0 1 2 0v5m0-4a1 1 0 0 1 2 0v4m0-3a1 1 0 0 1 2 0v6a5 5 0 0 1-5 5h-1a4 4 0 0 1-4-4v-3a1 1 0 0 1 2 0z" />
+        </svg>
+      );
+    case 'bota':
+      return (
+        <svg {...common}>
+          <path d="M8 4h5v9l4 2a2 2 0 0 1 1 1.7V19H7a1 1 0 0 1-1-1v-2l2-3V4z" />
+        </svg>
+      );
+    case 'capa':
+      return (
+        <svg {...common}>
+          <path d="M8 4h8l3 15-7-2-7 2L8 4z" />
+          <path d="M9 7h6" />
+        </svg>
+      );
+    case 'arma':
+      return (
+        <svg {...common}>
+          <path d="M14.5 4.5l5 5-9.5 9.5H5v-5l9.5-9.5z" />
+          <path d="M4 20l4-4" />
+        </svg>
+      );
+    case 'diadema':
+      return (
+        <svg {...common}>
+          <path d="M4 16l2-8 6 4 6-4 2 8H4z" />
+        </svg>
+      );
+    case 'mascara':
+      return (
+        <svg {...common}>
+          <path d="M3 10c3-3 15-3 18 0-1 5-4 7-9 5-5 2-8 0-9-5z" />
+          <circle cx="8.5" cy="11" r="1.2" />
+          <circle cx="15.5" cy="11" r="1.2" />
+        </svg>
+      );
+    case 'asas':
+      return (
+        <svg {...common}>
+          <path d="M12 13C9 7 4 6 3 9c1 4 4 6 9 6s8-2 9-6c-1-3-6-2-9 4z" />
+        </svg>
+      );
+    case 'facas':
+      return (
+        <svg {...common}>
+          <path d="M5 19l11-11 3 3-11 11H5v-3z" />
+          <path d="M13 5l6 6" />
+        </svg>
+      );
+    case 'escudos':
+      return (
+        <svg {...common}>
+          <path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z" />
+        </svg>
+      );
+    case 'anel':
+      return (
+        <svg {...common}>
+          <circle cx="12" cy="14" r="5" />
+          <path d="M9.5 8.5L12 5l2.5 3.5" />
+        </svg>
+      );
+    case 'colar':
+      return (
+        <svg {...common}>
+          <path d="M6 6a6 6 0 0 0 12 0" />
+          <polygon points="12,13 14.5,16.5 12,20 9.5,16.5" />
+        </svg>
+      );
+    case 'tornozeleira':
+      return (
+        <svg {...common}>
+          <ellipse cx="12" cy="13" rx="7" ry="4" />
+          <circle cx="12" cy="17" r="1.5" />
+        </svg>
+      );
+    case 'brinco':
+      return (
+        <svg {...common}>
+          <path d="M12 4a2.5 2.5 0 0 1 2.5 2.5c0 1.4-2.5 2.5-2.5 4" />
+          <polygon points="12,11 15,15.5 12,20 9,15.5" />
+        </svg>
+      );
+    case 'piercing':
+      return (
+        <svg {...common}>
+          <circle cx="12" cy="12" r="5" />
+          <circle cx="12" cy="12" r="1.5" />
+        </svg>
+      );
+    default:
+      return (
+        <svg {...common}>
+          <rect x="6" y="6" width="12" height="12" rx="3" />
+        </svg>
+      );
+  }
+}
+
+function EquipmentSlotButton({
+  slotKey,
+  label,
+  item,
+  onClick,
+  charAccent,
+  disabled = false,
+}) {
   if (disabled) {
     return (
       <div
         title={`${label} (desativado)`}
-        className="w-[74px] h-[66px] sm:w-[82px] sm:h-[70px] rounded-xl border border-dashed border-zinc-800/80 bg-zinc-950/35 flex flex-col items-center justify-center gap-1 text-zinc-600 select-none"
+        className="w-[68px] h-[64px] sm:w-[76px] sm:h-[68px] rounded-xl border border-dashed border-zinc-800/70 bg-[#090d16]/45 flex flex-col items-center justify-center gap-1 text-zinc-700 select-none"
       >
-        <span className="text-[10px] font-medium text-center leading-tight px-1 opacity-60">
+        <span className="text-[9px] font-medium text-center leading-tight px-1 opacity-60">
           {label}
         </span>
       </div>
@@ -70,42 +211,56 @@ function EquipmentSlotButton({ label, item, onClick, accent = 'indigo', disabled
   }
 
   const equipped = Boolean(item);
-  const activeBorder =
-    accent === 'purple'
-      ? 'border-purple-400/70 bg-purple-500/15 hover:bg-purple-500/20'
-      : accent === 'amber'
-      ? 'border-amber-400/70 bg-amber-500/15 hover:bg-amber-500/20'
-      : 'border-indigo-400/70 bg-indigo-500/15 hover:bg-indigo-500/20';
 
   return (
     <button
       type="button"
       onClick={onClick}
       title={equipped ? `${label}: ${item.name} (clique para alterar)` : `Clique para equipar ${label}`}
-      className={`group relative w-[74px] h-[66px] sm:w-[82px] sm:h-[70px] rounded-xl border transition-all flex flex-col items-center justify-center px-1.5 py-1 text-center ${
+      style={
         equipped
-          ? activeBorder
-          : 'border-zinc-700/80 bg-[#0d1320]/90 hover:border-indigo-400/60 hover:bg-zinc-900/90'
+          ? {
+              borderColor: `${charAccent}aa`,
+              boxShadow: `0 0 18px -6px ${charAccent}88`,
+            }
+          : undefined
+      }
+      className={`group relative w-[68px] h-[64px] sm:w-[76px] sm:h-[68px] rounded-xl border backdrop-blur-sm transition-all flex flex-col items-center justify-center px-1.5 py-1 text-center ${
+        equipped
+          ? 'bg-[#12192b]/90 hover:bg-[#172138]/95 text-zinc-100'
+          : 'border-zinc-800/90 bg-[#0b101d]/75 text-zinc-500 hover:border-zinc-600 hover:text-zinc-200 hover:bg-[#111827]/85'
       }`}
     >
-      <span className="text-[9px] uppercase tracking-wider text-zinc-400 group-hover:text-zinc-200 leading-none">
-        {label}
-      </span>
       {equipped ? (
-        <span className="mt-1 text-[10px] font-semibold text-zinc-100 leading-tight line-clamp-2 break-words">
-          {item.name}
-        </span>
+        <>
+          <span className="text-[8px] uppercase tracking-wider text-zinc-400 leading-none">
+            {label}
+          </span>
+          <span className="mt-1 text-[10px] font-semibold text-zinc-100 leading-tight line-clamp-2 break-words">
+            {item.name}
+          </span>
+          {item.enhancement && (
+            <span
+              className="absolute -bottom-1.5 -right-1.5 px-1.5 py-0.5 rounded-md text-[9px] font-mono font-bold text-white shadow"
+              style={{ backgroundColor: charAccent }}
+            >
+              +{item.enhancement}
+            </span>
+          )}
+        </>
       ) : (
-        <span className="mt-1 text-base leading-none text-zinc-600 group-hover:text-indigo-300 font-light">
-          +
-        </span>
+        <>
+          <SlotIcon slotKey={slotKey} className="w-5 h-5 opacity-75 group-hover:opacity-100 transition-opacity" />
+          <span className="mt-1 text-[9px] font-medium text-zinc-500 group-hover:text-zinc-300 leading-none truncate max-w-full">
+            {label}
+          </span>
+        </>
       )}
-      {badge}
     </button>
   );
 }
 
-function CharacterPortrait({ char }) {
+function CharacterShowcase({ char, compactHeight = false }) {
   const [fullArtError, setFullArtError] = useState(false);
   const [avatarError, setAvatarError] = useState(false);
 
@@ -115,37 +270,65 @@ function CharacterPortrait({ char }) {
   }, [char.id]);
 
   return (
-    <div className="relative flex items-center justify-center">
+    <div
+      className={`relative flex items-center justify-center w-full ${
+        compactHeight ? 'min-h-[240px] sm:min-h-[280px]' : 'min-h-[300px] sm:min-h-[420px]'
+      }`}
+    >
+      {/* Glow em múltiplas camadas usando a cor do personagem */}
       <div
-        className="w-40 h-40 sm:w-52 sm:h-52 rounded-2xl border-2 overflow-hidden flex items-center justify-center shadow-2xl transition-all"
-        style={{
-          borderColor: `${char.bgHex}cc`,
-          background: `radial-gradient(circle at 50% 35%, ${char.bgHex}55, #090d16 78%)`,
-        }}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 flex items-center justify-center"
       >
-        {!fullArtError ? (
-          <img
-            src={`./characters/${char.id}.png`}
-            alt={char.name}
-            onError={() => setFullArtError(true)}
-            className="w-full h-full object-contain p-2 drop-shadow-lg"
-          />
-        ) : !avatarError ? (
+        <div
+          className="w-64 h-64 sm:w-80 sm:h-80 rounded-full blur-[75px] opacity-30 transition-colors duration-500"
+          style={{ backgroundColor: char.bgHex }}
+        />
+        <div
+          className="absolute w-36 h-36 sm:w-48 sm:h-48 rounded-full blur-[42px] opacity-35 transition-colors duration-500"
+          style={{
+            background: `radial-gradient(circle, #ffffff66 0%, ${char.bgHex} 60%, transparent 100%)`,
+          }}
+        />
+      </div>
+
+      {/* Imagem do personagem sem caixa/borda dura (transparente de corpo inteiro ou fallback avatar) */}
+      {!fullArtError ? (
+        <img
+          src={`./characters/${char.id}.png`}
+          alt={char.name}
+          onError={() => setFullArtError(true)}
+          style={{
+            filter: `drop-shadow(0 0 28px ${char.bgHex}66)`,
+          }}
+          className={`relative z-10 w-auto object-contain select-none transition-all duration-300 ${
+            compactHeight ? 'max-h-[240px] sm:max-h-[280px]' : 'max-h-[300px] sm:max-h-[410px]'
+          }`}
+        />
+      ) : !avatarError ? (
+        <div className="relative z-10 flex flex-col items-center gap-3">
           <img
             src={`./avatars/${char.id}.png`}
             alt={char.name}
             onError={() => setAvatarError(true)}
-            className="w-28 h-28 sm:w-36 sm:h-36 rounded-2xl object-cover border border-white/20 shadow-xl"
+            style={{
+              boxShadow: `0 0 42px -4px ${char.bgHex}aa`,
+              borderColor: `${char.bgHex}cc`,
+            }}
+            className="w-32 h-32 sm:w-44 sm:h-44 rounded-3xl object-cover border-2 transition-all duration-300"
           />
-        ) : (
-          <span
-            className="text-4xl font-black tracking-tight"
-            style={{ color: char.textHex }}
-          >
-            {char.name.slice(0, 2).toUpperCase()}
+          <span className="text-[10px] text-zinc-400/80 bg-[#090d16]/70 border border-zinc-800/80 px-2.5 py-0.5 rounded-full">
+            Arte completa: <code className="text-zinc-300">public/characters/{char.id}.png</code>
           </span>
-        )}
-      </div>
+        </div>
+      ) : (
+        <span
+          className="relative z-10 text-5xl font-black tracking-tight"
+          style={{ color: char.textHex }}
+        >
+          {char.name.slice(0, 2).toUpperCase()}
+        </span>
+      )}
     </div>
   );
 }
@@ -259,6 +442,11 @@ export function CharactersTab({
     { leftLabel: 'Resistência à Contaminação', leftVal: `${stats.contaminationResist.toFixed(2)}%`, rightLabel: 'GP Adquirido', rightVal: `${stats.gpBonus.toFixed(2)}%` },
   ];
 
+  // Fundo atmosférico com glow suave derivado da cor do personagem
+  const stageBackgroundStyle = {
+    background: `radial-gradient(ellipse 58% 68% at 50% 48%, ${selectedChar.bgHex}2e 0%, ${selectedChar.bgHex}12 38%, #0b0f1b 78%, #090d16 100%)`,
+  };
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-4 items-start">
       {/* LISTA DE PERSONAGENS */}
@@ -280,9 +468,17 @@ export function CharactersTab({
                 key={char.id}
                 type="button"
                 onClick={() => setSelectedCharId(char.id)}
+                style={
+                  isSelected
+                    ? {
+                        borderColor: `${char.bgHex}aa`,
+                        background: `linear-gradient(90deg, ${char.bgHex}26 0%, rgba(17,24,39,0.9) 100%)`,
+                      }
+                    : undefined
+                }
                 className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border text-left transition-all shrink-0 lg:shrink lg:w-full ${
                   isSelected
-                    ? 'bg-indigo-600/25 border-indigo-400/70 text-white shadow-sm'
+                    ? 'text-white shadow-sm'
                     : 'bg-zinc-950/60 border-zinc-800/80 text-zinc-300 hover:bg-zinc-900 hover:border-zinc-700'
                 }`}
               >
@@ -307,7 +503,7 @@ export function CharactersTab({
         </div>
       </aside>
 
-      {/* PAINEL PRINCIPAL DO PERSONAGEM (LAYOUT DA PRINT NO TEMA DO SITE) */}
+      {/* PAINEL PRINCIPAL DO PERSONAGEM */}
       <section className="space-y-3">
         {/* 4 ABAS SUPERIORES: Equipamento | Visual | Pet | Runas */}
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -352,13 +548,16 @@ export function CharactersTab({
           </div>
         </div>
 
-        {/* ÁREA DE EQUIPAMENTOS + IMAGEM DO PERSONAGEM */}
-        <div className="rounded-2xl border border-zinc-800/90 bg-[#111827]/95 shadow-xl shadow-black/25 overflow-hidden">
-          <div className="px-4 py-2.5 bg-[#0d1320] border-b border-zinc-800 flex items-center justify-between gap-2">
+        {/* ÁREA DE EQUIPAMENTOS + SHOWCASE COM GLOW DO PERSONAGEM */}
+        <div className="rounded-2xl border border-zinc-800/90 bg-[#0b0f1b] shadow-xl shadow-black/30 overflow-hidden">
+          <div className="px-4 py-2.5 bg-[#0d1320]/95 border-b border-zinc-800 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <span
                 className="w-2.5 h-2.5 rounded-full shrink-0"
-                style={{ backgroundColor: selectedChar.bgHex }}
+                style={{
+                  backgroundColor: selectedChar.bgHex,
+                  boxShadow: `0 0 8px ${selectedChar.bgHex}`,
+                }}
               />
               <h2 className="text-sm font-bold text-white">{selectedChar.name}</h2>
               <span className="text-[11px] text-zinc-400">
@@ -371,16 +570,20 @@ export function CharactersTab({
           </div>
 
           {(activeSubTab === 'equipment' || activeSubTab === 'visual') && (
-            <div className="p-4 sm:p-6 bg-[radial-gradient(ellipse_at_center,_rgba(99,102,241,0.10),_transparent_68%)]">
-              <div className="grid grid-cols-1 md:grid-cols-[auto_1fr_auto] gap-6 items-center justify-items-center">
+            <div
+              style={stageBackgroundStyle}
+              className="relative overflow-hidden px-4 py-6 sm:px-8 sm:py-7 transition-all duration-500"
+            >
+              <div className="relative z-10 grid grid-cols-1 md:grid-cols-[auto_1fr_auto] gap-6 items-center justify-items-center">
                 {/* COLUNA ESQUERDA: Elmo, Cota, Calça, Luva, Bota, Capa */}
-                <div className="grid grid-cols-3 md:grid-cols-1 gap-2">
+                <div className="grid grid-cols-3 md:grid-cols-1 gap-2.5">
                   {EQUIPMENT_LEFT_SLOTS.map((slot) => (
                     <EquipmentSlotButton
                       key={slot.key}
+                      slotKey={slot.key}
                       label={slot.label}
                       item={activeSlotMap[slot.key]}
-                      accent={isVisual ? 'purple' : 'indigo'}
+                      charAccent={selectedChar.bgHex}
                       onClick={() =>
                         openPicker(activeSubTab, slot.key, slot.label, activeSlotMap[slot.key])
                       }
@@ -388,38 +591,19 @@ export function CharactersTab({
                   ))}
                 </div>
 
-                {/* CENTRO: IMAGEM DO PERSONAGEM */}
-                <div className="flex flex-col items-center justify-center gap-3 py-2">
-                  <CharacterPortrait char={selectedChar} />
-                  <div className="text-center space-y-1">
-                    <div
-                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold border"
-                      style={{
-                        backgroundColor: selectedChar.bgHex,
-                        color: selectedChar.textHex,
-                        borderColor:
-                          selectedChar.textHex === '#18181b'
-                            ? 'rgba(0,0,0,0.2)'
-                            : 'rgba(255,255,255,0.2)',
-                      }}
-                    >
-                      <span>{selectedChar.name}</span>
-                    </div>
-                    <p className="text-[11px] text-zinc-400">
-                      {isVisual
-                        ? 'Visual equipado (camada estética)'
-                        : 'Equipamento principal de combate'}
-                    </p>
-                  </div>
+                {/* CENTRO: IMAGEM TRANSPARENTE DE CORPO INTEIRO COM GLOW */}
+                <div className="w-full flex flex-col items-center justify-center">
+                  <CharacterShowcase char={selectedChar} />
                 </div>
 
                 {/* COLUNA DIREITA: Topo (Arma + Troca de Arma vazia) + 2x5 Acessórios */}
                 <div className="flex flex-col items-center md:items-end gap-4">
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 gap-2.5">
                     <EquipmentSlotButton
+                      slotKey={EQUIPMENT_WEAPON_SLOT.key}
                       label={EQUIPMENT_WEAPON_SLOT.label}
                       item={activeSlotMap[EQUIPMENT_WEAPON_SLOT.key]}
-                      accent={isVisual ? 'purple' : 'indigo'}
+                      charAccent={selectedChar.bgHex}
                       onClick={() =>
                         openPicker(
                           activeSubTab,
@@ -429,18 +613,19 @@ export function CharactersTab({
                         )
                       }
                     />
-                    <EquipmentSlotButton label="Troca de Arma" disabled />
+                    <EquipmentSlotButton slotKey="swap" label="Troca de Arma" disabled />
                   </div>
 
-                  <div className="flex flex-col gap-2">
+                  <div className="flex flex-col gap-2.5">
                     {EQUIPMENT_RIGHT_ROWS.map((row, rowIdx) => (
-                      <div key={rowIdx} className="grid grid-cols-2 gap-2">
+                      <div key={rowIdx} className="grid grid-cols-2 gap-2.5">
                         {row.map((slot) => (
                           <EquipmentSlotButton
                             key={slot.key}
+                            slotKey={slot.key}
                             label={slot.label}
                             item={activeSlotMap[slot.key]}
-                            accent={isVisual ? 'purple' : 'indigo'}
+                            charAccent={selectedChar.bgHex}
                             onClick={() =>
                               openPicker(
                                 activeSubTab,
@@ -460,9 +645,14 @@ export function CharactersTab({
           )}
 
           {activeSubTab === 'pet' && (
-            <div className="p-6 sm:p-8 bg-[radial-gradient(ellipse_at_center,_rgba(245,158,11,0.08),_transparent_68%)]">
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-8">
-                <CharacterPortrait char={selectedChar} />
+            <div
+              style={stageBackgroundStyle}
+              className="relative overflow-hidden p-6 sm:p-8 transition-all duration-500"
+            >
+              <div className="relative z-10 flex flex-col sm:flex-row items-center justify-center gap-8">
+                <div className="w-60 sm:w-72">
+                  <CharacterShowcase char={selectedChar} compactHeight />
+                </div>
                 <div className="flex flex-col items-center gap-3">
                   <span className="text-xs uppercase tracking-wider font-semibold text-amber-300">
                     Mascote Equipado
@@ -470,10 +660,18 @@ export function CharactersTab({
                   <button
                     type="button"
                     onClick={() => openPicker('pet', PET_SLOT.key, PET_SLOT.label, charState.pet)}
-                    className={`w-36 h-36 rounded-2xl border-2 transition-all flex flex-col items-center justify-center p-3 text-center gap-2 ${
+                    style={
                       charState.pet
-                        ? 'border-amber-400/70 bg-amber-500/15 hover:bg-amber-500/20 text-white'
-                        : 'border-zinc-700/80 bg-[#0d1320]/90 hover:border-amber-400/60 text-zinc-400'
+                        ? {
+                            borderColor: `${selectedChar.bgHex}aa`,
+                            boxShadow: `0 0 24px -6px ${selectedChar.bgHex}88`,
+                          }
+                        : undefined
+                    }
+                    className={`w-36 h-36 rounded-2xl border-2 backdrop-blur-sm transition-all flex flex-col items-center justify-center p-3 text-center gap-2 ${
+                      charState.pet
+                        ? 'bg-[#12192b]/90 text-white hover:bg-[#172138]/95'
+                        : 'border-zinc-800/90 bg-[#0b101d]/75 hover:border-zinc-600 text-zinc-400'
                     }`}
                   >
                     <SubTabIcon id="pet" />
@@ -490,16 +688,21 @@ export function CharactersTab({
           )}
 
           {activeSubTab === 'runes' && (
-            <div className="p-6 sm:p-8 bg-[radial-gradient(ellipse_at_center,_rgba(16,185,129,0.08),_transparent_68%)] space-y-5">
-              <div className="flex flex-col md:flex-row items-center justify-center gap-8">
-                <CharacterPortrait char={selectedChar} />
+            <div
+              style={stageBackgroundStyle}
+              className="relative overflow-hidden p-6 sm:p-8 transition-all duration-500"
+            >
+              <div className="relative z-10 flex flex-col md:flex-row items-center justify-center gap-8">
+                <div className="w-56 sm:w-64 shrink-0">
+                  <CharacterShowcase char={selectedChar} compactHeight />
+                </div>
                 <div className="space-y-3">
                   <div className="text-center md:text-left">
                     <div className="text-xs uppercase tracking-wider font-semibold text-emerald-300">
                       5 Runas de Raiva (Sincronizadas com a aba Runas Raiva)
                     </div>
                     <p className="text-[11px] text-zinc-400 mt-0.5">
-                      Clique no slot para escolher uma runa ou ative/desative diretamente.
+                      Clique no slot para escolher uma runa ou remover.
                     </p>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
@@ -519,10 +722,18 @@ export function CharactersTab({
                               rune.index
                             )
                           }
-                          className={`rounded-xl border p-3 flex flex-col items-center justify-center gap-1.5 min-w-[96px] transition-all ${
+                          style={
                             isActive
-                              ? 'bg-emerald-500/15 border-emerald-400/65 text-emerald-100 hover:bg-emerald-500/20'
-                              : 'bg-[#0d1320]/90 border-zinc-800 text-zinc-400 hover:border-indigo-400/60 hover:text-zinc-200'
+                              ? {
+                                  borderColor: `${selectedChar.bgHex}aa`,
+                                  boxShadow: `0 0 18px -6px ${selectedChar.bgHex}88`,
+                                }
+                              : undefined
+                          }
+                          className={`rounded-xl border backdrop-blur-sm p-3 flex flex-col items-center justify-center gap-1.5 min-w-[96px] transition-all ${
+                            isActive
+                              ? 'bg-[#12192b]/90 text-zinc-100 hover:bg-[#172138]/95'
+                              : 'bg-[#0b101d]/75 border-zinc-800/90 text-zinc-400 hover:border-zinc-600 hover:text-zinc-200'
                           }`}
                         >
                           <RuneHeaderIcon index={rune.index} />
@@ -538,7 +749,7 @@ export function CharactersTab({
             </div>
           )}
 
-          {/* PAINEL DE STATUS INFERIOR (IGUAL À PRINT) */}
+          {/* PAINEL DE STATUS INFERIOR */}
           <div className="border-t border-zinc-800/90 bg-[#0d1320]/95">
             <div className="px-4 py-2.5 border-b border-zinc-800/90 flex flex-wrap items-center justify-between gap-2 bg-[#0a0f1a]">
               <div className="flex items-center gap-2.5">
