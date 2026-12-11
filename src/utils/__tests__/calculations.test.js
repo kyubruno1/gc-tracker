@@ -152,20 +152,26 @@ describe('calculations utilities', () => {
     expect(calculateMonsterCardBonuses(9999)).toEqual(maxBonuses);
   });
 
-  it('calculates Visual Chase bonuses automatically from completed sets in catalog', () => {
+  it('calculates Visual Chase bonuses automatically from selected sets in catalog', () => {
     const bonuses = calculateVisualChaseBonuses({
-      elesis: { '1': 6, '2': 5, '3': 7, '4': 7, awk: 8 },
-      lire: { '1': 6, '2': 7, '3': 0, '4': 7, awk: 7 },
-      arme: { '1': 6, '2': 0, '3': 7, '4': 7, awk: 7 },
+      elesis: { '1': 1, '2': 0, '3': 1, '4': 1, awk: 1 },
+      lire: { '1': 1, '2': 1, '3': 0, '4': 1, awk: 1 },
+      arme: { '1': 1, '2': 0, '3': 1, '4': 1, awk: 1 },
+      lass: { '1': 1, '2': 0, '3': 0, '4': 0, awk: 1 },
+      ryan: { '1': 1, '2': 1, '3': 0, '4': 1, awk: 0 },
+      ronan: { '1': 0, '2': 1, '3': 0, '4': 1, awk: 1 },
     });
-    expect(bonuses.critDamage).toBe(1.0); // Elesis 1 (0.5) + Lire awk (0.5)
-    expect(bonuses.attack).toBe(50); // Elesis awk (8/8)
-    expect(bonuses.defense).toBe(30); // Lire 2 (Elesis 2 is 5/6 incomplete)
-    expect(bonuses.specialAttack).toBe(80); // Elesis 4 (40) + Arme awk (40)
-    expect(bonuses.gpBonus).toBe(0.5); // Elesis 3
+    expect(bonuses.critDamage).toBe(1.5); // Elesis 1 + Lire awk + Ronan awk
+    expect(bonuses.attack).toBe(150); // Elesis awk + Lass awk + Ryan 1
+    expect(bonuses.defense).toBe(30); // Lire 2
+    expect(bonuses.specialAttack).toBe(80); // Elesis 4 + Arme awk
+    expect(bonuses.gpBonus).toBe(1.0); // Elesis 3 + Ronan 4
     expect(bonuses.expBonus).toBe(0.5); // Lire 1
     expect(bonuses.hp).toBe(30); // Arme 3
-    expect(bonuses.hellSpearDamage).toBe(100); // Lire 4 (50) + Arme 1 (50)
+    expect(bonuses.hellSpearDamage).toBe(100); // Lire 4 + Arme 1
     expect(bonuses.critDamageReduction).toBe(0.8); // Arme 4
+    expect(bonuses.hpRecovery).toBe(4.0); // Lass 1 + Ronan 2
+    expect(bonuses.mpRecovery).toBe(0.5); // Ryan 2
+    expect(bonuses.critChance).toBe(0.3); // Ryan 4
   });
 });
