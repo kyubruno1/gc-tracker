@@ -98,6 +98,66 @@ export function createEmptyCharacterState() {
   };
 }
 
+export function createDefaultAccountCollections() {
+  const heroLevels = {};
+  const heroClasses = {};
+  const visualChaseSets = {};
+  for (const c of CHARACTERS) {
+    heroLevels[c.id] = 85;
+    heroClasses[c.id] = 4;
+    visualChaseSets[c.id] = 0;
+  }
+
+  return {
+    monsterCards: {
+      totalLevel: 0,
+      stats: {
+        attack: 0,
+        defense: 0,
+        hp: 0,
+        specialAttack: 0,
+        specialDefense: 0,
+        hpRecovery: 0,
+        mpRecovery: 0,
+        critChance: 0,
+        critDamage: 0,
+      },
+    },
+    heroes: {
+      levels: heroLevels,
+      classes: heroClasses,
+      stats: {
+        attack: 0,
+        defense: 0,
+        hp: 0,
+        specialAttack: 0,
+        specialDefense: 0,
+        critChance: 0,
+        critDamageReduction: 0,
+        critDamage: 0,
+      },
+    },
+    visualChase: {
+      collectionLevel: 0,
+      completedSets: visualChaseSets,
+      stats: {
+        attack: 0,
+        defense: 0,
+        hp: 0,
+        specialAttack: 0,
+        critChance: 0,
+        critDamage: 0,
+        critDamageReduction: 0,
+        hpRecovery: 0,
+        mpRecovery: 0,
+        expBonus: 0,
+        gpBonus: 0,
+        hellSpearDamage: 0,
+      },
+    },
+  };
+}
+
 export function createInitialData(nowMs = Date.now()) {
   const characters = {};
   for (const c of CHARACTERS) {
@@ -107,6 +167,7 @@ export function createInitialData(nowMs = Date.now()) {
     lastWeeklyResetMs: getLatestWednesdayResetMs(nowMs),
     characterOrder: CHARACTERS.map((c) => c.id),
     characters,
+    accountCollections: createDefaultAccountCollections(),
   };
 }
 
@@ -239,10 +300,61 @@ export function sanitizeImportedData(raw, nowMs = Date.now()) {
       ? raw.lastWeeklyResetMs
       : latestReset;
 
+  const defaultCollections = createDefaultAccountCollections();
+  const rawCol = raw.accountCollections && typeof raw.accountCollections === 'object' ? raw.accountCollections : {};
+  const safeFloat = (v) => {
+    const n = Number(v);
+    return Number.isFinite(n) && n >= 0 ? n : 0;
+  };
+  const safeInt = (v) => {
+    const n = Number(v);
+    return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
+  };
+  const sanitizeStatBlock = (baseStats, rawStats) => {
+    const out = {};
+    for (const key of Object.keys(baseStats)) {
+      out[key] = safeFloat(rawStats?.[key]);
+    }
+    return out;
+  };
+
+  const heroLevels = { ...defaultCollections.heroes.levels };
+  const heroClasses = { ...defaultCollections.heroes.classes };
+  const visualChaseSets = { ...defaultCollections.visualChase.completedSets };
+  for (const c of CHARACTERS) {
+    if (rawCol.heroes?.levels?.[c.id] !== undefined) {
+      heroLevels[c.id] = Math.min(90, Math.max(0, safeInt(rawCol.heroes.levels[c.id])));
+    }
+    if (rawCol.heroes?.classes?.[c.id] !== undefined) {
+      heroClasses[c.id] = Math.min(4, Math.max(0, safeInt(rawCol.heroes.classes[c.id])));
+    }
+    if (rawCol.visualChase?.completedSets?.[c.id] !== undefined) {
+      visualChaseSets[c.id] = safeInt(rawCol.visualChase.completedSets[c.id]);
+    }
+  }
+
+  const accountCollections = {
+    monsterCards: {
+      totalLevel: safeInt(rawCol.monsterCards?.totalLevel),
+      stats: sanitizeStatBlock(defaultCollections.monsterCards.stats, rawCol.monsterCards?.stats),
+    },
+    heroes: {
+      levels: heroLevels,
+      classes: heroClasses,
+      stats: sanitizeStatBlock(defaultCollections.heroes.stats, rawCol.heroes?.stats),
+    },
+    visualChase: {
+      collectionLevel: safeInt(rawCol.visualChase?.collectionLevel),
+      completedSets: visualChaseSets,
+      stats: sanitizeStatBlock(defaultCollections.visualChase.stats, rawCol.visualChase?.stats),
+    },
+  };
+
   let result = {
     lastWeeklyResetMs: savedReset,
     characterOrder: cleanOrder,
     characters,
+    accountCollections,
   };
 
   if (latestReset > result.lastWeeklyResetMs) {

@@ -4,13 +4,20 @@ import { SummaryDashboard } from './components/layout/SummaryDashboard';
 import { CloudTutorialModal } from './components/modals/CloudTutorialModal';
 import { ConfirmModal } from './components/ui/ConfirmModal';
 import { CHARACTERS, HEADER_POWER_FILTERS } from './constants/characters';
-import { D1_STEPS, D2_STEPS, WEEKLY_COLUMNS } from './constants/gameData';
+import {
+  D1_STEPS,
+  D2_STEPS,
+  PROGRESSION_SUBTABS,
+  VOID_SUBTABS,
+  WEEKLY_COLUMNS,
+} from './constants/gameData';
 import { STORAGE_KEY, UI_PREFS_KEY, WEEKLY_CRITERIA_KEY } from './constants/storage';
 import { useCloudSync } from './hooks/useCloudSync';
 import { useDragReorder } from './hooks/useDragReorder';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { AwakeningTab } from './tabs/AwakeningTab';
 import { CharactersTab } from './tabs/CharactersTab';
+import { CollectionsTab } from './tabs/CollectionsTab';
 import { EarringsTab } from './tabs/EarringsTab';
 import { MilestonesTab } from './tabs/MilestonesTab';
 import { RunesTab } from './tabs/RunesTab';
@@ -33,6 +40,7 @@ import {
 } from './utils/dateReset';
 import {
   applyWeeklyResetToData,
+  createDefaultAccountCollections,
   createEmptyCharacterState,
   createInitialData,
   loadInitialState,
@@ -57,6 +65,8 @@ export default function App() {
   const [showWeeklyResetConfirm, setShowWeeklyResetConfirm] = useState(false);
   const [showBulkClearConfirm, setShowBulkClearConfirm] = useState(false);
   const [activeTab, setActiveTab] = useState('weekly');
+  const [voidSubTab, setVoidSubTab] = useState('voidCalc');
+  const [progressionSubTab, setProgressionSubTab] = useState('milestones');
   const [focusCharId, setFocusCharId] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [onlyPendingWeekly, setOnlyPendingWeekly] = useState(false);
@@ -174,8 +184,14 @@ export default function App() {
   }, [saveData.characterOrder]);
 
   const accountSummary = useMemo(
-    () => computeAccountSummary(orderedCharacters, saveData.characters, weeklyCriteria),
-    [orderedCharacters, saveData.characters, weeklyCriteria]
+    () =>
+      computeAccountSummary(
+        orderedCharacters,
+        saveData.characters,
+        weeklyCriteria,
+        saveData.accountCollections
+      ),
+    [orderedCharacters, saveData.characters, weeklyCriteria, saveData.accountCollections]
   );
 
   const accountSummaryText = useMemo(
@@ -193,7 +209,7 @@ export default function App() {
       if (onlyFavorites && !st.favorite) return false;
       if (onlyPendingWeekly && isWeeklyCompleteForChar(st.weekly, weeklyCriteria)) return false;
       if (activePowerFilterObj && activePowerFilterObj.minK > 0) {
-        const power = resolveCharacterPower(st, c.resourceType || 'MP');
+        const power = resolveCharacterPower(st, c.resourceType || 'MP', saveData.accountCollections);
         if (power.powerK < activePowerFilterObj.minK) return false;
       }
       return true;
@@ -206,8 +222,8 @@ export default function App() {
       const stB = saveData.characters[b.id] || createEmptyCharacterState();
 
       if (sortCriteria === 'power_desc') {
-        const pA = resolveCharacterPower(stA, a.resourceType || 'MP');
-        const pB = resolveCharacterPower(stB, b.resourceType || 'MP');
+        const pA = resolveCharacterPower(stA, a.resourceType || 'MP', saveData.accountCollections);
+        const pB = resolveCharacterPower(stB, b.resourceType || 'MP', saveData.accountCollections);
         const scoreA = pA.isAuto ? pA.totalAttack : pA.powerK * 1000;
         const scoreB = pB.isAuto ? pB.totalAttack : pB.powerK * 1000;
         return scoreB - scoreA;
@@ -237,6 +253,7 @@ export default function App() {
   }, [
     orderedCharacters,
     saveData.characters,
+    saveData.accountCollections,
     weeklyCriteria,
     searchQuery,
     onlyFavorites,
@@ -452,6 +469,22 @@ export default function App() {
     drag,
   };
 
+  const updateAccountCollections = (updater) => {
+    setSaveData((prev) => {
+      const current = prev.accountCollections || createDefaultAccountCollections();
+      return {
+        ...prev,
+        accountCollections: updater(current),
+      };
+    });
+  };
+
+  const handleNavigate = (tab, subTab = null) => {
+    setActiveTab(tab);
+    if (tab === 'void' && subTab) setVoidSubTab(subTab);
+    if (tab === 'progression' && subTab) setProgressionSubTab(subTab);
+  };
+
   return (
     <div className="min-h-screen bg-[#090d16] text-zinc-100 flex flex-col">
       <Header
@@ -489,7 +522,7 @@ export default function App() {
           setOnlyPendingWeekly={setOnlyPendingWeekly}
           onlyFavorites={onlyFavorites}
           setOnlyFavorites={setOnlyFavorites}
-          setActiveTab={setActiveTab}
+          onNavigate={handleNavigate}
         />
       )}
 
@@ -540,6 +573,12 @@ export default function App() {
             accountSummaryText={accountSummaryText}
             onCopyAccountSummary={handleCopyAccountSummary}
           />
+        ) : activeTab === 'collections' ? (
+          <CollectionsTab
+            orderedCharacters={orderedCharacters}
+            accountCollections={saveData.accountCollections}
+            onUpdateCollections={updateAccountCollections}
+          />
         ) : filteredCharacters.length === 0 ? (
           <div className="rounded-xl border border-zinc-800 bg-[#111827] p-8 text-center text-sm text-zinc-400 space-y-2">
             <p>Nenhum personagem corresponde aos filtros selecionados.</p>
@@ -559,6 +598,7 @@ export default function App() {
                 focusCharId={focusCharId}
               />
             )}
+
             {activeTab === 'weekly' && (
               <WeeklyTab
                 {...sharedTabProps}
@@ -568,21 +608,65 @@ export default function App() {
                 effectiveCriteriaCols={effectiveCriteriaCols}
               />
             )}
-            {activeTab === 'earrings' && <EarringsTab {...sharedTabProps} />}
-            {activeTab === 'voidSet' && <VoidSetTab {...sharedTabProps} />}
-            {activeTab === 'voidAcc' && <VoidAccTab {...sharedTabProps} />}
-            {activeTab === 'voidCalc' && <VoidCalcTab {...sharedTabProps} />}
-            {activeTab === 'runes' && <RunesTab {...sharedTabProps} />}
-            {activeTab === 'awakening' && <AwakeningTab {...sharedTabProps} />}
-            {activeTab === 'milestones' && (
-              <MilestonesTab
-                {...sharedTabProps}
-                setCharacterPowerRange={setCharacterPowerRange}
-                onOpenCharactersTab={(charId) => {
-                  setFocusCharId(charId);
-                  setActiveTab('characters');
-                }}
-              />
+
+            {activeTab === 'void' && (
+              <div className="space-y-3">
+                <div className="inline-flex flex-wrap items-center gap-1 bg-[#0d1320] p-1 rounded-xl border border-zinc-800/90">
+                  {VOID_SUBTABS.map((sub) => (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      onClick={() => setVoidSubTab(sub.id)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all border ${
+                        voidSubTab === sub.id
+                          ? 'bg-indigo-600 text-white border-indigo-400/70 shadow-sm shadow-indigo-600/30'
+                          : 'bg-transparent text-zinc-400 border-transparent hover:text-zinc-100 hover:bg-zinc-800/60'
+                      }`}
+                    >
+                      {sub.label}
+                    </button>
+                  ))}
+                </div>
+
+                {voidSubTab === 'voidCalc' && <VoidCalcTab {...sharedTabProps} />}
+                {voidSubTab === 'voidSet' && <VoidSetTab {...sharedTabProps} />}
+                {voidSubTab === 'voidAcc' && <VoidAccTab {...sharedTabProps} />}
+              </div>
+            )}
+
+            {activeTab === 'progression' && (
+              <div className="space-y-3">
+                <div className="inline-flex flex-wrap items-center gap-1 bg-[#0d1320] p-1 rounded-xl border border-zinc-800/90">
+                  {PROGRESSION_SUBTABS.map((sub) => (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      onClick={() => setProgressionSubTab(sub.id)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all border ${
+                        progressionSubTab === sub.id
+                          ? 'bg-indigo-600 text-white border-indigo-400/70 shadow-sm shadow-indigo-600/30'
+                          : 'bg-transparent text-zinc-400 border-transparent hover:text-zinc-100 hover:bg-zinc-800/60'
+                      }`}
+                    >
+                      {sub.label}
+                    </button>
+                  ))}
+                </div>
+
+                {progressionSubTab === 'milestones' && (
+                  <MilestonesTab
+                    {...sharedTabProps}
+                    setCharacterPowerRange={setCharacterPowerRange}
+                    onOpenCharactersTab={(charId) => {
+                      setFocusCharId(charId);
+                      setActiveTab('characters');
+                    }}
+                  />
+                )}
+                {progressionSubTab === 'awakening' && <AwakeningTab {...sharedTabProps} />}
+                {progressionSubTab === 'earrings' && <EarringsTab {...sharedTabProps} />}
+                {progressionSubTab === 'runes' && <RunesTab {...sharedTabProps} />}
+              </div>
             )}
           </>
         )}
@@ -590,7 +674,7 @@ export default function App() {
 
       <footer className="border-t border-zinc-800/80 bg-[#0d1320] py-3 px-4 text-center text-xs text-zinc-500">
         Arraste qualquer linha de personagem para reordenar • Atalhos: <span className="font-mono text-zinc-400">/</span> buscar,{' '}
-        <span className="font-mono text-zinc-400">1-0</span> abas, <span className="font-mono text-zinc-400">Esc</span> limpar • Dados salvos automaticamente no navegador
+        <span className="font-mono text-zinc-400">1-6</span> abas, <span className="font-mono text-zinc-400">Esc</span> limpar • Dados salvos automaticamente no navegador
       </footer>
 
       <ConfirmModal

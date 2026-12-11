@@ -84,5 +84,18 @@ describe('calculations utilities', () => {
     const manualPower = resolveCharacterPower(initial.characters.lire, 'MP');
     expect(manualPower.isAuto).toBe(false);
     expect(manualPower.powerK).toBe(100);
+
+    // Global account collection bonuses apply to every character's stats
+    initial.accountCollections.monsterCards.stats.attack = 1240;
+    initial.accountCollections.heroes.stats.critDamage = 52.5;
+    initial.accountCollections.visualChase.stats.attack = 50;
+    const withCollections = calculateCharacterStats(
+      initial.characters.lire,
+      'MP',
+      initial.accountCollections
+    );
+    expect(withCollections.attack).toBe(1290);
+    expect(withCollections.critDamage).toBe(52.5);
+    expect(withCollections.totalAttack).toBeGreaterThan(0);
   });
 });

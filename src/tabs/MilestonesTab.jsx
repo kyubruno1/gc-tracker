@@ -158,7 +158,11 @@ export function MilestonesTab({
               const ms = st.milestones || {};
               const count = MILESTONE_COLS.filter((m) => ms[m.key]).length;
               const allRowDone = count === MILESTONE_COLS.length;
-              const power = resolveCharacterPower(st, char.resourceType || 'MP');
+              const power = resolveCharacterPower(
+                st,
+                char.resourceType || 'MP',
+                saveData.accountCollections
+              );
 
               const toggleRow = () => {
                 const nextVal = !allRowDone;

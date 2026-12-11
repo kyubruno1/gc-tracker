@@ -370,8 +370,13 @@ export function CharactersTab({
 
   const charState = selectedChar ? saveData.characters[selectedChar.id] : null;
   const stats = useMemo(
-    () => calculateCharacterStats(charState, selectedChar?.resourceType || 'MP'),
-    [charState, selectedChar?.resourceType]
+    () =>
+      calculateCharacterStats(
+        charState,
+        selectedChar?.resourceType || 'MP',
+        saveData.accountCollections
+      ),
+    [charState, selectedChar?.resourceType, saveData.accountCollections]
   );
 
   if (!selectedChar || !charState) return null;
@@ -473,7 +478,11 @@ export function CharactersTab({
           {filteredCharacters.map((char) => {
             const st = saveData.characters[char.id];
             const isSelected = char.id === selectedChar.id;
-            const charStats = calculateCharacterStats(st, char.resourceType || 'MP');
+            const charStats = calculateCharacterStats(
+              st,
+              char.resourceType || 'MP',
+              saveData.accountCollections
+            );
 
             return (
               <button
