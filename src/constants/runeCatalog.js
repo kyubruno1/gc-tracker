@@ -53,55 +53,63 @@ export const RUNE_RARITY_LIST = [
 ];
 
 export const RUNE_TIERS = [
-  { id: 'T1', label: 'T1', multiplier: 0.58 },
-  { id: 'T2', label: 'T2', multiplier: 0.72 },
-  { id: 'T3', label: 'T3', multiplier: 0.86 },
-  { id: 'T4', label: 'T4', multiplier: 1.0 },
-  { id: 'T5', label: 'T5', multiplier: 1.15 },
+  { id: 'T1', label: 'T1', index: 0 },
+  { id: 'T2', label: 'T2', index: 1 },
+  { id: 'T3', label: 'T3', index: 2 },
+  { id: 'T4', label: 'T4', index: 3 },
+  { id: 'T5', label: 'T5', index: 4 },
 ];
 
+// Multiplicadores oficiais por Raridade x Tier [T1, T2, T3, T4, T5] (fonte: TheAresius/Runes-BR)
+export const RUNE_TIER_RARITY_MULT = {
+  comum: [0.15, 0.26, 0.37, 0.48, 0.59],
+  raro: [0.21, 0.32, 0.43, 0.54, 0.65],
+  epico: [0.27, 0.38, 0.49, 0.60, 0.71],
+  lendario: [0.33, 0.44, 0.55, 0.66, 0.77],
+};
+
+// Multiplicador oficial de atributos secundários por Tier [T1..T5]
+export const RUNE_SECOND_TIER_MULT = [0.33, 0.44, 0.55, 0.66, 0.77];
+
+// Multiplicador oficial de aprimoramento do atributo primário (+0 até +10)
+export const RUNE_PRIMARY_ENHANCEMENT_MULT = [
+  1.0, 1.026, 1.052, 1.078, 1.104, 1.13, 1.156, 1.182, 1.208, 1.234, 1.3,
+];
+
+// Multiplicador oficial de aprimoramento do atributo secundário (+0, +1, +2)
+export const RUNE_SECONDARY_ENHANCEMENT_MULT = [1.0, 1.15, 1.3];
+
+// Custo oficial em Pedras Sombrias por Tier [+0->+1, +1->+2, ..., +9->+10]
+export const RUNE_DARK_STONES = [
+  [10, 11, 31, 61, 100, 149, 208, 277, 355, 444], // T1
+  [19, 22, 60, 118, 194, 290, 404, 538, 690, 862], // T2
+  [37, 43, 118, 229, 377, 563, 785, 1045, 1342, 1676], // T3
+  [72, 84, 228, 445, 733, 1094, 1527, 2032, 2609, 3258], // T4
+  [141, 164, 444, 865, 1425, 2126, 2968, 3949, 5071, 6333], // T5
+];
+
+// 14 atributos oficiais que existem em Runas de Atributo (fonte: TheAresius/Runes-BR)
 export const RUNE_STAT_CATALOG = {
-  attack: { key: 'attack', label: 'Ataque', isPercent: false, step: 1, basePrimaryT4Leg0: 484, perLevelT4Leg: 100 },
-  defense: { key: 'defense', label: 'Defesa', isPercent: false, step: 1, basePrimaryT4Leg0: 360, perLevelT4Leg: 80 },
-  hp: { key: 'hp', label: 'HP', isPercent: false, step: 1, basePrimaryT4Leg0: 360, perLevelT4Leg: 80 },
-  specialAttack: { key: 'specialAttack', label: 'Ataque Especial', isPercent: false, step: 1, basePrimaryT4Leg0: 484, perLevelT4Leg: 100 },
-  specialDefense: { key: 'specialDefense', label: 'Defesa Especial', isPercent: false, step: 1, basePrimaryT4Leg0: 360, perLevelT4Leg: 80 },
-  critChance: { key: 'critChance', label: 'Chance de Crítico', isPercent: true, step: 0.01, basePrimaryT4Leg0: 2.2, perLevelT4Leg: 0.45 },
-  critDamage: { key: 'critDamage', label: 'Dano Crítico', isPercent: true, step: 0.01, basePrimaryT4Leg0: 14.0, perLevelT4Leg: 2.8 },
-  critDamageReduction: { key: 'critDamageReduction', label: 'Redução de Dano Crítico Recebido', isPercent: true, step: 0.01, basePrimaryT4Leg0: 3.5, perLevelT4Leg: 0.65 },
-  hpRecovery: { key: 'hpRecovery', label: 'Recuperação de HP', isPercent: true, step: 0.01, basePrimaryT4Leg0: 4.5, perLevelT4Leg: 0.9 },
-  mpRecovery: { key: 'mpRecovery', label: 'Recuperação de MP/AP', isPercent: true, step: 0.01, basePrimaryT4Leg0: 4.5, perLevelT4Leg: 0.9 },
-  contaminationResist: { key: 'contaminationResist', label: 'Resistência a Contaminação (Harrier)', isPercent: true, step: 0.01, basePrimaryT4Leg0: 3.2, perLevelT4Leg: 0.5 },
-  counterMpCostReduction: { key: 'counterMpCostReduction', label: 'Defesa de Counter (Red. Custo MP/AP)', isPercent: true, step: 0.01, basePrimaryT4Leg0: 3.5, perLevelT4Leg: 0.65 },
-  hellSpearChance: { key: 'hellSpearChance', label: 'Chance de Lança Infernal', isPercent: true, step: 0.01 },
-  hellSpearDamage: { key: 'hellSpearDamage', label: 'Dano da Lança Infernal', isPercent: false, step: 1 },
-  expBonus: { key: 'expBonus', label: 'EXP Adquirido', isPercent: true, step: 0.01 },
-  gpBonus: { key: 'gpBonus', label: 'GP Adquirido', isPercent: true, step: 0.01 },
-  backAttackDmg: { key: 'backAttackDmg', label: 'Dano de Ataque pelas Costas', isPercent: true, step: 0.01 },
-  hpDrain: { key: 'hpDrain', label: 'Absorção de HP', isPercent: false, step: 1 },
-  mpDrain: { key: 'mpDrain', label: 'Absorção de MP/AP', isPercent: false, step: 1 },
-  normalSkillDmg: { key: 'normalSkillDmg', label: 'Dano de Habilidade Normal', isPercent: true, step: 0.01 },
-  awakeningSkillDmg: { key: 'awakeningSkillDmg', label: 'Dano de Habilidade de Despertar', isPercent: true, step: 0.01 },
-  polarize: { key: 'polarize', label: 'Dano ao Atacar/Ser Atacado', isPercent: true, step: 0.01 },
-  bossDmg: { key: 'bossDmg', label: 'Dano Causado a Chefes', isPercent: true, step: 0.01 },
-  bossDmgReduction: { key: 'bossDmgReduction', label: 'Redução de Dano de Chefes', isPercent: true, step: 0.01 },
-  petMpRecovery: { key: 'petMpRecovery', label: 'Recuperação de MP de Mascote', isPercent: true, step: 0.01 },
-  moveSpeed: { key: 'moveSpeed', label: 'Velocidade de Movimento', isPercent: true, step: 0.01 },
-  allSkillDmg: { key: 'allSkillDmg', label: 'Dano de Todas as Habilidades', isPercent: true, step: 0.01 },
-  mp1Dmg: { key: 'mp1Dmg', label: 'Dano de Habilidade de 1ª Barra', isPercent: true, step: 0.01 },
-  mp2Dmg: { key: 'mp2Dmg', label: 'Dano de Habilidade de 2ª Barra', isPercent: true, step: 0.01 },
-  mp3Dmg: { key: 'mp3Dmg', label: 'Dano de Habilidade de 3ª Barra', isPercent: true, step: 0.01 },
-  mp4Dmg: { key: 'mp4Dmg', label: 'Dano de Habilidade de 4ª Barra', isPercent: true, step: 0.01 },
-  mpCostReduction: { key: 'mpCostReduction', label: 'Redução do Custo de MP/AP de Habilidade', isPercent: true, step: 0.01 },
-  mp1Cost: { key: 'mp1Cost', label: 'Red. Custo MP/AP Hab. 1ª Barra', isPercent: true, step: 0.01 },
-  mp2Cost: { key: 'mp2Cost', label: 'Red. Custo MP/AP Hab. 2ª Barra', isPercent: true, step: 0.01 },
-  mp3Cost: { key: 'mp3Cost', label: 'Red. Custo MP/AP Hab. 3ª Barra', isPercent: true, step: 0.01 },
-  mp4Cost: { key: 'mp4Cost', label: 'Red. Custo MP/AP Hab. 4ª Barra', isPercent: true, step: 0.01 },
-  generalCD: { key: 'generalCD', label: 'Redução do Tempo de Espera de Habilidade', isPercent: true, step: 0.01 },
-  mp1CD: { key: 'mp1CD', label: 'Red. Tempo de Espera Hab. 1ª Barra', isPercent: true, step: 0.01 },
-  mp2CD: { key: 'mp2CD', label: 'Red. Tempo de Espera Hab. 2ª Barra', isPercent: true, step: 0.01 },
-  mp3CD: { key: 'mp3CD', label: 'Red. Tempo de Espera Hab. 3ª Barra', isPercent: true, step: 0.01 },
-  mp4CD: { key: 'mp4CD', label: 'Red. Tempo de Espera Hab. 4ª Barra', isPercent: true, step: 0.01 },
+  attack: { key: 'attack', label: 'Ataque', isPercent: false, primaryBase: 1730, secondaryBase: 554 },
+  defense: { key: 'defense', label: 'Defesa', isPercent: false, primaryBase: 1225, secondaryBase: 392 },
+  hp: { key: 'hp', label: 'HP', isPercent: false, primaryBase: 930, secondaryBase: 298 },
+  specialAttack: { key: 'specialAttack', label: 'Ataque Especial', isPercent: false, primaryBase: 1540, secondaryBase: 493 },
+  specialDefense: { key: 'specialDefense', label: 'Defesa Especial', isPercent: false, primaryBase: 1030, secondaryBase: 329.6 },
+  critChance: { key: 'critChance', label: 'Chance de Crítico', isPercent: true, primaryBase: 6.5, secondaryBase: 2.1 },
+  critDamage: { key: 'critDamage', label: 'Dano Crítico', isPercent: true, primaryBase: 50, secondaryBase: 16 },
+  counterMpCostReduction: { key: 'counterMpCostReduction', label: 'Defesa de Counter', isPercent: true, primaryBase: 9, secondaryBase: 2.9 },
+  hpRecovery: { key: 'hpRecovery', label: 'Recuperação de HP', isPercent: true, primaryBase: 31.7, secondaryBase: 10.2 },
+  mpRecovery: { key: 'mpRecovery', label: 'Recuperação de MP/AP', isPercent: true, primaryBase: 11, secondaryBase: 3.6 },
+  gpBonus: { key: 'gpBonus', label: 'Ganho de GP', isPercent: true, primaryBase: 0, secondaryBase: 4 },
+  hellSpearDamage: { key: 'hellSpearDamage', label: 'Dano da Lança Infernal', isPercent: false, primaryBase: 0, secondaryBase: 200 },
+  critDamageReduction: { key: 'critDamageReduction', label: 'Resistência a Dano Crítico', isPercent: true, primaryBase: 13, secondaryBase: 4.2 },
+  contaminationResist: { key: 'contaminationResist', label: 'Resistência a Contaminação', isPercent: true, primaryBase: 13.8, secondaryBase: 4.42 },
+};
+
+// Labels extras usados em bônus de conjuntos de runa (ex.: Crescimento, Compatibilidade)
+export const RUNE_EXTRA_STAT_LABELS = {
+  expBonus: { label: 'EXP Adquirido', isPercent: true },
+  petMpRecovery: { label: 'Recuperação de MP de Mascote', isPercent: true },
 };
 
 export const RUNE_SECONDARY_STAT_LIST = Object.values(RUNE_STAT_CATALOG);
@@ -383,29 +391,92 @@ export function getSecondaryUpgradeCount(rarityId, level = 0) {
   return Math.max(0, milestonesHit - unlockStepsNeeded);
 }
 
+function getTierIndex(tierId) {
+  const found = RUNE_TIERS.find((t) => t.id === tierId);
+  return found ? found.index : 3; // T4 padrão
+}
+
 /**
- * Calcula um valor sugerido realista para o atributo primário com base na raridade, tier e nível (+0..+10).
- * O usuário pode editar manualmente para o valor exato da sua runa no jogo.
+ * Fórmula oficial do Atributo Primário (fonte: TheAresius/Runes-BR):
+ * primaryBase * RUNE_TIER_RARITY_MULT[rarity][tier] * RUNE_PRIMARY_ENHANCEMENT_MULT[level]
  */
-export function getSuggestedPrimaryValue(statKey, rarityId = 'lendario', tierId = 'T4', level = 0) {
+export function calculateRunePrimaryValue(statKey, rarityId = 'lendario', tierId = 'T4', level = 0) {
   const def = RUNE_STAT_CATALOG[statKey];
-  if (!def) return 0;
-  const rarity = RUNE_RARITIES[rarityId] || RUNE_RARITIES.lendario;
-  const tier = RUNE_TIERS.find((t) => t.id === tierId) || RUNE_TIERS[3];
+  if (!def || !def.primaryBase) return 0;
+  const rarityRow = RUNE_TIER_RARITY_MULT[rarityId] || RUNE_TIER_RARITY_MULT.lendario;
+  const tierIdx = getTierIndex(tierId);
   const lvl = Math.max(0, Math.min(10, Math.floor(Number(level) || 0)));
 
-  const base0 = def.basePrimaryT4Leg0 ?? (def.isPercent ? 2.5 : 300);
-  const perLvl = def.perLevelT4Leg ?? (def.isPercent ? 0.5 : 70);
-  const raw = (base0 + perLvl * lvl) * rarity.primaryMultiplier * tier.multiplier;
+  const raw = def.primaryBase * rarityRow[tierIdx] * RUNE_PRIMARY_ENHANCEMENT_MULT[lvl];
+  return def.isPercent ? Number(raw.toFixed(2)) : Math.floor(raw);
+}
 
-  return def.isPercent ? Math.round(raw * 100) / 100 : Math.round(raw);
+/**
+ * Retorna valor total e ganho de aprimoramento do atributo primário.
+ */
+export function calculateRunePrimaryBreakdown(statKey, rarityId = 'lendario', tierId = 'T4', level = 0) {
+  const def = RUNE_STAT_CATALOG[statKey];
+  if (!def || !def.primaryBase) return { total: 0, baseAt0: 0, bonus: 0 };
+  const rarityRow = RUNE_TIER_RARITY_MULT[rarityId] || RUNE_TIER_RARITY_MULT.lendario;
+  const tierIdx = getTierIndex(tierId);
+  const lvl = Math.max(0, Math.min(10, Math.floor(Number(level) || 0)));
+
+  const rawBase = def.primaryBase * rarityRow[tierIdx];
+  const rawTotal = rawBase * RUNE_PRIMARY_ENHANCEMENT_MULT[lvl];
+  const rawDiff = rawTotal - rawBase;
+
+  if (def.isPercent) {
+    return {
+      total: Number(rawTotal.toFixed(2)),
+      baseAt0: Number(rawBase.toFixed(2)),
+      bonus: Number(rawDiff.toFixed(2)),
+    };
+  }
+  return {
+    total: Math.floor(rawTotal),
+    baseAt0: Math.floor(rawBase),
+    bonus: Math.floor(rawDiff),
+  };
+}
+
+/**
+ * Fórmula oficial do Atributo Secundário (fonte: TheAresius/Runes-BR):
+ * secondaryBase * RUNE_SECOND_TIER_MULT[tier] * RUNE_SECONDARY_ENHANCEMENT_MULT[upgrades]
+ */
+export function calculateRuneSecondaryValue(statKey, tierId = 'T4', upgrades = 0) {
+  const def = RUNE_STAT_CATALOG[statKey];
+  if (!def || !def.secondaryBase) return 0;
+  const tierIdx = getTierIndex(tierId);
+  const upg = Math.max(0, Math.min(2, Math.floor(Number(upgrades) || 0)));
+
+  const raw = def.secondaryBase * RUNE_SECOND_TIER_MULT[tierIdx] * RUNE_SECONDARY_ENHANCEMENT_MULT[upg];
+  return def.isPercent ? Number(raw.toFixed(2)) : Math.floor(raw);
+}
+
+/**
+ * Calcula exatamente quantas Pedras Sombrias são necessárias para aprimorar de `fromLevel` até `toLevel`.
+ */
+export function calculateDarkStonesCost(tierId = 'T4', fromLevel = 0, toLevel = 10) {
+  const tierIdx = getTierIndex(tierId);
+  const row = RUNE_DARK_STONES[tierIdx] || RUNE_DARK_STONES[3];
+  const start = Math.max(0, Math.min(10, Math.floor(Number(fromLevel) || 0)));
+  const end = Math.max(start, Math.min(10, Math.floor(Number(toLevel) || 0)));
+  let total = 0;
+  for (let i = start; i < end; i += 1) {
+    total += row[i] || 0;
+  }
+  return total;
+}
+
+export function getRuneStatMeta(statKey) {
+  return RUNE_STAT_CATALOG[statKey] || RUNE_EXTRA_STAT_LABELS[statKey] || null;
 }
 
 export function formatRuneStatValue(statKey, value) {
-  const def = RUNE_STAT_CATALOG[statKey];
+  const def = getRuneStatMeta(statKey);
   const num = Number(value) || 0;
   if (def?.isPercent) return `${num.toFixed(2)}%`;
-  return Math.round(num).toLocaleString('pt-BR');
+  return Math.floor(num).toLocaleString('pt-BR');
 }
 
 export function createDefaultRune(shapeIndex) {
@@ -424,38 +495,48 @@ export function createDefaultRune(shapeIndex) {
     level,
     primaryStat: {
       key: defaultPrimaryKey,
-      value: getSuggestedPrimaryValue(defaultPrimaryKey, rarity, tier, level),
+      value: calculateRunePrimaryValue(defaultPrimaryKey, rarity, tier, level),
     },
     secondaryStats: [
-      { key: '', value: 0 },
-      { key: '', value: 0 },
-      { key: '', value: 0 },
+      { key: '', upgrades: 0, value: 0 },
+      { key: '', upgrades: 0, value: 0 },
+      { key: '', upgrades: 0, value: 0 },
     ],
   };
 }
 
 /**
- * Extrai o mapa de status ({ [statKey]: number }) de uma runa equipada.
- * Compatível tanto com o novo formato completo quanto com itens legados `{ stats }`.
+ * Extrai o mapa de status ({ [statKey]: number }) de uma runa equipada usando as fórmulas oficiais.
+ * Compatível também com itens legados `{ stats }`.
  */
 export function extractRuneStats(rune) {
   const out = {};
   if (!rune || typeof rune !== 'object') return out;
 
-  // Formato novo (com primaryStat / secondaryStats)
   if (rune.primaryStat && typeof rune.primaryStat === 'object') {
     const pKey = rune.primaryStat.key;
-    const pVal = Number(rune.primaryStat.value);
-    if (pKey && Number.isFinite(pVal) && pVal > 0) {
-      out[pKey] = (out[pKey] || 0) + pVal;
+    const rarity = rune.rarity || 'lendario';
+    const tier = rune.tier || 'T4';
+    const level = rune.level ?? 0;
+
+    if (pKey) {
+      const pVal = RUNE_STAT_CATALOG[pKey]
+        ? calculateRunePrimaryValue(pKey, rarity, tier, level)
+        : Number(rune.primaryStat.value) || 0;
+      if (Number.isFinite(pVal) && pVal > 0) {
+        out[pKey] = (out[pKey] || 0) + pVal;
+      }
     }
 
-    const unlockedCount = getUnlockedSecondarySlots(rune.rarity || 'lendario', rune.level ?? 0);
+    const unlockedCount = getUnlockedSecondarySlots(rarity, level);
     const secondaries = Array.isArray(rune.secondaryStats) ? rune.secondaryStats : [];
     for (let i = 0; i < unlockedCount; i += 1) {
       const sec = secondaries[i];
       if (!sec || !sec.key) continue;
-      const sVal = Number(sec.value);
+      const sVal =
+        sec.upgrades !== undefined && RUNE_STAT_CATALOG[sec.key]
+          ? calculateRuneSecondaryValue(sec.key, tier, sec.upgrades)
+          : Number(sec.value) || 0;
       if (Number.isFinite(sVal) && sVal > 0) {
         out[sec.key] = (out[sec.key] || 0) + sVal;
       }

@@ -28,6 +28,8 @@ import {
   RUNE_SHAPES,
   RUNE_STAT_CATALOG,
   RUNE_TIERS,
+  calculateRunePrimaryValue,
+  calculateRuneSecondaryValue,
 } from '../constants/runeCatalog';
 import { getLatestWednesdayResetMs } from './dateReset';
 
@@ -71,12 +73,13 @@ function sanitizeRuneItem(item, slotIndex) {
     const pKey = shape.primaryStats.includes(item.primaryStat.key)
       ? item.primaryStat.key
       : shape.primaryStats[0];
-    const pVal = Math.max(0, Number(item.primaryStat.value) || 0);
+    const pVal = calculateRunePrimaryValue(pKey, rarity, tier, level);
     const secondaryStats = [0, 1, 2].map((i) => {
       const sec = item.secondaryStats?.[i];
-      const key = sec && RUNE_STAT_CATALOG[sec.key] ? sec.key : '';
-      const value = key ? Math.max(0, Number(sec.value) || 0) : 0;
-      return { key, value };
+      const key = sec && RUNE_STAT_CATALOG[sec.key] && sec.key !== pKey ? sec.key : '';
+      const upgrades = key ? Math.max(0, Math.min(2, Math.floor(Number(sec.upgrades) || 0))) : 0;
+      const value = key ? calculateRuneSecondaryValue(key, tier, upgrades) : 0;
+      return { key, upgrades, value };
     });
 
     const setDef = RUNE_SET_MAP[setId];

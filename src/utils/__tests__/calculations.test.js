@@ -6,6 +6,9 @@ import {
 } from '../../constants/equipmentCatalog';
 import { D1_STEPS, D2_STEPS, DEFAULT_WEEKLY_CRITERIA } from '../../constants/gameData';
 import {
+  calculateDarkStonesCost,
+  calculateRunePrimaryValue,
+  calculateRuneSecondaryValue,
   calculateRuneSetEffects,
   extractRuneStats,
   getSecondaryUnlockLevel,
@@ -327,7 +330,18 @@ describe('calculations utilities', () => {
     expect(getSecondaryUnlockLevel('epico', 2)).toBe(3);
   });
 
-  it('calculates multi-stack rune set effects and applies only status-affecting sets to character stats', () => {
+  it('matches exact TheAresius/Runes-BR primary, secondary (+0/+1/+2), Dark Stones, and set effect formulas', () => {
+    // Exact values from user's in-game screenshot (T4 Lendário +10):
+    expect(calculateRunePrimaryValue('attack', 'lendario', 'T4', 10)).toBe(1484);
+    expect(calculateRuneSecondaryValue('specialAttack', 'T4', 1)).toBe(374);
+    expect(calculateRuneSecondaryValue('critDamage', 'T4', 1)).toBe(12.14);
+    expect(calculateRuneSecondaryValue('hellSpearDamage', 'T4', 2)).toBe(171);
+
+    // Dark stones cost checks
+    expect(calculateDarkStonesCost('T1', 0, 1)).toBe(10);
+    expect(calculateDarkStonesCost('T4', 0, 10)).toBe(12082);
+    expect(calculateDarkStonesCost('T5', 9, 10)).toBe(6333);
+
     const initial = createInitialData(Date.UTC(2026, 11, 11, 12, 0, 0));
     const lire = initial.characters.lire;
     lire.runeItems = [
@@ -338,11 +352,11 @@ describe('calculations utilities', () => {
         rarity: 'lendario',
         tier: 'T4',
         level: 10,
-        primaryStat: { key: 'attack', value: 1484 },
+        primaryStat: { key: 'attack' },
         secondaryStats: [
-          { key: 'specialAttack', value: 374 },
-          { key: 'critDamage', value: 12.14 },
-          { key: 'hellSpearDamage', value: 171 },
+          { key: 'specialAttack', upgrades: 1 },
+          { key: 'critDamage', upgrades: 1 },
+          { key: 'hellSpearDamage', upgrades: 2 },
         ],
       },
       {
@@ -352,11 +366,11 @@ describe('calculations utilities', () => {
         rarity: 'raro',
         tier: 'T4',
         level: 0, // Raro Nv.0: only 1 secondary slot unlocked!
-        primaryStat: { key: 'defense', value: 500 },
+        primaryStat: { key: 'defense' },
         secondaryStats: [
-          { key: 'attack', value: 100 },
-          { key: 'critChance', value: 5 }, // locked at +0, must NOT count
-          { key: 'critDamage', value: 20 }, // locked at +0, must NOT count
+          { key: 'attack', upgrades: 0 },
+          { key: 'critChance', upgrades: 0 }, // locked at +0, must NOT count
+          { key: 'critDamage', upgrades: 0 }, // locked at +0, must NOT count
         ],
       },
       {
@@ -366,7 +380,7 @@ describe('calculations utilities', () => {
         rarity: 'epico',
         tier: 'T4',
         level: 3,
-        primaryStat: { key: 'mpRecovery', value: 8 },
+        primaryStat: { key: 'mpRecovery' },
         secondaryStats: [],
       },
       {
@@ -376,7 +390,7 @@ describe('calculations utilities', () => {
         rarity: 'lendario',
         tier: 'T5',
         level: 10,
-        primaryStat: { key: 'critDamage', value: 48.16 },
+        primaryStat: { key: 'critDamage' },
         secondaryStats: [],
       },
       {
@@ -386,14 +400,15 @@ describe('calculations utilities', () => {
         rarity: 'lendario',
         tier: 'T4',
         level: 9,
-        primaryStat: { key: 'contaminationResist', value: 8.2 },
+        primaryStat: { key: 'contaminationResist' },
         secondaryStats: [],
       },
     ];
 
-    // Check locked secondary slot exclusion on Raro Nv.0
+    // Check locked secondary slot exclusion on Raro Nv.0:
+    // defense T4 Raro +0 = floor(1225 * 0.54 * 1.0) = 661; attack sec T4 +0 = floor(554 * 0.66 * 1.0) = 365
     const r1Stats = extractRuneStats(lire.runeItems[1]);
-    expect(r1Stats).toEqual({ defense: 500, attack: 100 });
+    expect(r1Stats).toEqual({ defense: 661, attack: 365 });
 
     // Check simultaneous sets: 1x Destruição (3/3 -> +18.8% critDamage) + 1x Raiva (2/2 -> in-game only)
     const setEffects = calculateRuneSetEffects(lire.runeItems);
@@ -413,14 +428,12 @@ describe('calculations utilities', () => {
 
     // Check full calculateCharacterStats integration
     const stats = calculateCharacterStats(lire, 'MP');
-    expect(stats.attack).toBe(1584); // 1484 + 100 (Raiva does NOT add % attack to sheet)
-    expect(stats.defense).toBe(500);
+    expect(stats.attack).toBe(1484 + 365);
+    expect(stats.defense).toBe(661);
     expect(stats.specialAttack).toBe(374);
     expect(stats.hellSpearDamage).toBe(171);
-    expect(stats.mpRecovery).toBe(8);
-    expect(stats.contaminationResist).toBeCloseTo(8.2);
-    expect(stats.critDamage).toBeCloseTo(12.14 + 48.16 + 18.8);
     expect(stats.critChance).toBe(0); // locked secondary slot on r1 excluded
+    expect(stats.critDamage).toBeCloseTo(12.14 + 50.05 + 18.8, 2);
     expect(stats.equippedCount).toBe(5);
     expect(stats.totalAttack).toBeGreaterThan(0);
   });
