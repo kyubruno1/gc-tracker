@@ -7,6 +7,7 @@ import {
   WEEKLY_COLUMNS,
 } from '../constants/gameData';
 import { BOX_COST } from '../constants/storage';
+import { VISUAL_CHASE_CATALOG } from '../constants/visualChaseCatalog';
 import { createEmptyCharacterState } from './storage';
 import { calculateTotalAttack } from './totalAttack';
 
@@ -234,6 +235,48 @@ export function calculateMonsterCardBonuses(totalLevel) {
   return bonuses;
 }
 
+export function calculateVisualChaseBonuses(slotProgress) {
+  const bonuses = {
+    attack: 0,
+    defense: 0,
+    hp: 0,
+    specialAttack: 0,
+    critChance: 0,
+    critDamage: 0,
+    critDamageReduction: 0,
+    hpRecovery: 0,
+    mpRecovery: 0,
+    expBonus: 0,
+    gpBonus: 0,
+    hellSpearDamage: 0,
+  };
+
+  if (!slotProgress || typeof slotProgress !== 'object') {
+    return bonuses;
+  }
+
+  for (const [charId, catalogSlots] of Object.entries(VISUAL_CHASE_CATALOG)) {
+    const charProgress = slotProgress[charId];
+    if (!charProgress || typeof charProgress !== 'object') continue;
+    for (const [slotKey, entry] of Object.entries(catalogSlots)) {
+      const count = Number(charProgress[slotKey]) || 0;
+      if (count >= entry.maxPieces && entry.statKey in bonuses) {
+        bonuses[entry.statKey] += entry.amount;
+      }
+    }
+  }
+
+  bonuses.critChance = Math.round(bonuses.critChance * 100) / 100;
+  bonuses.critDamage = Math.round(bonuses.critDamage * 100) / 100;
+  bonuses.critDamageReduction = Math.round(bonuses.critDamageReduction * 100) / 100;
+  bonuses.hpRecovery = Math.round(bonuses.hpRecovery * 100) / 100;
+  bonuses.mpRecovery = Math.round(bonuses.mpRecovery * 100) / 100;
+  bonuses.expBonus = Math.round(bonuses.expBonus * 100) / 100;
+  bonuses.gpBonus = Math.round(bonuses.gpBonus * 100) / 100;
+
+  return bonuses;
+}
+
 export function computeAccountCollectionBonuses(accountCollections) {
   const totals = {
     attack: 0,
@@ -267,6 +310,7 @@ export function computeAccountCollectionBonuses(accountCollections) {
 
   addStats(calculateMonsterCardBonuses(accountCollections.monsterCards?.totalLevel));
   addStats(accountCollections.heroes?.stats);
+  addStats(calculateVisualChaseBonuses(accountCollections.visualChase?.slotProgress));
   addStats(accountCollections.visualChase?.stats);
 
   totals.hpRecovery = Math.round(totals.hpRecovery * 100) / 100;
