@@ -3,9 +3,13 @@ import { CharacterAvatar } from '../components/ui/CharacterAvatar';
 import {
   COLLECTION_SUBTABS,
   HERO_LV85_MILESTONES,
+  MONSTER_CARD_MAX_LEVEL,
   MONSTER_CARD_MILESTONES,
 } from '../constants/gameData';
-import { computeAccountCollectionBonuses } from '../utils/calculations';
+import {
+  calculateMonsterCardBonuses,
+  computeAccountCollectionBonuses,
+} from '../utils/calculations';
 import { createDefaultAccountCollections } from '../utils/storage';
 
 const MONSTER_CARD_FIELDS = [
@@ -18,6 +22,7 @@ const MONSTER_CARD_FIELDS = [
   { key: 'mpRecovery', label: 'Recuperação de MP/AP', isPercent: true },
   { key: 'critChance', label: 'Acerto Crítico', isPercent: true },
   { key: 'critDamage', label: 'Dano Crítico', isPercent: true },
+  { key: 'chasePoints', label: 'Ponto Chase', isPercent: false, highlight: true },
 ];
 
 const HERO_COLLECTION_FIELDS = [
@@ -69,17 +74,61 @@ function StatInputRow({ label, value, isPercent, onChange }) {
   );
 }
 
+function StatDisplayRow({ label, value, isPercent, highlight }) {
+  const num = Number(value) || 0;
+  const formatted = isPercent
+    ? `+${num.toFixed(2)}%`
+    : `+${num.toLocaleString('pt-BR')}`;
+
+  return (
+    <div className="flex items-center justify-between gap-2 py-1.5 px-3 rounded-lg bg-[#090d16]/75 border border-zinc-800/70">
+      <span className={`text-xs truncate ${highlight ? 'text-fuchsia-300 font-semibold' : 'text-zinc-300'}`}>
+        {label}
+      </span>
+      <span
+        className={`font-mono text-xs font-bold shrink-0 ${
+          num === 0
+            ? 'text-zinc-500'
+            : highlight
+              ? 'text-fuchsia-300'
+              : 'text-indigo-200'
+        }`}
+      >
+        {formatted}
+      </span>
+    </div>
+  );
+}
+
 export function CollectionsTab({
   orderedCharacters,
   accountCollections,
   onUpdateCollections,
 }) {
   const [activeSubTab, setActiveSubTab] = useState('monsterCards');
+  const [cardFilter, setCardFilter] = useState('all');
 
   const collections = useMemo(
     () => accountCollections || createDefaultAccountCollections(),
     [accountCollections]
   );
+
+  const monsterCardLevel = collections.monsterCards?.totalLevel ?? 0;
+
+  const monsterCardBonuses = useMemo(
+    () => calculateMonsterCardBonuses(monsterCardLevel),
+    [monsterCardLevel]
+  );
+
+  const filteredCardMilestones = useMemo(() => {
+    if (cardFilter === 'active') {
+      return MONSTER_CARD_MILESTONES.filter((m) => monsterCardLevel >= m.level);
+    }
+    if (cardFilter === 'upcoming') {
+      return MONSTER_CARD_MILESTONES.filter((m) => monsterCardLevel < m.level);
+    }
+    return MONSTER_CARD_MILESTONES;
+  }, [cardFilter, monsterCardLevel]);
 
   const combinedBonuses = useMemo(
     () => computeAccountCollectionBonuses(collections),
@@ -172,11 +221,33 @@ export function CollectionsTab({
       {activeSubTab === 'monsterCards' && (
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-4 items-start">
           <div className="rounded-2xl border border-zinc-800/90 bg-[#111827]/95 shadow-lg shadow-black/20 overflow-hidden">
-            <div className="px-4 py-3 bg-[#0d1320] border-b border-zinc-800">
-              <h2 className="text-sm font-bold text-white">Recompensa de Coleção — Cartas de Monstro</h2>
-              <p className="text-xs text-zinc-400 mt-0.5">
-                Recompensas ativadas conforme o Nível de Coleção de Carta de Monstro total da conta.
-              </p>
+            <div className="px-4 py-3 bg-[#0d1320] border-b border-zinc-800 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-white">Recompensa de Coleção — Cartas de Monstro</h2>
+                <p className="text-xs text-zinc-400 mt-0.5">
+                  Recompensas automáticas a cada 5 níveis (Faixa 1: Nv. 5–1000 · Faixa 2: Nv. 1005–2500).
+                </p>
+              </div>
+              <div className="inline-flex items-center gap-1 bg-zinc-950/80 p-0.5 rounded-lg border border-zinc-800">
+                {[
+                  { id: 'all', label: 'Todos' },
+                  { id: 'active', label: 'Ativos' },
+                  { id: 'upcoming', label: 'Próximos' },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setCardFilter(opt.id)}
+                    className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+                      cardFilter === opt.id
+                        ? 'bg-indigo-600 text-white'
+                        : 'text-zinc-400 hover:text-zinc-200'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
             </div>
             <div className="max-h-[64vh] overflow-y-auto">
               <table className="w-full border-collapse text-xs sm:text-sm">
@@ -188,8 +259,8 @@ export function CollectionsTab({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-800/60">
-                  {MONSTER_CARD_MILESTONES.map((m) => {
-                    const active = (collections.monsterCards?.totalLevel ?? 0) >= m.level;
+                  {filteredCardMilestones.map((m) => {
+                    const active = monsterCardLevel >= m.level;
                     return (
                       <tr key={m.level} className="hover:bg-zinc-800/35 transition-colors">
                         <td className="py-2.5 px-4 font-mono font-bold text-sky-300">
@@ -216,6 +287,13 @@ export function CollectionsTab({
                       </tr>
                     );
                   })}
+                  {filteredCardMilestones.length === 0 && (
+                    <tr>
+                      <td colSpan={3} className="py-8 text-center text-xs text-zinc-500">
+                        Nenhum marco encontrado neste filtro.
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
@@ -226,16 +304,26 @@ export function CollectionsTab({
               <div className="text-xs uppercase tracking-wider text-zinc-400 font-semibold">
                 Nível de Coleção Total
               </div>
-              <input
-                type="number"
-                min={0}
-                value={collections.monsterCards?.totalLevel ?? 0}
-                onChange={(e) => {
-                  const val = Math.max(0, Math.floor(Number(e.target.value) || 0));
-                  updateMonsterCards((prev) => ({ ...prev, totalLevel: val }));
-                }}
-                className="w-32 bg-zinc-950/90 border border-indigo-500/50 rounded-xl px-3 py-1.5 text-center font-mono text-2xl font-black text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
-              />
+              <div className="inline-flex items-baseline gap-1.5">
+                <input
+                  type="number"
+                  min={0}
+                  max={MONSTER_CARD_MAX_LEVEL}
+                  value={monsterCardLevel}
+                  onChange={(e) => {
+                    const val = Math.min(
+                      MONSTER_CARD_MAX_LEVEL,
+                      Math.max(0, Math.floor(Number(e.target.value) || 0))
+                    );
+                    updateMonsterCards((prev) => ({ ...prev, totalLevel: val }));
+                  }}
+                  className="w-32 bg-zinc-950/90 border border-indigo-500/50 rounded-xl px-3 py-1.5 text-center font-mono text-2xl font-black text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
+                />
+                <span className="text-xs font-mono text-zinc-500">/ {MONSTER_CARD_MAX_LEVEL}</span>
+              </div>
+              <div className="text-[11px] text-zinc-400">
+                {Math.floor(monsterCardLevel / 5)} / {MONSTER_CARD_MILESTONES.length} marcos ativos
+              </div>
             </div>
 
             <div className="p-4 space-y-2">
@@ -243,17 +331,12 @@ export function CollectionsTab({
                 ◆ Atributos Ativos ◆
               </div>
               {MONSTER_CARD_FIELDS.map((field) => (
-                <StatInputRow
+                <StatDisplayRow
                   key={field.key}
                   label={field.label}
                   isPercent={field.isPercent}
-                  value={collections.monsterCards?.stats?.[field.key] ?? 0}
-                  onChange={(val) =>
-                    updateMonsterCards((prev) => ({
-                      ...prev,
-                      stats: { ...prev.stats, [field.key]: val },
-                    }))
-                  }
+                  highlight={field.highlight}
+                  value={monsterCardBonuses[field.key]}
                 />
               ))}
             </div>
