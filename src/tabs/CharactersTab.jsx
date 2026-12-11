@@ -7,14 +7,24 @@ import {
   CHARACTER_SUBTABS,
   EQUIPMENT_LEFT_SLOTS,
   EQUIPMENT_RIGHT_ROWS,
+  EQUIPMENT_SLOT_TO_VOID_PIECE,
   EQUIPMENT_WEAPON_SLOT,
   PET_SLOT,
   RUNE_SLOTS,
   TITLE_SLOT,
   VISUAL_RIGHT_ROWS,
   VISUAL_TRAJE_SLOT,
+  isVoidEquipmentItem,
 } from '../constants/equipmentCatalog';
 import { calculateCharacterStats } from '../utils/calculations';
+
+const SUBTAB_HINTS = {
+  equipment: 'Clique em um slot para escolher o equipamento ou título',
+  visual: 'Clique em um slot para escolher o visual ou título',
+  pet: 'Clique no slot para selecionar o mascote do personagem',
+  runes: 'Clique em uma runa para equipar ou alterar o slot',
+  awakening: 'Clique nos núcleos em ordem para ativar e configurar propriedades',
+};
 
 function SubTabIcon({ id }) {
   switch (id) {
@@ -230,8 +240,8 @@ function EquipmentSlotButton({
   compact = false,
 }) {
   const sizeClass = compact
-    ? 'w-[64px] h-[54px] sm:w-[72px] sm:h-[58px]'
-    : 'w-[68px] h-[64px] sm:w-[76px] sm:h-[68px]';
+    ? 'w-[68px] h-[56px] sm:w-[76px] sm:h-[60px]'
+    : 'w-[74px] h-[68px] sm:w-[82px] sm:h-[72px]';
 
   if (disabled) {
     return (
@@ -239,7 +249,7 @@ function EquipmentSlotButton({
         title={`${label} (desativado)`}
         className={`${sizeClass} rounded-xl border border-dashed border-zinc-800/70 bg-[#090d16]/45 flex flex-col items-center justify-center gap-1 text-zinc-700 select-none`}
       >
-        <span className="text-[9px] font-medium text-center leading-tight px-1 opacity-60">
+        <span className="text-[11px] font-medium text-center leading-tight px-1 opacity-60">
           {label}
         </span>
       </div>
@@ -269,15 +279,15 @@ function EquipmentSlotButton({
     >
       {equipped ? (
         <>
-          <span className="text-[8px] uppercase tracking-wider text-zinc-400 leading-none">
+          <span className="text-[9px] uppercase tracking-wider text-zinc-400 leading-none">
             {label}
           </span>
-          <span className="mt-1 text-[10px] font-semibold text-zinc-100 leading-tight line-clamp-2 break-words">
+          <span className="mt-1 text-[11px] font-semibold text-zinc-100 leading-tight line-clamp-2 break-words">
             {item.name}
           </span>
           {item.enhancement && (
             <span
-              className="absolute -bottom-1.5 -right-1.5 px-1.5 py-0.5 rounded-md text-[9px] font-mono font-bold text-white shadow"
+              className="absolute -bottom-1.5 -right-1.5 px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold text-white shadow"
               style={{ backgroundColor: charAccent }}
             >
               +{item.enhancement}
@@ -290,7 +300,7 @@ function EquipmentSlotButton({
             slotKey={slotKey}
             className={`${compact ? 'w-4 h-4' : 'w-5 h-5'} opacity-75 group-hover:opacity-100 transition-opacity`}
           />
-          <span className="mt-1 text-[9px] font-medium text-zinc-500 group-hover:text-zinc-300 leading-none truncate max-w-full">
+          <span className="mt-1 text-[11px] font-medium text-zinc-400 group-hover:text-zinc-200 leading-none truncate max-w-full">
             {label}
           </span>
         </>
@@ -319,14 +329,14 @@ function TitleSlotCard({ item, onClick, charAccent }) {
             }
           : undefined
       }
-      className={`group flex items-stretch rounded-xl border backdrop-blur-sm overflow-hidden transition-all text-left w-[200px] sm:w-[220px] ${
+      className={`group flex items-stretch rounded-xl border backdrop-blur-sm overflow-hidden transition-all text-left w-[220px] sm:w-[244px] ${
         equipped
           ? 'bg-[#12192b]/95 hover:bg-[#172138]/95 text-zinc-100'
           : 'border-zinc-800/90 bg-[#0b101d]/80 hover:border-zinc-600 hover:bg-[#111827]/90 text-zinc-400'
       }`}
     >
       <div
-        className="w-11 shrink-0 flex items-center justify-center border-r border-zinc-800/80 bg-[#090d16]/90"
+        className="w-12 shrink-0 flex items-center justify-center border-r border-zinc-800/80 bg-[#090d16]/90"
         style={equipped ? { color: charAccent } : undefined}
       >
         <SlotIcon
@@ -337,14 +347,14 @@ function TitleSlotCard({ item, onClick, charAccent }) {
         />
       </div>
       <div className="flex-1 min-w-0 flex flex-col">
-        <div className="px-2.5 py-1 bg-[#0a0f1c]/95 border-b border-zinc-800/80 text-[10px] font-bold tracking-wide text-zinc-300 text-center">
+        <div className="px-2.5 py-1 bg-[#0a0f1c]/95 border-b border-zinc-800/80 text-xs font-bold tracking-wide text-zinc-300 text-center">
           Título
         </div>
-        <div className="px-2.5 py-1.5 text-[11px] font-semibold truncate text-center">
+        <div className="px-2.5 py-1.5 text-xs font-semibold truncate text-center">
           {equipped ? (
             <span className="text-zinc-100">{item.name}</span>
           ) : (
-            <span className="text-zinc-500 group-hover:text-zinc-300">Sem título</span>
+            <span className="text-zinc-400 group-hover:text-zinc-200">Sem título</span>
           )}
         </div>
       </div>
@@ -403,7 +413,7 @@ function CharacterShowcase({ char, compactHeight = false }) {
           }`}
         />
       ) : srcStage === 2 ? (
-        <div className="relative z-10 flex flex-col items-center gap-3">
+        <div className="relative z-10 flex flex-col items-center">
           <img
             src={`./avatars/${char.id}.png`}
             alt={char.name}
@@ -412,11 +422,8 @@ function CharacterShowcase({ char, compactHeight = false }) {
               boxShadow: `0 0 42px -4px ${char.bgHex}aa`,
               borderColor: `${char.bgHex}cc`,
             }}
-            className="w-32 h-32 sm:w-44 sm:h-44 rounded-3xl object-cover border-2 transition-all duration-300"
+            className="w-36 h-36 sm:w-44 sm:h-44 rounded-3xl object-cover border-2 transition-all duration-300"
           />
-          <span className="text-[10px] text-zinc-400/80 bg-[#090d16]/70 border border-zinc-800/80 px-2.5 py-0.5 rounded-full">
-            Arte completa: <code className="text-zinc-300">public/characters/{char.id}.webp</code>
-          </span>
         </div>
       ) : (
         <span
@@ -494,7 +501,35 @@ export function CharactersTab({
 
     updateCharacter(selectedChar.id, (prev) => {
       if (category === 'equipment') {
-        return { ...prev, equipment: { ...(prev.equipment || {}), [slotKey]: item } };
+        const prevItem = prev.equipment?.[slotKey];
+        const nextEquipment = { ...(prev.equipment || {}), [slotKey]: item };
+        const voidMapping = EQUIPMENT_SLOT_TO_VOID_PIECE[slotKey];
+
+        if (voidMapping) {
+          const isNewVoid = isVoidEquipmentItem(item);
+          const wasPrevVoid = isVoidEquipmentItem(prevItem);
+          if (isNewVoid) {
+            return {
+              ...prev,
+              equipment: nextEquipment,
+              [voidMapping.group]: {
+                ...(prev[voidMapping.group] || {}),
+                [voidMapping.key]: true,
+              },
+            };
+          }
+          if (wasPrevVoid) {
+            return {
+              ...prev,
+              equipment: nextEquipment,
+              [voidMapping.group]: {
+                ...(prev[voidMapping.group] || {}),
+                [voidMapping.key]: false,
+              },
+            };
+          }
+        }
+        return { ...prev, equipment: nextEquipment };
       }
       if (category === 'visual') {
         return { ...prev, visual: { ...(prev.visual || {}), [slotKey]: item } };
@@ -524,7 +559,20 @@ export function CharactersTab({
 
     updateCharacter(selectedChar.id, (prev) => {
       if (category === 'equipment') {
-        return { ...prev, equipment: { ...(prev.equipment || {}), [slotKey]: null } };
+        const prevItem = prev.equipment?.[slotKey];
+        const nextEquipment = { ...(prev.equipment || {}), [slotKey]: null };
+        const voidMapping = EQUIPMENT_SLOT_TO_VOID_PIECE[slotKey];
+        if (voidMapping && isVoidEquipmentItem(prevItem)) {
+          return {
+            ...prev,
+            equipment: nextEquipment,
+            [voidMapping.group]: {
+              ...(prev[voidMapping.group] || {}),
+              [voidMapping.key]: false,
+            },
+          };
+        }
+        return { ...prev, equipment: nextEquipment };
       }
       if (category === 'visual') {
         return { ...prev, visual: { ...(prev.visual || {}), [slotKey]: null } };
@@ -581,11 +629,11 @@ export function CharactersTab({
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-4 items-start">
+    <div className="grid grid-cols-1 lg:grid-cols-[276px_1fr] gap-4 items-start">
       {/* LISTA DE PERSONAGENS */}
       <aside className="rounded-2xl border border-zinc-800/90 bg-[#111827]/95 shadow-lg shadow-black/20 overflow-hidden">
         <div className="px-3.5 py-2.5 bg-[#0d1320] border-b border-zinc-800 flex items-center justify-between">
-          <span className="text-xs font-bold uppercase tracking-wider text-zinc-300">
+          <span className="text-sm font-bold uppercase tracking-wider text-zinc-200">
             Personagens ({filteredCharacters.length})
           </span>
         </div>
@@ -620,19 +668,19 @@ export function CharactersTab({
                     : 'bg-zinc-950/60 border-zinc-800/80 text-zinc-300 hover:bg-zinc-900 hover:border-zinc-700'
                 }`}
               >
-                <div className="flex items-center gap-2 min-w-0">
+                <div className="flex items-center gap-2.5 min-w-0">
                   <CharacterAvatar char={char} compact />
                   <div className="min-w-0">
-                    <div className="text-xs font-semibold truncate flex items-center gap-1">
+                    <div className="text-sm font-semibold truncate flex items-center gap-1">
                       <span>{char.name}</span>
-                      {st?.favorite && <span className="text-amber-300 text-[10px]">★</span>}
+                      {st?.favorite && <span className="text-amber-300 text-xs">★</span>}
                     </div>
-                    <div className="text-[10px] font-mono text-zinc-400">
+                    <div className="text-xs font-mono text-zinc-400">
                       AT: {charStats.totalAttack.toLocaleString('pt-BR')}
                     </div>
                   </div>
                 </div>
-                <span className="hidden sm:inline-block text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-400 shrink-0">
+                <span className="hidden sm:inline-block text-xs font-mono px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-300 shrink-0">
                   {charStats.equippedCount} eq.
                 </span>
               </button>
@@ -643,9 +691,9 @@ export function CharactersTab({
 
       {/* PAINEL PRINCIPAL DO PERSONAGEM */}
       <section className="space-y-3">
-        {/* 4 ABAS SUPERIORES: Equipamento | Visual | Pet | Runas */}
+        {/* ABAS SUPERIORES: Equipamento | Visual | Pet | Runas | Despertar */}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex items-center gap-1 bg-[#0d1320] p-1 rounded-xl border border-zinc-800/90">
+          <div className="inline-flex flex-wrap items-center gap-1 bg-[#0d1320] p-1 rounded-xl border border-zinc-800/90">
             {CHARACTER_SUBTABS.map((sub) => {
               const active = activeSubTab === sub.id;
               return (
@@ -653,7 +701,7 @@ export function CharactersTab({
                   key={sub.id}
                   type="button"
                   onClick={() => setActiveSubTab(sub.id)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all border ${
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all border ${
                     active
                       ? 'bg-indigo-600 text-white border-indigo-400/70 shadow-sm shadow-indigo-600/30'
                       : 'bg-transparent text-zinc-400 border-transparent hover:text-zinc-100 hover:bg-zinc-800/60'
@@ -671,10 +719,10 @@ export function CharactersTab({
               type="button"
               onClick={() => toggleCharacterFavorite(selectedChar.id)}
               title={charState.favorite ? 'Remover dos favoritos' : 'Marcar como favorito'}
-              className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+              className={`px-3 py-1.5 rounded-lg text-sm font-semibold border transition-colors ${
                 charState.favorite
                   ? 'bg-amber-500/20 text-amber-200 border-amber-400/50'
-                  : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:text-zinc-200'
+                  : 'bg-zinc-950 text-zinc-300 border-zinc-800 hover:text-white'
               }`}
             >
               {charState.favorite ? '★ Main' : '☆ Favoritar'}
@@ -684,7 +732,7 @@ export function CharactersTab({
 
         {/* ÁREA DE EQUIPAMENTOS + SHOWCASE COM GLOW DO PERSONAGEM */}
         <div className="rounded-2xl border border-zinc-800/90 bg-[#0b0f1b] shadow-xl shadow-black/30 overflow-hidden">
-          <div className="px-4 py-2.5 bg-[#0d1320]/95 border-b border-zinc-800 flex items-center justify-between gap-2">
+          <div className="px-4 py-3 bg-[#0d1320]/95 border-b border-zinc-800 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <span
                 className="w-2.5 h-2.5 rounded-full shrink-0"
@@ -693,13 +741,13 @@ export function CharactersTab({
                   boxShadow: `0 0 8px ${selectedChar.bgHex}`,
                 }}
               />
-              <h2 className="text-sm font-bold text-white">{selectedChar.name}</h2>
-              <span className="text-[11px] text-zinc-400">
+              <h2 className="text-base font-bold text-white">{selectedChar.name}</h2>
+              <span className="text-xs text-zinc-400">
                 — {CHARACTER_SUBTABS.find((s) => s.id === activeSubTab)?.label}
               </span>
             </div>
-            <span className="text-[11px] text-zinc-400">
-              Clique em um slot para escolher o equipamento
+            <span className="text-xs text-zinc-400">
+              {SUBTAB_HINTS[activeSubTab] || SUBTAB_HINTS.equipment}
             </span>
           </div>
 
@@ -708,7 +756,7 @@ export function CharactersTab({
               style={stageBackgroundStyle}
               className="relative overflow-hidden px-4 py-6 sm:px-7 sm:py-6 transition-all duration-500"
             >
-              <div className="relative z-10 grid grid-cols-1 md:grid-cols-[auto_1fr_auto] gap-5 items-stretch justify-items-center md:min-h-[468px]">
+              <div className="relative z-10 grid grid-cols-1 md:grid-cols-[auto_1fr_auto] gap-5 items-stretch justify-items-center md:min-h-[492px]">
                 {/* COLUNA ESQUERDA */}
                 {isVisual ? (
                   <div className="flex flex-col gap-2 self-center md:self-start">
@@ -813,7 +861,7 @@ export function CharactersTab({
                             <div
                               key={`empty-${rowIdx}-${colIdx}`}
                               aria-hidden="true"
-                              className="w-[64px] h-[54px] sm:w-[72px] sm:h-[58px]"
+                              className="w-[68px] h-[56px] sm:w-[76px] sm:h-[60px]"
                             />
                           )
                         )}
@@ -879,7 +927,7 @@ export function CharactersTab({
                   <CharacterShowcase char={selectedChar} compactHeight />
                 </div>
                 <div className="flex flex-col items-center gap-3">
-                  <span className="text-xs uppercase tracking-wider font-semibold text-amber-300">
+                  <span className="text-sm uppercase tracking-wider font-semibold text-amber-300">
                     Mascote Equipado
                   </span>
                   <button
@@ -893,17 +941,17 @@ export function CharactersTab({
                           }
                         : undefined
                     }
-                    className={`w-36 h-36 rounded-2xl border-2 backdrop-blur-sm transition-all flex flex-col items-center justify-center p-3 text-center gap-2 ${
+                    className={`w-40 h-40 rounded-2xl border-2 backdrop-blur-sm transition-all flex flex-col items-center justify-center p-3 text-center gap-2 ${
                       charState.pet
                         ? 'bg-[#12192b]/90 text-white hover:bg-[#172138]/95'
                         : 'border-zinc-800/90 bg-[#0b101d]/75 hover:border-zinc-600 text-zinc-400'
                     }`}
                   >
                     <SubTabIcon id="pet" />
-                    <span className="text-xs font-bold">
+                    <span className="text-sm font-bold">
                       {charState.pet ? charState.pet.name : 'Selecionar Pet'}
                     </span>
-                    <span className="text-[10px] text-zinc-400">
+                    <span className="text-xs text-zinc-400">
                       {charState.pet ? 'Clique para trocar' : '1 slot de mascote'}
                     </span>
                   </button>
@@ -923,10 +971,10 @@ export function CharactersTab({
                 </div>
                 <div className="space-y-3">
                   <div className="text-center md:text-left">
-                    <div className="text-xs uppercase tracking-wider font-semibold text-emerald-300">
+                    <div className="text-sm uppercase tracking-wider font-semibold text-emerald-300">
                       5 Runas de Raiva (Sincronizadas com a aba Runas Raiva)
                     </div>
-                    <p className="text-[11px] text-zinc-400 mt-0.5">
+                    <p className="text-xs text-zinc-400 mt-0.5">
                       Clique no slot para escolher uma runa ou remover.
                     </p>
                   </div>
@@ -955,14 +1003,14 @@ export function CharactersTab({
                                 }
                               : undefined
                           }
-                          className={`rounded-xl border backdrop-blur-sm p-3 flex flex-col items-center justify-center gap-1.5 min-w-[96px] transition-all ${
+                          className={`rounded-xl border backdrop-blur-sm p-3 flex flex-col items-center justify-center gap-1.5 min-w-[100px] transition-all ${
                             isActive
                               ? 'bg-[#12192b]/90 text-zinc-100 hover:bg-[#172138]/95'
                               : 'bg-[#0b101d]/75 border-zinc-800/90 text-zinc-400 hover:border-zinc-600 hover:text-zinc-200'
                           }`}
                         >
                           <RuneHeaderIcon index={rune.index} />
-                          <span className="text-[10px] font-semibold truncate max-w-[84px]">
+                          <span className="text-xs font-semibold truncate max-w-[88px]">
                             {equippedRune?.name || (isActive ? 'Equipada' : 'Vazia')}
                           </span>
                         </button>
@@ -991,10 +1039,10 @@ export function CharactersTab({
           <div className="border-t border-zinc-800/90 bg-[#0d1320]/95">
             <div className="px-4 py-2.5 border-b border-zinc-800/90 flex items-center justify-between gap-2 bg-[#0a0f1a]">
               <div className="flex items-center gap-2.5">
-                <span className="text-xs font-bold uppercase tracking-wider text-zinc-200">
+                <span className="text-sm font-bold uppercase tracking-wider text-zinc-200">
                   Status
                 </span>
-                <span className="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-400/50 font-black text-xs text-amber-300 tracking-wide">
+                <span className="px-2.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-400/50 font-black text-sm text-amber-300 tracking-wide">
                   {stats.rank}
                 </span>
               </div>
@@ -1002,19 +1050,19 @@ export function CharactersTab({
 
             <div className="p-4 space-y-2.5">
               {/* ATAQUE TOTAL */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-500/10 border border-amber-400/35 px-3.5 py-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-500/10 border border-amber-400/35 px-4 py-2.5">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs sm:text-sm font-bold text-amber-300">
+                  <span className="text-sm sm:text-base font-bold text-amber-300">
                     Ataque Total
                   </span>
-                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-900/90 border border-zinc-700/80 text-zinc-300">
+                  <span className="text-xs font-mono px-2 py-0.5 rounded bg-zinc-900/90 border border-zinc-700/80 text-zinc-200">
                     {selectedChar.resourceType || 'MP'}
                   </span>
                 </div>
-                <span className="text-base sm:text-lg font-black font-mono text-amber-300">
+                <span className="text-lg sm:text-xl font-black font-mono text-amber-300">
                   {stats.totalAttack.toLocaleString('pt-BR')}
                   {stats.errorMargin > 0 && (
-                    <span className="text-xs font-semibold text-amber-200/75 ml-1.5">
+                    <span className="text-sm font-semibold text-amber-200/75 ml-1.5">
                       ± {stats.errorMargin.toLocaleString('pt-BR')}
                     </span>
                   )}
@@ -1022,14 +1070,14 @@ export function CharactersTab({
               </div>
 
               {/* GRID DE ATRIBUTOS 2 COLUNAS (41 STATUS DO JOGO) */}
-              <div className="max-h-72 overflow-y-auto rounded-xl border border-zinc-800/80 bg-[#090d16]/75 divide-y divide-zinc-800/60">
+              <div className="max-h-80 overflow-y-auto rounded-xl border border-zinc-800/80 bg-[#090d16]/75 divide-y divide-zinc-800/60">
                 {statRows.map((row) => (
                   <div
                     key={row.leftLabel}
-                    className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-zinc-800/60 text-xs"
+                    className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-zinc-800/60 text-sm"
                   >
-                    <div className="flex items-center justify-between px-3 py-1.5 gap-2">
-                      <span className="text-zinc-400 truncate" title={row.leftLabel}>
+                    <div className="flex items-center justify-between px-3.5 py-2 gap-2">
+                      <span className="text-zinc-300 truncate" title={row.leftLabel}>
                         {row.leftLabel}
                       </span>
                       <span className="font-mono font-semibold text-zinc-100 shrink-0">
@@ -1037,8 +1085,8 @@ export function CharactersTab({
                       </span>
                     </div>
                     {row.rightLabel ? (
-                      <div className="flex items-center justify-between px-3 py-1.5 gap-2">
-                        <span className="text-zinc-400 truncate" title={row.rightLabel}>
+                      <div className="flex items-center justify-between px-3.5 py-2 gap-2">
+                        <span className="text-zinc-300 truncate" title={row.rightLabel}>
                           {row.rightLabel}
                         </span>
                         <span className="font-mono font-semibold text-zinc-100 shrink-0">

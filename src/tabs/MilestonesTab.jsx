@@ -3,28 +3,32 @@ import { CharacterBadge } from '../components/ui/CharacterBadge';
 import { CheckBoxButton } from '../components/ui/CheckBoxButton';
 import { PowerSelect } from '../components/ui/PowerSelect';
 import { ProgressBadge } from '../components/ui/ProgressBadge';
-import { MILESTONE_KEYS } from '../constants/gameData';
+import { MILESTONE_KEYS, VOID_ACC_PIECES, VOID_SET_PIECES } from '../constants/gameData';
 import { resolveCharacterPower } from '../utils/calculations';
 import { createEmptyCharacterState } from '../utils/storage';
 
-const MILESTONE_COLS = [
-  { key: 'arma17', label: 'Arma +17' },
-  { key: 'andar30', label: 'Andar 30' },
-  { key: 'quatroSkill', label: '4 Skill' },
-  { key: 'esquiva2', label: 'Esquiva 2' },
-  { key: 'despertar1', label: 'Despertar 1' },
-  { key: 'despertar2', label: 'Despertar Liberação' },
-  ...MILESTONE_KEYS.filter(
-    (m) =>
-      ![
-        'arma17',
-        'andar30',
-        'quatroSkill',
-        'esquiva2',
-        'despertar1',
-        'despertar2',
-      ].includes(m.key)
-  ),
+const ALL_MILESTONE_COLS = [
+  ...MILESTONE_KEYS.map((m) => ({
+    id: `ms_${m.key}`,
+    group: 'milestones',
+    key: m.key,
+    label: m.label,
+    tag: null,
+  })),
+  ...VOID_SET_PIECES.map((p) => ({
+    id: `vs_${p.key}`,
+    group: 'voidSet',
+    key: p.key,
+    label: `Void ${p.label}`,
+    tag: 'Set',
+  })),
+  ...VOID_ACC_PIECES.map((p) => ({
+    id: `va_${p.key}`,
+    group: 'voidAcc',
+    key: p.key,
+    label: `Void ${p.label}`,
+    tag: 'Acc',
+  })),
 ];
 
 export function MilestonesTab({
@@ -103,15 +107,37 @@ export function MilestonesTab({
                 Personagem
               </th>
               <th className="py-3 px-3 text-center bg-[#0d1320]">Poder</th>
-              {MILESTONE_COLS.map((m) => {
+              {ALL_MILESTONE_COLS.map((col) => {
                 const allColChecked =
                   filteredCharacters.length > 0 &&
-                  filteredCharacters.every((c) => Boolean(saveData.characters[c.id]?.milestones?.[m.key]));
+                  filteredCharacters.every((c) =>
+                    Boolean(saveData.characters[c.id]?.[col.group]?.[col.key])
+                  );
 
                 return (
-                  <th key={m.key} className="py-3 px-2.5 text-center bg-[#0d1320]">
+                  <th
+                    key={col.id}
+                    className={`py-3 px-2.5 text-center bg-[#0d1320] ${
+                      col.id === 'vs_weapon' || col.id === 'va_diadema'
+                        ? 'border-l border-zinc-800/90'
+                        : ''
+                    }`}
+                  >
                     <div className="flex flex-col items-center gap-1.5">
-                      <span>{m.label}</span>
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                        {col.tag && (
+                          <span
+                            className={`px-1 py-0.5 rounded text-[9px] font-bold normal-case tracking-normal border ${
+                              col.group === 'voidSet'
+                                ? 'bg-indigo-500/15 text-indigo-300 border-indigo-400/40'
+                                : 'bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-400/40'
+                            }`}
+                          >
+                            {col.tag}
+                          </span>
+                        )}
+                        <span>{col.label}</span>
+                      </span>
                       <button
                         type="button"
                         onClick={() => {
@@ -123,16 +149,16 @@ export function MilestonesTab({
                               const cur = nextCharacters[c.id] || createEmptyCharacterState();
                               nextCharacters[c.id] = {
                                 ...cur,
-                                milestones: {
-                                  ...cur.milestones,
-                                  [m.key]: nextVal,
+                                [col.group]: {
+                                  ...(cur[col.group] || {}),
+                                  [col.key]: nextVal,
                                 },
                               };
                             }
                             return { ...prev, characters: nextCharacters };
                           });
                           showBanner(
-                            `${nextVal ? 'Marcado' : 'Desmarcado'} "${m.label}" para ${filteredCharacters.length} personagem(ns).`,
+                            `${nextVal ? 'Marcado' : 'Desmarcado'} "${col.label}" para ${filteredCharacters.length} personagem(ns).`,
                             snapshot
                           );
                         }}
@@ -155,9 +181,10 @@ export function MilestonesTab({
           <tbody className="divide-y divide-zinc-800/60">
             {filteredCharacters.map((char) => {
               const st = saveData.characters[char.id];
-              const ms = st.milestones || {};
-              const count = MILESTONE_COLS.filter((m) => ms[m.key]).length;
-              const allRowDone = count === MILESTONE_COLS.length;
+              const count = ALL_MILESTONE_COLS.filter((col) =>
+                Boolean(st[col.group]?.[col.key])
+              ).length;
+              const allRowDone = count === ALL_MILESTONE_COLS.length;
               const power = resolveCharacterPower(
                 st,
                 char.resourceType || 'MP',
@@ -169,10 +196,19 @@ export function MilestonesTab({
                 const nextVal = !allRowDone;
                 updateCharacter(char.id, (prev) => {
                   const nextMilestones = { ...prev.milestones };
-                  for (const m of MILESTONE_COLS) {
-                    nextMilestones[m.key] = nextVal;
+                  const nextVoidSet = { ...prev.voidSet };
+                  const nextVoidAcc = { ...prev.voidAcc };
+                  for (const col of ALL_MILESTONE_COLS) {
+                    if (col.group === 'milestones') nextMilestones[col.key] = nextVal;
+                    else if (col.group === 'voidSet') nextVoidSet[col.key] = nextVal;
+                    else if (col.group === 'voidAcc') nextVoidAcc[col.key] = nextVal;
                   }
-                  return { ...prev, milestones: nextMilestones };
+                  return {
+                    ...prev,
+                    milestones: nextMilestones,
+                    voidSet: nextVoidSet,
+                    voidAcc: nextVoidAcc,
+                  };
                 });
               };
 
@@ -228,14 +264,21 @@ export function MilestonesTab({
                       />
                     )}
                   </td>
-                  {MILESTONE_COLS.map((m) => (
-                    <td key={m.key} className={`${cellPadY} px-2 text-center`}>
+                  {ALL_MILESTONE_COLS.map((col) => (
+                    <td
+                      key={col.id}
+                      className={`${cellPadY} px-2 text-center ${
+                        col.id === 'vs_weapon' || col.id === 'va_diadema'
+                          ? 'border-l border-zinc-800/60'
+                          : ''
+                      }`}
+                    >
                       <CheckBoxButton
-                        checked={Boolean(ms[m.key])}
+                        checked={Boolean(st[col.group]?.[col.key])}
                         onChange={(val) =>
                           updateCharacter(char.id, (prev) => ({
                             ...prev,
-                            milestones: { ...prev.milestones, [m.key]: val },
+                            [col.group]: { ...(prev[col.group] || {}), [col.key]: val },
                           }))
                         }
                         compact={compact}
@@ -243,7 +286,7 @@ export function MilestonesTab({
                     </td>
                   ))}
                   <td className={`${cellPadY} px-3 text-center`}>
-                    <ProgressBadge done={count} total={MILESTONE_COLS.length} compact={compact} />
+                    <ProgressBadge done={count} total={ALL_MILESTONE_COLS.length} compact={compact} />
                   </td>
                   <td className={`${cellPadY} px-2 text-center`}>
                     <button
