@@ -1,5 +1,11 @@
 import { LEGACY_POWER_RANGE_MAP, POWER_RANGES } from '../constants/characters';
-import { VOID_ACC_PIECES, VOID_SET_PIECES, WEEKLY_COLUMNS } from '../constants/gameData';
+import {
+  MONSTER_CARD_MAX_LEVEL,
+  MONSTER_CARD_MILESTONES,
+  VOID_ACC_PIECES,
+  VOID_SET_PIECES,
+  WEEKLY_COLUMNS,
+} from '../constants/gameData';
 import { BOX_COST } from '../constants/storage';
 import { createEmptyCharacterState } from './storage';
 import { calculateTotalAttack } from './totalAttack';
@@ -196,6 +202,38 @@ export function formatAccountSummaryText(accountSummary, totalChars) {
   return lines.join('\n');
 }
 
+export function calculateMonsterCardBonuses(totalLevel) {
+  const bonuses = {
+    attack: 0,
+    defense: 0,
+    hp: 0,
+    specialAttack: 0,
+    specialDefense: 0,
+    hpRecovery: 0,
+    mpRecovery: 0,
+    critChance: 0,
+    critDamage: 0,
+    chasePoints: 0,
+  };
+
+  const clampedLevel = Math.min(
+    MONSTER_CARD_MAX_LEVEL,
+    Math.max(0, Math.floor(Number(totalLevel) || 0))
+  );
+
+  for (const milestone of MONSTER_CARD_MILESTONES) {
+    if (milestone.level > clampedLevel) break;
+    bonuses[milestone.key] += milestone.amount;
+  }
+
+  bonuses.hpRecovery = Math.round(bonuses.hpRecovery * 100) / 100;
+  bonuses.mpRecovery = Math.round(bonuses.mpRecovery * 100) / 100;
+  bonuses.critChance = Math.round(bonuses.critChance * 100) / 100;
+  bonuses.critDamage = Math.round(bonuses.critDamage * 100) / 100;
+
+  return bonuses;
+}
+
 export function computeAccountCollectionBonuses(accountCollections) {
   const totals = {
     attack: 0,
@@ -227,9 +265,17 @@ export function computeAccountCollectionBonuses(accountCollections) {
     }
   };
 
-  addStats(accountCollections.monsterCards?.stats);
+  addStats(calculateMonsterCardBonuses(accountCollections.monsterCards?.totalLevel));
   addStats(accountCollections.heroes?.stats);
   addStats(accountCollections.visualChase?.stats);
+
+  totals.hpRecovery = Math.round(totals.hpRecovery * 100) / 100;
+  totals.mpRecovery = Math.round(totals.mpRecovery * 100) / 100;
+  totals.critChance = Math.round(totals.critChance * 100) / 100;
+  totals.critDamage = Math.round(totals.critDamage * 100) / 100;
+  totals.critDamageReduction = Math.round(totals.critDamageReduction * 100) / 100;
+  totals.expBonus = Math.round(totals.expBonus * 100) / 100;
+  totals.gpBonus = Math.round(totals.gpBonus * 100) / 100;
 
   return totals;
 }

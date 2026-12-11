@@ -4,6 +4,7 @@ import { D1_STEPS, D2_STEPS, DEFAULT_WEEKLY_CRITERIA } from '../../constants/gam
 import {
   calculateAwakeningWeeksRemaining,
   calculateCharacterStats,
+  calculateMonsterCardBonuses,
   computeAccountSummary,
   formatAccountSummaryText,
   isWeeklyCompleteForChar,
@@ -86,7 +87,8 @@ describe('calculations utilities', () => {
     expect(manualPower.powerK).toBe(100);
 
     // Global account collection bonuses apply to every character's stats
-    initial.accountCollections.monsterCards.stats.attack = 1240;
+    // Nv. 50 gives 1 full Tier 1 cycle (+45 attack, +0.60% critDamage, etc.)
+    initial.accountCollections.monsterCards.totalLevel = 50;
     initial.accountCollections.heroes.stats.critDamage = 52.5;
     initial.accountCollections.visualChase.stats.attack = 50;
     const withCollections = calculateCharacterStats(
@@ -94,8 +96,58 @@ describe('calculations utilities', () => {
       'MP',
       initial.accountCollections
     );
-    expect(withCollections.attack).toBe(1290);
-    expect(withCollections.critDamage).toBe(52.5);
+    expect(withCollections.attack).toBe(95);
+    expect(withCollections.critDamage).toBe(53.1);
     expect(withCollections.totalAttack).toBeGreaterThan(0);
+  });
+
+  it('calculates exact Monster Card collection bonuses across Tier 1 (5-1000) and Tier 2 (1005-2500)', () => {
+    expect(calculateMonsterCardBonuses(0)).toEqual({
+      attack: 0,
+      defense: 0,
+      hp: 0,
+      specialAttack: 0,
+      specialDefense: 0,
+      hpRecovery: 0,
+      mpRecovery: 0,
+      critChance: 0,
+      critDamage: 0,
+      chasePoints: 0,
+    });
+
+    // End of Tier 1 (Nv. 1000 = 20 cycles)
+    expect(calculateMonsterCardBonuses(1000)).toEqual({
+      defense: 400,
+      attack: 900,
+      hp: 400,
+      specialAttack: 1000,
+      mpRecovery: 4,
+      specialDefense: 400,
+      critChance: 2,
+      hpRecovery: 4,
+      critDamage: 12,
+      chasePoints: 20,
+    });
+
+    // First Tier 2 step (Nv. 1005 adds Defesa +40)
+    expect(calculateMonsterCardBonuses(1005).defense).toBe(440);
+
+    // Max level (Nv. 2500 = 20 Tier 1 cycles + 30 Tier 2 cycles)
+    const maxBonuses = calculateMonsterCardBonuses(2500);
+    expect(maxBonuses).toEqual({
+      defense: 1600,
+      attack: 3450,
+      hp: 1600,
+      specialAttack: 3100,
+      mpRecovery: 16,
+      specialDefense: 1600,
+      critChance: 8,
+      hpRecovery: 16,
+      critDamage: 42,
+      chasePoints: 50,
+    });
+
+    // Clamps above max level 2500
+    expect(calculateMonsterCardBonuses(9999)).toEqual(maxBonuses);
   });
 });

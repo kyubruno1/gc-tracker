@@ -5,6 +5,7 @@ import {
   D2_STEPS,
   DEFAULT_WEEKLY_CRITERIA,
   MILESTONE_KEYS,
+  MONSTER_CARD_MAX_LEVEL,
   WEEKLY_COLUMNS,
 } from '../constants/gameData';
 import {
@@ -335,7 +336,7 @@ export function sanitizeImportedData(raw, nowMs = Date.now()) {
 
   const accountCollections = {
     monsterCards: {
-      totalLevel: safeInt(rawCol.monsterCards?.totalLevel),
+      totalLevel: Math.min(MONSTER_CARD_MAX_LEVEL, safeInt(rawCol.monsterCards?.totalLevel)),
       stats: sanitizeStatBlock(defaultCollections.monsterCards.stats, rawCol.monsterCards?.stats),
     },
     heroes: {

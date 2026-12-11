@@ -97,23 +97,44 @@ export const COLLECTION_SUBTABS = [
   { id: 'visualChase', label: 'Visual Chase' },
 ];
 
-export const MONSTER_CARD_MILESTONES = [
-  { level: 5, reward: 'Defesa + 20' },
-  { level: 10, reward: 'Ataque + 45' },
-  { level: 15, reward: 'Vitalidade + 20' },
-  { level: 20, reward: 'Ataque Especial + 50' },
-  { level: 25, reward: 'Recuperação de MP/AP + 0.20%' },
-  { level: 30, reward: 'Defesa Especial + 20' },
-  { level: 35, reward: 'Acerto Crítico + 0.10%' },
-  { level: 40, reward: 'Recuperação de HP + 0.20%' },
-  { level: 45, reward: 'Dano Crítico + 0.60%' },
-  { level: 50, reward: 'Ponto Chase +1', highlight: true },
-  { level: 55, reward: 'Defesa + 20' },
-  { level: 100, reward: 'Ponto Chase +1', highlight: true },
-  { level: 250, reward: 'Marco Coleção Nv. 250' },
-  { level: 500, reward: 'Marco Coleção Nv. 500' },
-  { level: 1000, reward: 'Marco Coleção Nv. 1000', highlight: true },
+export const MONSTER_CARD_MAX_LEVEL = 2500;
+
+export const MONSTER_CARD_CYCLE = [
+  { offset: 5, key: 'defense', label: 'Defesa', tier1: 20, tier2: 40, isPercent: false },
+  { offset: 10, key: 'attack', label: 'Ataque', tier1: 45, tier2: 85, isPercent: false },
+  { offset: 15, key: 'hp', label: 'Vitalidade', tier1: 20, tier2: 40, isPercent: false },
+  { offset: 20, key: 'specialAttack', label: 'Ataque Especial', tier1: 50, tier2: 70, isPercent: false },
+  { offset: 25, key: 'mpRecovery', label: 'Recuperação de MP/AP', tier1: 0.2, tier2: 0.4, isPercent: true },
+  { offset: 30, key: 'specialDefense', label: 'Defesa Especial', tier1: 20, tier2: 40, isPercent: false },
+  { offset: 35, key: 'critChance', label: 'Acerto Crítico', tier1: 0.1, tier2: 0.2, isPercent: true },
+  { offset: 40, key: 'hpRecovery', label: 'Recuperação de HP', tier1: 0.2, tier2: 0.4, isPercent: true },
+  { offset: 45, key: 'critDamage', label: 'Dano Crítico', tier1: 0.6, tier2: 1.0, isPercent: true },
+  { offset: 50, key: 'chasePoints', label: 'Ponto Chase', tier1: 1, tier2: 1, isPercent: false, highlight: true },
 ];
+
+export const MONSTER_CARD_MILESTONES = Array.from(
+  { length: MONSTER_CARD_MAX_LEVEL / 5 },
+  (_, idx) => {
+    const level = (idx + 1) * 5;
+    const step = MONSTER_CARD_CYCLE[idx % MONSTER_CARD_CYCLE.length];
+    const amount = level <= 1000 ? step.tier1 : step.tier2;
+    const reward =
+      step.key === 'chasePoints'
+        ? `${step.label} +${amount}`
+        : step.isPercent
+          ? `${step.label} + ${amount.toFixed(2)}%`
+          : `${step.label} + ${amount}`;
+
+    return {
+      level,
+      key: step.key,
+      amount,
+      isPercent: step.isPercent,
+      reward,
+      highlight: Boolean(step.highlight),
+    };
+  }
+);
 
 export const HERO_LV85_MILESTONES = [
   { count: 1, label: 'Atinja Nv. 85 em 1 Personagem', reward: 'Vitalidade + 100', stat: { hp: 100 } },
