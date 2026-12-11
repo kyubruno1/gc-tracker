@@ -129,11 +129,28 @@ export function EquipmentPickerModal({
                   >
                     <div className="min-w-0">
                       <div className="text-xs sm:text-sm font-semibold truncate">{item.name}</div>
-                      {item.tier && (
-                        <span className="inline-block mt-0.5 text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-900 text-zinc-400 border border-zinc-800">
-                          {item.tier}
-                        </span>
-                      )}
+                      <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                        {item.tier && (
+                          <span className="inline-block text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-900 text-zinc-400 border border-zinc-800">
+                            {item.tier}
+                          </span>
+                        )}
+                        {item.stats && Object.keys(item.stats).length > 0 && (
+                          <span className="text-[10px] font-mono text-zinc-400 truncate">
+                            {[
+                              item.stats.attack ? `ATQ +${item.stats.attack.toLocaleString('pt-BR')}` : null,
+                              item.stats.specialAttack ? `Esp +${item.stats.specialAttack.toLocaleString('pt-BR')}` : null,
+                              item.stats.critChance ? `Crít +${item.stats.critChance}%` : null,
+                              item.stats.critDamage ? `DC +${item.stats.critDamage}%` : null,
+                              item.stats.mpRecovery ? `MP +${item.stats.mpRecovery}%` : null,
+                              item.stats.defense && !item.stats.attack ? `DEF +${item.stats.defense.toLocaleString('pt-BR')}` : null,
+                            ]
+                              .filter(Boolean)
+                              .slice(0, 4)
+                              .join(' • ')}
+                          </span>
+                        )}
+                      </div>
                     </div>
                     {isSelected ? (
                       <span className="text-[11px] font-semibold text-emerald-300 shrink-0">

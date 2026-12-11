@@ -7,6 +7,7 @@ import {
   computeAccountSummary,
   formatAccountSummaryText,
   isWeeklyCompleteForChar,
+  resolveCharacterPower,
 } from '../calculations';
 import { createInitialData } from '../storage';
 
@@ -75,5 +76,13 @@ describe('calculations utilities', () => {
     expect(stats.hp).toBe(500);
     expect(stats.totalAttack).toBeGreaterThan(20000);
     expect(stats.errorMargin).toBe(Math.floor(stats.totalAttack * 3e-4));
+
+    const autoPower = resolveCharacterPower(elesis, 'MP');
+    expect(autoPower.isAuto).toBe(true);
+    expect(autoPower.totalAttack).toBe(stats.totalAttack);
+
+    const manualPower = resolveCharacterPower(initial.characters.lire, 'MP');
+    expect(manualPower.isAuto).toBe(false);
+    expect(manualPower.powerK).toBe(100);
   });
 });

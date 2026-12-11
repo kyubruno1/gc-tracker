@@ -57,108 +57,109 @@ export const CHARACTER_SUBTABS = [
 ];
 
 /**
- * Catálogo base de equipamentos por categoria/slot.
- * Estrutura pronta para receber a lista oficial completa e os atributos para o cálculo de Ataque Total.
+ * Catálogo base de equipamentos por categoria/slot com status fictícios de exemplo
+ * para testar o cálculo de Ataque Total e a sincronização com a aba Marcos.
+ * Substitua pelos valores oficiais quando tiver a lista definitiva.
  */
 export const DEFAULT_SLOT_ITEMS = {
   equipment: {
     elmo: [
-      { id: 'eq_elmo_void', name: 'Elmo do Vazio (Void)', tier: 'Endgame', stats: { attack: 0, defense: 0, hp: 0 } },
-      { id: 'eq_elmo_berkas', name: 'Elmo de Berkas', tier: 'Lendário', stats: { attack: 0, defense: 0, hp: 0 } },
-      { id: 'eq_elmo_tid', name: 'Elmo de Tiamat / TID', tier: 'Épico', stats: { attack: 0, defense: 0, hp: 0 } },
+      { id: 'eq_elmo_void', name: 'Elmo do Vazio (Void)', tier: 'Endgame', stats: { attack: 3200, defense: 1850, hp: 1400, critChance: 6.5, critDamage: 28, specialAttack: 950 } },
+      { id: 'eq_elmo_berkas', name: 'Elmo de Berkas', tier: 'Lendário', stats: { attack: 2100, defense: 1250, hp: 950, critChance: 4.5, critDamage: 18, specialAttack: 600 } },
+      { id: 'eq_elmo_tid', name: 'Elmo de Tiamat / TID', tier: 'Épico', stats: { attack: 1400, defense: 850, hp: 650, critChance: 3.0, critDamage: 12, specialAttack: 350 } },
     ],
     cota: [
-      { id: 'eq_cota_void', name: 'Cota do Vazio (Void)', tier: 'Endgame', stats: { attack: 0, defense: 0, hp: 0 } },
-      { id: 'eq_cota_berkas', name: 'Cota de Berkas', tier: 'Lendário', stats: { attack: 0, defense: 0, hp: 0 } },
-      { id: 'eq_cota_tid', name: 'Cota de Tiamat / TID', tier: 'Épico', stats: { attack: 0, defense: 0, hp: 0 } },
+      { id: 'eq_cota_void', name: 'Cota do Vazio (Void)', tier: 'Endgame', stats: { attack: 3800, defense: 2600, hp: 1900, critChance: 6.0, critDamage: 32, specialAttack: 1100, mpRecovery: 8 } },
+      { id: 'eq_cota_berkas', name: 'Cota de Berkas', tier: 'Lendário', stats: { attack: 2450, defense: 1700, hp: 1250, critChance: 4.0, critDamage: 20, specialAttack: 700, mpRecovery: 5 } },
+      { id: 'eq_cota_tid', name: 'Cota de Tiamat / TID', tier: 'Épico', stats: { attack: 1650, defense: 1150, hp: 850, critChance: 2.5, critDamage: 14, specialAttack: 450 } },
     ],
     calca: [
-      { id: 'eq_calca_void', name: 'Calça do Vazio (Void)', tier: 'Endgame', stats: { attack: 0, defense: 0, hp: 0 } },
-      { id: 'eq_calca_berkas', name: 'Calça de Berkas', tier: 'Lendário', stats: { attack: 0, defense: 0, hp: 0 } },
-      { id: 'eq_calca_tid', name: 'Calça de Tiamat / TID', tier: 'Épico', stats: { attack: 0, defense: 0, hp: 0 } },
+      { id: 'eq_calca_void', name: 'Calça do Vazio (Void)', tier: 'Endgame', stats: { attack: 3500, defense: 2300, hp: 1700, critChance: 5.5, critDamage: 30, specialAttack: 1000 } },
+      { id: 'eq_calca_berkas', name: 'Calça de Berkas', tier: 'Lendário', stats: { attack: 2300, defense: 1500, hp: 1100, critChance: 3.8, critDamage: 19, specialAttack: 650 } },
+      { id: 'eq_calca_tid', name: 'Calça de Tiamat / TID', tier: 'Épico', stats: { attack: 1500, defense: 1000, hp: 750, critChance: 2.5, critDamage: 12, specialAttack: 400 } },
     ],
     luva: [
-      { id: 'eq_luva_void', name: 'Luva do Vazio (Void)', tier: 'Endgame', stats: { attack: 0, defense: 0, hp: 0 } },
-      { id: 'eq_luva_berkas', name: 'Luva de Berkas', tier: 'Lendário', stats: { attack: 0, defense: 0, hp: 0 } },
-      { id: 'eq_luva_tid', name: 'Luva de Tiamat / TID', tier: 'Épico', stats: { attack: 0, defense: 0, hp: 0 } },
+      { id: 'eq_luva_void', name: 'Luva do Vazio (Void)', tier: 'Endgame', stats: { attack: 4200, defense: 1400, hp: 1100, critChance: 8.5, critDamage: 40, specialAttack: 1250, allSkillDmg: 10 } },
+      { id: 'eq_luva_berkas', name: 'Luva de Berkas', tier: 'Lendário', stats: { attack: 2800, defense: 950, hp: 750, critChance: 5.8, critDamage: 26, specialAttack: 800, allSkillDmg: 5 } },
+      { id: 'eq_luva_tid', name: 'Luva de Tiamat / TID', tier: 'Épico', stats: { attack: 1850, defense: 650, hp: 500, critChance: 3.5, critDamage: 16, specialAttack: 500 } },
     ],
     bota: [
-      { id: 'eq_bota_void', name: 'Bota do Vazio (Void)', tier: 'Endgame', stats: { attack: 0, defense: 0, hp: 0 } },
-      { id: 'eq_bota_berkas', name: 'Bota de Berkas', tier: 'Lendário', stats: { attack: 0, defense: 0, hp: 0 } },
-      { id: 'eq_bota_tid', name: 'Bota de Tiamat / TID', tier: 'Épico', stats: { attack: 0, defense: 0, hp: 0 } },
+      { id: 'eq_bota_void', name: 'Bota do Vazio (Void)', tier: 'Endgame', stats: { attack: 2900, defense: 1700, hp: 1300, critChance: 5.0, critDamage: 24, mpRecovery: 9, mpCostReduction: 6 } },
+      { id: 'eq_bota_berkas', name: 'Bota de Berkas', tier: 'Lendário', stats: { attack: 1950, defense: 1150, hp: 900, critChance: 3.5, critDamage: 16, mpRecovery: 6 } },
+      { id: 'eq_bota_tid', name: 'Bota de Tiamat / TID', tier: 'Épico', stats: { attack: 1300, defense: 800, hp: 600, critChance: 2.0, critDamage: 10, mpRecovery: 4 } },
     ],
     capa: [
-      { id: 'eq_capa_void', name: 'Capa do Vazio (Void)', tier: 'Endgame', stats: { attack: 0, defense: 0, hp: 0 } },
-      { id: 'eq_capa_berkas', name: 'Capa de Berkas', tier: 'Lendário', stats: { attack: 0, defense: 0, hp: 0 } },
-      { id: 'eq_capa_tid', name: 'Capa de Tiamat / TID', tier: 'Épico', stats: { attack: 0, defense: 0, hp: 0 } },
+      { id: 'eq_capa_void', name: 'Capa do Vazio (Void)', tier: 'Endgame', stats: { attack: 3100, defense: 1950, hp: 1500, critChance: 5.5, critDamage: 26, backAttackDmg: 8, bossDmg: 10 } },
+      { id: 'eq_capa_berkas', name: 'Capa de Berkas', tier: 'Lendário', stats: { attack: 2050, defense: 1300, hp: 1000, critChance: 3.5, critDamage: 17, bossDmg: 5 } },
+      { id: 'eq_capa_tid', name: 'Capa de Tiamat / TID', tier: 'Épico', stats: { attack: 1350, defense: 900, hp: 700, critChance: 2.0, critDamage: 11 } },
     ],
     arma: [
-      { id: 'eq_arma_void', name: 'Arma do Vazio (Void)', tier: 'Endgame', stats: { attack: 0, defense: 0, hp: 0 } },
-      { id: 'eq_arma_berkas', name: 'Arma de Berkas', tier: 'Lendário', stats: { attack: 0, defense: 0, hp: 0 } },
-      { id: 'eq_arma_tid', name: 'Arma de Tiamat / TID', tier: 'Épico', stats: { attack: 0, defense: 0, hp: 0 } },
+      { id: 'eq_arma_void', name: 'Arma do Vazio (Void)', tier: 'Endgame', stats: { attack: 9500, specialAttack: 3400, critChance: 12.0, critDamage: 55, bossDmg: 15, allSkillDmg: 12, hellSpearChance: 8, hellSpearDamage: 450 } },
+      { id: 'eq_arma_berkas', name: 'Arma de Berkas', tier: 'Lendário', stats: { attack: 6400, specialAttack: 2200, critChance: 8.5, critDamage: 36, bossDmg: 8, allSkillDmg: 6, hellSpearChance: 5, hellSpearDamage: 280 } },
+      { id: 'eq_arma_tid', name: 'Arma de Tiamat / TID', tier: 'Épico', stats: { attack: 4300, specialAttack: 1400, critChance: 5.5, critDamage: 22, hellSpearChance: 3, hellSpearDamage: 160 } },
     ],
     diadema: [
-      { id: 'eq_diadema_void', name: 'Diadema do Vazio (Void)', tier: 'Endgame', stats: { attack: 0 } },
-      { id: 'eq_diadema_harkyon', name: 'Diadema de Harkyon', tier: 'Lendário', stats: { attack: 0 } },
+      { id: 'eq_diadema_void', name: 'Diadema do Vazio (Void)', tier: 'Endgame', stats: { attack: 2600, specialAttack: 900, critChance: 5.5, critDamage: 24, mpRecovery: 6 } },
+      { id: 'eq_diadema_harkyon', name: 'Diadema de Harkyon', tier: 'Lendário', stats: { attack: 1750, specialAttack: 600, critChance: 3.5, critDamage: 15, mpRecovery: 4 } },
     ],
     mascara: [
-      { id: 'eq_mascara_void', name: 'Máscara do Vazio (Void)', tier: 'Endgame', stats: { attack: 0 } },
-      { id: 'eq_mascara_harkyon', name: 'Máscara de Harkyon', tier: 'Lendário', stats: { attack: 0 } },
+      { id: 'eq_mascara_void', name: 'Máscara do Vazio (Void)', tier: 'Endgame', stats: { attack: 2500, specialAttack: 850, critChance: 5.0, critDamage: 22, backAttackDmg: 6 } },
+      { id: 'eq_mascara_harkyon', name: 'Máscara de Harkyon', tier: 'Lendário', stats: { attack: 1650, specialAttack: 550, critChance: 3.2, critDamage: 14 } },
     ],
     asas: [
-      { id: 'eq_asas_void', name: 'Asas do Vazio (Void)', tier: 'Endgame', stats: { attack: 0 } },
-      { id: 'eq_asas_harkyon', name: 'Asas de Harkyon', tier: 'Lendário', stats: { attack: 0 } },
+      { id: 'eq_asas_void', name: 'Asas do Vazio (Void)', tier: 'Endgame', stats: { attack: 3000, specialAttack: 1050, critChance: 6.0, critDamage: 28, allSkillDmg: 8, polarize: 5 } },
+      { id: 'eq_asas_harkyon', name: 'Asas de Harkyon', tier: 'Lendário', stats: { attack: 2000, specialAttack: 700, critChance: 4.0, critDamage: 18, allSkillDmg: 4 } },
     ],
     facas: [
-      { id: 'eq_facas_void', name: 'Facas do Vazio (Void)', tier: 'Endgame', stats: { attack: 0 } },
-      { id: 'eq_facas_harkyon', name: 'Facas de Harkyon', tier: 'Lendário', stats: { attack: 0 } },
+      { id: 'eq_facas_void', name: 'Facas do Vazio (Void)', tier: 'Endgame', stats: { attack: 2800, specialAttack: 950, critChance: 5.5, critDamage: 25, backAttackDmg: 7 } },
+      { id: 'eq_facas_harkyon', name: 'Facas de Harkyon', tier: 'Lendário', stats: { attack: 1850, specialAttack: 600, critChance: 3.5, critDamage: 16 } },
     ],
     escudos: [
-      { id: 'eq_escudos_void', name: 'Escudos do Vazio (Void)', tier: 'Endgame', stats: { attack: 0 } },
-      { id: 'eq_escudos_harkyon', name: 'Escudos de Harkyon', tier: 'Lendário', stats: { attack: 0 } },
+      { id: 'eq_escudos_void', name: 'Escudos do Vazio (Void)', tier: 'Endgame', stats: { attack: 2600, defense: 1800, hp: 1400, critChance: 4.5, critDamage: 22, critDamageReduction: 12 } },
+      { id: 'eq_escudos_harkyon', name: 'Escudos de Harkyon', tier: 'Lendário', stats: { attack: 1700, defense: 1200, hp: 900, critChance: 3.0, critDamage: 14, critDamageReduction: 7 } },
     ],
     anel: [
-      { id: 'eq_anel_harkyon', name: 'Anel de Harkyon', tier: 'Endgame', stats: { attack: 0 } },
-      { id: 'eq_anel_gaia', name: 'Anel de Gaia', tier: 'Lendário', stats: { attack: 0 } },
+      { id: 'eq_anel_harkyon', name: 'Anel de Harkyon', tier: 'Endgame', stats: { attack: 2400, specialAttack: 850, critChance: 5.0, critDamage: 24, mpRecovery: 7 } },
+      { id: 'eq_anel_gaia', name: 'Anel de Gaia', tier: 'Lendário', stats: { attack: 1600, specialAttack: 550, critChance: 3.5, critDamage: 15, mpRecovery: 4 } },
     ],
     colar: [
-      { id: 'eq_colar_cash', name: 'Colar +9 (Cash / Evento)', tier: 'Lendário', stats: { attack: 0 } },
-      { id: 'eq_colar_gp', name: 'Colar do Vento +9', tier: 'Comum', stats: { attack: 0 } },
+      { id: 'eq_colar_cash', name: 'Colar +9 (Cash / Evento)', tier: 'Lendário', stats: { attack: 1900, specialAttack: 750, critChance: 3.5, critDamage: 15 } },
+      { id: 'eq_colar_gp', name: 'Colar do Vento +9', tier: 'Comum', stats: { attack: 950, specialAttack: 350, critChance: 1.5 } },
     ],
     tornozeleira: [
-      { id: 'eq_tornozeleira_real', name: 'Tornozeleira Real +9', tier: 'Lendário', stats: { attack: 0 } },
-      { id: 'eq_tornozeleira_magica', name: 'Tornozeleira Mágica +9', tier: 'Épico', stats: { attack: 0 } },
+      { id: 'eq_tornozeleira_real', name: 'Tornozeleira Real +9', tier: 'Lendário', stats: { defense: 1400, hp: 1200, attack: 1200, critChance: 2.5, mpRecovery: 5 } },
+      { id: 'eq_tornozeleira_magica', name: 'Tornozeleira Mágica +9', tier: 'Épico', stats: { defense: 900, hp: 800, attack: 750, critChance: 1.5 } },
     ],
     brinco: [
-      { id: 'eq_brinco_caos', name: 'Brinco do Caos', tier: 'Endgame', stats: { attack: 0 } },
-      { id: 'eq_brinco_lendario', name: 'Brinco Lendário (Fornalha / Altar)', tier: 'Lendário', stats: { attack: 0 } },
+      { id: 'eq_brinco_caos', name: 'Brinco do Caos', tier: 'Endgame', stats: { attack: 3200, specialAttack: 1150, critChance: 6.0, critDamage: 28, bossDmg: 10, mpCostReduction: 5 } },
+      { id: 'eq_brinco_lendario', name: 'Brinco Lendário (Fornalha / Altar)', tier: 'Lendário', stats: { attack: 2000, specialAttack: 700, critChance: 4.0, critDamage: 18, bossDmg: 5 } },
     ],
     piercing: [
-      { id: 'eq_piercing_caos', name: 'Piercing do Caos', tier: 'Endgame', stats: { attack: 0 } },
-      { id: 'eq_piercing_lendario', name: 'Piercing Lendário (Torre)', tier: 'Lendário', stats: { attack: 0 } },
+      { id: 'eq_piercing_caos', name: 'Piercing do Caos', tier: 'Endgame', stats: { attack: 3100, specialAttack: 1100, critChance: 6.0, critDamage: 26, allSkillDmg: 8, generalCD: 5 } },
+      { id: 'eq_piercing_lendario', name: 'Piercing Lendário (Torre)', tier: 'Lendário', stats: { attack: 1950, specialAttack: 650, critChance: 3.8, critDamage: 16, allSkillDmg: 4 } },
     ],
   },
   visual: {
     default: [
-      { id: 'vis_sr_endgame', name: 'Visual SR (Sistema de Recompensas)', tier: 'SR', stats: {} },
-      { id: 'vis_evento', name: 'Visual de Evento', tier: 'Evento', stats: {} },
-      { id: 'vis_loja', name: 'Visual de Loja', tier: 'Visual', stats: {} },
+      { id: 'vis_sr_endgame', name: 'Visual SR (Sistema de Recompensas)', tier: 'SR', stats: { attack: 850, specialAttack: 320, critChance: 2.2, critDamage: 10 } },
+      { id: 'vis_evento', name: 'Visual de Evento', tier: 'Evento', stats: { attack: 500, specialAttack: 180, critChance: 1.2, critDamage: 5 } },
+      { id: 'vis_loja', name: 'Visual de Loja', tier: 'Visual', stats: { attack: 250, defense: 150, hp: 150 } },
     ],
   },
   pet: {
     pet: [
-      { id: 'pet_sirius', name: 'Sirius', tier: 'Endgame', stats: {} },
-      { id: 'pet_sirioth', name: 'Sirioth', tier: 'Endgame', stats: {} },
-      { id: 'pet_rurion', name: 'Rurion', tier: 'Lendário', stats: {} },
-      { id: 'pet_chester', name: 'Chester', tier: 'Lendário', stats: {} },
-      { id: 'pet_selion', name: 'Selion', tier: 'Lendário', stats: {} },
+      { id: 'pet_sirius', name: 'Sirius', tier: 'Endgame', stats: { attack: 2200, specialAttack: 900, critChance: 4.0, critDamage: 18, mpRecovery: 10 } },
+      { id: 'pet_sirioth', name: 'Sirioth', tier: 'Endgame', stats: { attack: 2100, specialAttack: 850, critChance: 3.8, critDamage: 16, mpRecovery: 9 } },
+      { id: 'pet_rurion', name: 'Rurion', tier: 'Lendário', stats: { attack: 1700, specialAttack: 650, critChance: 3.0, critDamage: 12, mpRecovery: 7 } },
+      { id: 'pet_chester', name: 'Chester', tier: 'Lendário', stats: { attack: 1500, specialAttack: 600, critChance: 2.5, critDamage: 10, mpRecovery: 6 } },
+      { id: 'pet_selion', name: 'Selion', tier: 'Lendário', stats: { attack: 1450, specialAttack: 550, critChance: 2.5, critDamage: 10, mpRecovery: 6 } },
     ],
   },
   runes: {
     default: [
-      { id: 'rune_raiva', name: 'Runa da Raiva', tier: 'Endgame', stats: {} },
-      { id: 'rune_furia', name: 'Runa da Fúria', tier: 'Lendário', stats: {} },
-      { id: 'rune_resistencia', name: 'Runa da Resistência', tier: 'Lendário', stats: {} },
+      { id: 'rune_raiva', name: 'Runa da Raiva', tier: 'Endgame', stats: { attack: 1800, specialAttack: 750, critChance: 3.5, critDamage: 18, allSkillDmg: 5 } },
+      { id: 'rune_furia', name: 'Runa da Fúria', tier: 'Lendário', stats: { attack: 1250, specialAttack: 500, critChance: 2.5, critDamage: 12 } },
+      { id: 'rune_resistencia', name: 'Runa da Resistência', tier: 'Lendário', stats: { defense: 1100, hp: 950, critDamageReduction: 6, hpRecovery: 4 } },
     ],
   },
 };

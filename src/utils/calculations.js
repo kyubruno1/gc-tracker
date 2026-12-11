@@ -70,13 +70,12 @@ export function computeAccountSummary(orderedCharacters, charactersState, weekly
     const st = charactersState[char.id] || createEmptyCharacterState();
     if (st.favorite) favoritesCount += 1;
 
-    const resolvedPower = LEGACY_POWER_RANGE_MAP[st.powerRange] || st.powerRange;
-    const rangeObj = POWER_RANGES.find((p) => p.id === resolvedPower) || POWER_RANGES[0];
-    if (rangeObj.minK >= 1000) {
+    const resolvedPowerInfo = resolveCharacterPower(st, char.resourceType || 'MP');
+    if (resolvedPowerInfo.powerK >= 1000) {
       endgameCount += 1;
       chars1000kPlus += 1;
     }
-    if (rangeObj.minK >= 1500) {
+    if (resolvedPowerInfo.powerK >= 1500) {
       chars1500kPlus += 1;
     }
 
@@ -282,6 +281,56 @@ export function calculateCharacterStats(charState, characterType = 'MP') {
     errorMargin,
     equippedCount,
     rank: getRank(totalAttack),
+  };
+}
+
+export function getPowerRangeForTotalAttack(totalAttack) {
+  const powerK = Math.floor((Number(totalAttack) || 0) / 1000);
+  let matched = POWER_RANGES[0];
+  for (const range of POWER_RANGES) {
+    if (powerK >= range.minK) {
+      matched = range;
+    }
+  }
+  return matched;
+}
+
+export function getPowerTierBadge(minK) {
+  if (minK >= 1500) return { tag: 'END', cls: 'bg-fuchsia-500/20 text-fuchsia-200 border-fuchsia-400/40' };
+  if (minK >= 1000) return { tag: '1M+', cls: 'bg-purple-500/20 text-purple-200 border-purple-400/40' };
+  if (minK >= 800) return { tag: '3F·V4', cls: 'bg-sky-500/20 text-sky-200 border-sky-400/40' };
+  if (minK >= 550) return { tag: '3F·V1-2', cls: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40' };
+  if (minK >= 350) return { tag: '2F·V1-3', cls: 'bg-amber-500/20 text-amber-200 border-amber-400/40' };
+  return { tag: 'BASE', cls: 'bg-zinc-800 text-zinc-400 border-zinc-700/70' };
+}
+
+/**
+ * Resolve o poder efetivo do personagem:
+ * - Quando há equipamentos com Ataque Total > 0, usa o Ataque Total calculado automaticamente.
+ * - Caso contrário, mantém a faixa manual selecionada (powerRange) como fallback.
+ */
+export function resolveCharacterPower(charState, characterType = 'MP') {
+  const stats = calculateCharacterStats(charState, characterType);
+  if (stats.totalAttack > 0) {
+    const powerK = Math.floor(stats.totalAttack / 1000);
+    const rangeObj = getPowerRangeForTotalAttack(stats.totalAttack);
+    return {
+      isAuto: true,
+      totalAttack: stats.totalAttack,
+      powerK,
+      rangeObj,
+      tier: getPowerTierBadge(powerK),
+    };
+  }
+
+  const resolvedId = LEGACY_POWER_RANGE_MAP[charState?.powerRange] || charState?.powerRange;
+  const rangeObj = POWER_RANGES.find((p) => p.id === resolvedId) || POWER_RANGES[0];
+  return {
+    isAuto: false,
+    totalAttack: 0,
+    powerK: rangeObj.minK,
+    rangeObj,
+    tier: getPowerTierBadge(rangeObj.minK),
   };
 }
 

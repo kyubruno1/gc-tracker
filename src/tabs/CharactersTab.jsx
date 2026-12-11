@@ -344,13 +344,20 @@ export function CharactersTab({
   updateCharacter,
   toggleCharacterFavorite,
   setCharacterPowerRange,
+  focusCharId,
 }) {
   const [selectedCharId, setSelectedCharId] = useState(
-    () => filteredCharacters[0]?.id || 'elesis'
+    () => focusCharId || filteredCharacters[0]?.id || 'elesis'
   );
   const [activeSubTab, setActiveSubTab] = useState('equipment');
   const [statusMode, setStatusMode] = useState('mission');
   const [pickerState, setPickerState] = useState(null);
+
+  useEffect(() => {
+    if (focusCharId && filteredCharacters.some((c) => c.id === focusCharId)) {
+      setSelectedCharId(focusCharId);
+    }
+  }, [focusCharId, filteredCharacters]);
 
   useEffect(() => {
     if (

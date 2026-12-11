@@ -4,6 +4,7 @@ import { CheckBoxButton } from '../components/ui/CheckBoxButton';
 import { PowerSelect } from '../components/ui/PowerSelect';
 import { ProgressBadge } from '../components/ui/ProgressBadge';
 import { MILESTONE_KEYS } from '../constants/gameData';
+import { resolveCharacterPower } from '../utils/calculations';
 import { createEmptyCharacterState } from '../utils/storage';
 
 const MILESTONE_COLS = [
@@ -33,6 +34,7 @@ export function MilestonesTab({
   updateCharacter,
   toggleCharacterFavorite,
   setCharacterPowerRange,
+  onOpenCharactersTab,
   showBanner,
   compact,
   cellPadY,
@@ -156,6 +158,7 @@ export function MilestonesTab({
               const ms = st.milestones || {};
               const count = MILESTONE_COLS.filter((m) => ms[m.key]).length;
               const allRowDone = count === MILESTONE_COLS.length;
+              const power = resolveCharacterPower(st, char.resourceType || 'MP');
 
               const toggleRow = () => {
                 const nextVal = !allRowDone;
@@ -190,11 +193,35 @@ export function MilestonesTab({
                       isDragOver={drag.dragOverCharId === char.id}
                     />
                   </td>
-                  <td className={`${cellPadY} px-2 text-center`}>
-                    <PowerSelect
-                      value={st.powerRange}
-                      onChange={(val) => setCharacterPowerRange(char.id, val)}
-                    />
+                  <td className={`${cellPadY} px-2 text-center whitespace-nowrap`}>
+                    {power.isAuto ? (
+                      <button
+                        type="button"
+                        onClick={() => onOpenCharactersTab?.(char.id)}
+                        style={{ borderColor: `${power.rangeObj.dotColor}88` }}
+                        title={`Ataque Total calculado pelos equipamentos: ${power.totalAttack.toLocaleString('pt-BR')} (${power.rangeObj.label}) — clique para editar em Personagens`}
+                        className="inline-flex items-center gap-1.5 bg-zinc-950 border hover:brightness-110 rounded-lg px-2.5 py-1 transition-all cursor-pointer"
+                      >
+                        <span
+                          className="w-2.5 h-2.5 rounded-full shrink-0 border border-black/40"
+                          style={{ backgroundColor: power.rangeObj.dotColor }}
+                          aria-hidden="true"
+                        />
+                        <span
+                          className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border leading-none shrink-0 ${power.tier.cls}`}
+                        >
+                          {power.tier.tag}
+                        </span>
+                        <span className="text-xs font-bold font-mono text-amber-300">
+                          {power.totalAttack.toLocaleString('pt-BR')}
+                        </span>
+                      </button>
+                    ) : (
+                      <PowerSelect
+                        value={st.powerRange}
+                        onChange={(val) => setCharacterPowerRange(char.id, val)}
+                      />
+                    )}
                   </td>
                   {MILESTONE_COLS.map((m) => (
                     <td key={m.key} className={`${cellPadY} px-2 text-center`}>

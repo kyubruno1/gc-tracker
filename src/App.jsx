@@ -3,12 +3,7 @@ import { Header } from './components/layout/Header';
 import { SummaryDashboard } from './components/layout/SummaryDashboard';
 import { CloudTutorialModal } from './components/modals/CloudTutorialModal';
 import { ConfirmModal } from './components/ui/ConfirmModal';
-import {
-  CHARACTERS,
-  HEADER_POWER_FILTERS,
-  LEGACY_POWER_RANGE_MAP,
-  POWER_RANGES,
-} from './constants/characters';
+import { CHARACTERS, HEADER_POWER_FILTERS } from './constants/characters';
 import { D1_STEPS, D2_STEPS, WEEKLY_COLUMNS } from './constants/gameData';
 import { STORAGE_KEY, UI_PREFS_KEY, WEEKLY_CRITERIA_KEY } from './constants/storage';
 import { useCloudSync } from './hooks/useCloudSync';
@@ -29,6 +24,7 @@ import {
   computeAccountSummary,
   formatAccountSummaryText,
   isWeeklyCompleteForChar,
+  resolveCharacterPower,
 } from './utils/calculations';
 import {
   formatCountdown,
@@ -61,6 +57,7 @@ export default function App() {
   const [showWeeklyResetConfirm, setShowWeeklyResetConfirm] = useState(false);
   const [showBulkClearConfirm, setShowBulkClearConfirm] = useState(false);
   const [activeTab, setActiveTab] = useState('weekly');
+  const [focusCharId, setFocusCharId] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [onlyPendingWeekly, setOnlyPendingWeekly] = useState(false);
   const [onlyFavorites, setOnlyFavorites] = useState(false);
@@ -196,9 +193,8 @@ export default function App() {
       if (onlyFavorites && !st.favorite) return false;
       if (onlyPendingWeekly && isWeeklyCompleteForChar(st.weekly, weeklyCriteria)) return false;
       if (activePowerFilterObj && activePowerFilterObj.minK > 0) {
-        const resolvedPower = LEGACY_POWER_RANGE_MAP[st.powerRange] || st.powerRange;
-        const rangeObj = POWER_RANGES.find((p) => p.id === resolvedPower) || POWER_RANGES[0];
-        if (rangeObj.minK < activePowerFilterObj.minK) return false;
+        const power = resolveCharacterPower(st, c.resourceType || 'MP');
+        if (power.powerK < activePowerFilterObj.minK) return false;
       }
       return true;
     });
@@ -210,13 +206,11 @@ export default function App() {
       const stB = saveData.characters[b.id] || createEmptyCharacterState();
 
       if (sortCriteria === 'power_desc') {
-        const pA =
-          POWER_RANGES.find((p) => p.id === (LEGACY_POWER_RANGE_MAP[stA.powerRange] || stA.powerRange))
-            ?.minK ?? 0;
-        const pB =
-          POWER_RANGES.find((p) => p.id === (LEGACY_POWER_RANGE_MAP[stB.powerRange] || stB.powerRange))
-            ?.minK ?? 0;
-        return pB - pA;
+        const pA = resolveCharacterPower(stA, a.resourceType || 'MP');
+        const pB = resolveCharacterPower(stB, b.resourceType || 'MP');
+        const scoreA = pA.isAuto ? pA.totalAttack : pA.powerK * 1000;
+        const scoreB = pB.isAuto ? pB.totalAttack : pB.powerK * 1000;
+        return scoreB - scoreA;
       }
 
       if (sortCriteria === 'weekly_pending') {
@@ -563,6 +557,7 @@ export default function App() {
               <CharactersTab
                 {...sharedTabProps}
                 setCharacterPowerRange={setCharacterPowerRange}
+                focusCharId={focusCharId}
               />
             )}
             {activeTab === 'weekly' && (
@@ -584,6 +579,10 @@ export default function App() {
               <MilestonesTab
                 {...sharedTabProps}
                 setCharacterPowerRange={setCharacterPowerRange}
+                onOpenCharactersTab={(charId) => {
+                  setFocusCharId(charId);
+                  setActiveTab('characters');
+                }}
               />
             )}
           </>
