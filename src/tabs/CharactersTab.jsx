@@ -10,6 +10,9 @@ import {
   EQUIPMENT_WEAPON_SLOT,
   PET_SLOT,
   RUNE_SLOTS,
+  TITLE_SLOT,
+  VISUAL_RIGHT_ROWS,
+  VISUAL_TRAJE_SLOT,
 } from '../constants/equipmentCatalog';
 import { calculateCharacterStats } from '../utils/calculations';
 
@@ -115,11 +118,29 @@ function SlotIcon({ slotKey, className = 'w-5 h-5' }) {
           <path d="M9 7h6" />
         </svg>
       );
+    case 'traje':
+      return (
+        <svg {...common}>
+          <path d="M9 4l3 2 3-2 4 3-2 4-2-1v10H9V10l-2 1-2-4 4-3z" />
+          <path d="M12 6v14" />
+        </svg>
+      );
     case 'arma':
+    case 'arma1':
+    case 'arma2':
+    case 'arma3':
+    case 'arma4':
       return (
         <svg {...common}>
           <path d="M14.5 4.5l5 5-9.5 9.5H5v-5l9.5-9.5z" />
           <path d="M4 20l4-4" />
+        </svg>
+      );
+    case 'title':
+      return (
+        <svg {...common}>
+          <circle cx="12" cy="9" r="5" />
+          <path d="M9.5 13.5L8 21l4-2 4 2-1.5-7.5" />
         </svg>
       );
     case 'diadema':
@@ -206,12 +227,17 @@ function EquipmentSlotButton({
   onClick,
   charAccent,
   disabled = false,
+  compact = false,
 }) {
+  const sizeClass = compact
+    ? 'w-[64px] h-[54px] sm:w-[72px] sm:h-[58px]'
+    : 'w-[68px] h-[64px] sm:w-[76px] sm:h-[68px]';
+
   if (disabled) {
     return (
       <div
         title={`${label} (desativado)`}
-        className="w-[68px] h-[64px] sm:w-[76px] sm:h-[68px] rounded-xl border border-dashed border-zinc-800/70 bg-[#090d16]/45 flex flex-col items-center justify-center gap-1 text-zinc-700 select-none"
+        className={`${sizeClass} rounded-xl border border-dashed border-zinc-800/70 bg-[#090d16]/45 flex flex-col items-center justify-center gap-1 text-zinc-700 select-none`}
       >
         <span className="text-[9px] font-medium text-center leading-tight px-1 opacity-60">
           {label}
@@ -235,7 +261,7 @@ function EquipmentSlotButton({
             }
           : undefined
       }
-      className={`group relative w-[68px] h-[64px] sm:w-[76px] sm:h-[68px] rounded-xl border backdrop-blur-sm transition-all flex flex-col items-center justify-center px-1.5 py-1 text-center ${
+      className={`group relative ${sizeClass} rounded-xl border backdrop-blur-sm transition-all flex flex-col items-center justify-center px-1.5 py-1 text-center ${
         equipped
           ? 'bg-[#12192b]/90 hover:bg-[#172138]/95 text-zinc-100'
           : 'border-zinc-800/90 bg-[#0b101d]/75 text-zinc-500 hover:border-zinc-600 hover:text-zinc-200 hover:bg-[#111827]/85'
@@ -260,12 +286,68 @@ function EquipmentSlotButton({
         </>
       ) : (
         <>
-          <SlotIcon slotKey={slotKey} className="w-5 h-5 opacity-75 group-hover:opacity-100 transition-opacity" />
+          <SlotIcon
+            slotKey={slotKey}
+            className={`${compact ? 'w-4 h-4' : 'w-5 h-5'} opacity-75 group-hover:opacity-100 transition-opacity`}
+          />
           <span className="mt-1 text-[9px] font-medium text-zinc-500 group-hover:text-zinc-300 leading-none truncate max-w-full">
             {label}
           </span>
         </>
       )}
+    </button>
+  );
+}
+
+function TitleSlotCard({ item, onClick, charAccent }) {
+  const equipped = Boolean(item);
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={
+        equipped
+          ? `Título: ${item.name} (clique para alterar)`
+          : 'Clique para selecionar um Título'
+      }
+      style={
+        equipped
+          ? {
+              borderColor: `${charAccent}aa`,
+              boxShadow: `0 0 18px -6px ${charAccent}88`,
+            }
+          : undefined
+      }
+      className={`group flex items-stretch rounded-xl border backdrop-blur-sm overflow-hidden transition-all text-left w-[200px] sm:w-[220px] ${
+        equipped
+          ? 'bg-[#12192b]/95 hover:bg-[#172138]/95 text-zinc-100'
+          : 'border-zinc-800/90 bg-[#0b101d]/80 hover:border-zinc-600 hover:bg-[#111827]/90 text-zinc-400'
+      }`}
+    >
+      <div
+        className="w-11 shrink-0 flex items-center justify-center border-r border-zinc-800/80 bg-[#090d16]/90"
+        style={equipped ? { color: charAccent } : undefined}
+      >
+        <SlotIcon
+          slotKey="title"
+          className={`w-5 h-5 transition-opacity ${
+            equipped ? 'opacity-100' : 'opacity-65 group-hover:opacity-100'
+          }`}
+        />
+      </div>
+      <div className="flex-1 min-w-0 flex flex-col">
+        <div className="px-2.5 py-1 bg-[#0a0f1c]/95 border-b border-zinc-800/80 text-[10px] font-bold tracking-wide text-zinc-300 text-center">
+          Título
+        </div>
+        <div className="px-2.5 py-1.5 text-[11px] font-semibold truncate text-center">
+          {equipped ? (
+            <span className="text-zinc-100">{item.name}</span>
+          ) : (
+            <span className="text-zinc-500 group-hover:text-zinc-300">Sem título</span>
+          )}
+        </div>
+      </div>
     </button>
   );
 }
@@ -420,6 +502,9 @@ export function CharactersTab({
       if (category === 'pet') {
         return { ...prev, pet: item };
       }
+      if (category === 'title') {
+        return { ...prev, title: item };
+      }
       if (category === 'runes' && typeof runeIndex === 'number') {
         const nextRunes = [...(prev.wrathRunes || [false, false, false, false, false])];
         const nextRuneItems = [...(prev.runeItems || [null, null, null, null, null])];
@@ -447,6 +532,9 @@ export function CharactersTab({
       if (category === 'pet') {
         return { ...prev, pet: null };
       }
+      if (category === 'title') {
+        return { ...prev, title: null };
+      }
       if (category === 'runes' && typeof runeIndex === 'number') {
         const nextRunes = [...(prev.wrathRunes || [false, false, false, false, false])];
         const nextRuneItems = [...(prev.runeItems || [null, null, null, null, null])];
@@ -460,15 +548,31 @@ export function CharactersTab({
     setPickerState(null);
   };
 
+  const fmtNum = (n) => (Number(n) || 0).toLocaleString('pt-BR');
+  const fmtPct = (n) => `${(Number(n) || 0).toFixed(2)}%`;
+
   const statRows = [
-    { leftLabel: 'Ataque', leftVal: stats.attack.toLocaleString('pt-BR'), rightLabel: 'Defesa', rightVal: stats.defense.toLocaleString('pt-BR') },
-    { leftLabel: 'Chance de Crítico', leftVal: `${stats.critChance.toFixed(2)}%`, rightLabel: 'HP', rightVal: stats.hp.toLocaleString('pt-BR') },
-    { leftLabel: 'Dano Crítico', leftVal: `${stats.critDamage.toFixed(2)}%`, rightLabel: 'Redução de Dano Crítico', rightVal: `${stats.critDamageReduction.toFixed(2)}%` },
-    { leftLabel: 'Ataque Especial', leftVal: stats.specialAttack.toLocaleString('pt-BR'), rightLabel: 'Defesa Especial', rightVal: stats.specialDefense.toLocaleString('pt-BR') },
-    { leftLabel: 'Recuperação de HP', leftVal: `${stats.hpRecovery.toFixed(2)}%`, rightLabel: 'Recuperação de MP/AP', rightVal: `${stats.mpRecovery.toFixed(2)}%` },
-    { leftLabel: 'Chance de Lança Infernal', leftVal: `${stats.hellSpearChance.toFixed(2)}%`, rightLabel: 'Redução Custo MP/AP', rightVal: `${stats.mpCostReduction.toFixed(2)}%` },
-    { leftLabel: 'Dano da Lança Infernal', leftVal: stats.hellSpearDamage.toLocaleString('pt-BR'), rightLabel: 'EXP Adquirido', rightVal: `${stats.expBonus.toFixed(2)}%` },
-    { leftLabel: 'Resistência à Contaminação', leftVal: `${stats.contaminationResist.toFixed(2)}%`, rightLabel: 'GP Adquirido', rightVal: `${stats.gpBonus.toFixed(2)}%` },
+    { leftLabel: 'Ataque', leftVal: fmtNum(stats.attack), rightLabel: 'Defesa', rightVal: fmtNum(stats.defense) },
+    { leftLabel: 'Chance de Crítico', leftVal: fmtPct(stats.critChance), rightLabel: 'HP', rightVal: fmtNum(stats.hp) },
+    { leftLabel: 'Dano Crítico', leftVal: fmtPct(stats.critDamage), rightLabel: 'Redução de Dano Crítico Recebido', rightVal: fmtPct(stats.critDamageReduction) },
+    { leftLabel: 'Ataque Especial', leftVal: fmtNum(stats.specialAttack), rightLabel: 'Defesa Especial', rightVal: fmtNum(stats.specialDefense) },
+    { leftLabel: 'Recuperação de HP', leftVal: fmtPct(stats.hpRecovery), rightLabel: 'Recuperação de MP/AP', rightVal: fmtPct(stats.mpRecovery) },
+    { leftLabel: 'Chance de Lança Infernal', leftVal: fmtPct(stats.hellSpearChance), rightLabel: 'Redução do Custo de MP/AP do Contra-Ataque', rightVal: fmtPct(stats.counterMpCostReduction) },
+    { leftLabel: 'Dano da Lança Infernal', leftVal: fmtNum(stats.hellSpearDamage), rightLabel: 'EXP Adquirido', rightVal: fmtPct(stats.expBonus) },
+    { leftLabel: 'Resistência a Contaminação', leftVal: fmtPct(stats.contaminationResist), rightLabel: 'GP Adquirido', rightVal: fmtPct(stats.gpBonus) },
+    { leftLabel: 'Dano de Ataque pelas Costas', leftVal: fmtPct(stats.backAttackDmg), rightLabel: 'Absorção de HP', rightVal: fmtNum(stats.hpDrain) },
+    { leftLabel: 'Absorção de MP/AP', leftVal: fmtNum(stats.mpDrain), rightLabel: 'Dano de Habilidade Normal', rightVal: fmtPct(stats.normalSkillDmg) },
+    { leftLabel: 'Dano de Habilidade de Despertar', leftVal: fmtPct(stats.awakeningSkillDmg), rightLabel: 'Dano ao Atacar/Ser Atacado', rightVal: fmtPct(stats.polarize) },
+    { leftLabel: 'Dano Causado a Chefes', leftVal: fmtPct(stats.bossDmg), rightLabel: 'Redução de Dano de Chefes', rightVal: fmtPct(stats.bossDmgReduction) },
+    { leftLabel: 'Recuperação de MP de Mascote', leftVal: fmtPct(stats.petMpRecovery), rightLabel: 'Aumento de Velocidade de Movimento', rightVal: fmtPct(stats.moveSpeed) },
+    { leftLabel: 'Dano de Todas as Habilidades', leftVal: fmtPct(stats.allSkillDmg), rightLabel: 'Dano de Habilidade de 1ª Barra', rightVal: fmtPct(stats.mp1Dmg) },
+    { leftLabel: 'Dano de Habilidade de 2ª Barra', leftVal: fmtPct(stats.mp2Dmg), rightLabel: 'Dano de Habilidade de 3ª Barra', rightVal: fmtPct(stats.mp3Dmg) },
+    { leftLabel: 'Dano de Habilidade de 4ª Barra', leftVal: fmtPct(stats.mp4Dmg), rightLabel: 'Redução do Custo de MP/AP de Habilidade', rightVal: fmtPct(stats.mpCostReduction) },
+    { leftLabel: 'Red. de Custo de MP/AP de Hab. de 1ª Barra', leftVal: fmtPct(stats.mp1Cost), rightLabel: 'Red. de Custo de MP/AP de Hab. de 2ª Barra', rightVal: fmtPct(stats.mp2Cost) },
+    { leftLabel: 'Red. de Custo de MP/AP de Hab. de 3ª Barra', leftVal: fmtPct(stats.mp3Cost), rightLabel: 'Red. de Custo de MP/AP de Hab. de 4ª Barra', rightVal: fmtPct(stats.mp4Cost) },
+    { leftLabel: 'Redução do Tempo de Espera de Habilidade', leftVal: fmtPct(stats.generalCD), rightLabel: 'Red. de Tempo de Espera de Hab. de 1ª Barra', rightVal: fmtPct(stats.mp1CD) },
+    { leftLabel: 'Red. de Tempo de Espera de Hab. de 2ª Barra', leftVal: fmtPct(stats.mp2CD), rightLabel: 'Red. de Tempo de Espera de Hab. de 3ª Barra', rightVal: fmtPct(stats.mp3CD) },
+    { leftLabel: 'Red. de Tempo de Espera de Hab. de 4ª Barra', leftVal: fmtPct(stats.mp4CD), rightLabel: null, rightVal: null },
   ];
 
   // Fundo atmosférico com glow suave derivado da cor do personagem
@@ -602,74 +706,165 @@ export function CharactersTab({
           {(activeSubTab === 'equipment' || activeSubTab === 'visual') && (
             <div
               style={stageBackgroundStyle}
-              className="relative overflow-hidden px-4 py-6 sm:px-8 sm:py-7 transition-all duration-500"
+              className="relative overflow-hidden px-4 py-6 sm:px-7 sm:py-6 transition-all duration-500"
             >
-              <div className="relative z-10 grid grid-cols-1 md:grid-cols-[auto_1fr_auto] gap-6 items-center justify-items-center">
-                {/* COLUNA ESQUERDA: Elmo, Cota, Calça, Luva, Bota, Capa */}
-                <div className="grid grid-cols-3 md:grid-cols-1 gap-2.5">
-                  {EQUIPMENT_LEFT_SLOTS.map((slot) => (
-                    <EquipmentSlotButton
-                      key={slot.key}
-                      slotKey={slot.key}
-                      label={slot.label}
-                      item={activeSlotMap[slot.key]}
-                      charAccent={selectedChar.bgHex}
-                      onClick={() =>
-                        openPicker(activeSubTab, slot.key, slot.label, activeSlotMap[slot.key])
-                      }
-                    />
-                  ))}
-                </div>
-
-                {/* CENTRO: IMAGEM TRANSPARENTE DE CORPO INTEIRO COM GLOW */}
-                <div className="w-full flex flex-col items-center justify-center">
-                  <CharacterShowcase char={selectedChar} />
-                </div>
-
-                {/* COLUNA DIREITA: Topo (Arma + Troca de Arma vazia) + 2x5 Acessórios */}
-                <div className="flex flex-col items-center md:items-end gap-4">
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <EquipmentSlotButton
-                      slotKey={EQUIPMENT_WEAPON_SLOT.key}
-                      label={EQUIPMENT_WEAPON_SLOT.label}
-                      item={activeSlotMap[EQUIPMENT_WEAPON_SLOT.key]}
-                      charAccent={selectedChar.bgHex}
-                      onClick={() =>
-                        openPicker(
-                          activeSubTab,
-                          EQUIPMENT_WEAPON_SLOT.key,
-                          EQUIPMENT_WEAPON_SLOT.label,
-                          activeSlotMap[EQUIPMENT_WEAPON_SLOT.key]
-                        )
-                      }
-                    />
-                    <EquipmentSlotButton slotKey="swap" label="Troca de Arma" disabled />
+              <div className="relative z-10 grid grid-cols-1 md:grid-cols-[auto_1fr_auto] gap-5 items-stretch justify-items-center md:min-h-[468px]">
+                {/* COLUNA ESQUERDA */}
+                {isVisual ? (
+                  <div className="flex flex-col gap-2 self-center md:self-start">
+                    <div className="grid grid-cols-2 gap-2">
+                      <EquipmentSlotButton
+                        slotKey={EQUIPMENT_LEFT_SLOTS[0].key}
+                        label={EQUIPMENT_LEFT_SLOTS[0].label}
+                        item={activeSlotMap[EQUIPMENT_LEFT_SLOTS[0].key]}
+                        charAccent={selectedChar.bgHex}
+                        compact
+                        onClick={() =>
+                          openPicker(
+                            'visual',
+                            EQUIPMENT_LEFT_SLOTS[0].key,
+                            EQUIPMENT_LEFT_SLOTS[0].label,
+                            activeSlotMap[EQUIPMENT_LEFT_SLOTS[0].key]
+                          )
+                        }
+                      />
+                      <EquipmentSlotButton
+                        slotKey={VISUAL_TRAJE_SLOT.key}
+                        label={VISUAL_TRAJE_SLOT.label}
+                        item={activeSlotMap[VISUAL_TRAJE_SLOT.key]}
+                        charAccent={selectedChar.bgHex}
+                        compact
+                        onClick={() =>
+                          openPicker(
+                            'visual',
+                            VISUAL_TRAJE_SLOT.key,
+                            VISUAL_TRAJE_SLOT.label,
+                            activeSlotMap[VISUAL_TRAJE_SLOT.key]
+                          )
+                        }
+                      />
+                    </div>
+                    {EQUIPMENT_LEFT_SLOTS.slice(1).map((slot) => (
+                      <EquipmentSlotButton
+                        key={slot.key}
+                        slotKey={slot.key}
+                        label={slot.label}
+                        item={activeSlotMap[slot.key]}
+                        charAccent={selectedChar.bgHex}
+                        compact
+                        onClick={() =>
+                          openPicker('visual', slot.key, slot.label, activeSlotMap[slot.key])
+                        }
+                      />
+                    ))}
                   </div>
+                ) : (
+                  <div className="grid grid-cols-3 md:grid-cols-1 gap-2.5 self-center">
+                    {EQUIPMENT_LEFT_SLOTS.map((slot) => (
+                      <EquipmentSlotButton
+                        key={slot.key}
+                        slotKey={slot.key}
+                        label={slot.label}
+                        item={activeSlotMap[slot.key]}
+                        charAccent={selectedChar.bgHex}
+                        onClick={() =>
+                          openPicker('equipment', slot.key, slot.label, activeSlotMap[slot.key])
+                        }
+                      />
+                    ))}
+                  </div>
+                )}
 
-                  <div className="flex flex-col gap-2.5">
-                    {EQUIPMENT_RIGHT_ROWS.map((row, rowIdx) => (
-                      <div key={rowIdx} className="grid grid-cols-2 gap-2.5">
-                        {row.map((slot) => (
-                          <EquipmentSlotButton
-                            key={slot.key}
-                            slotKey={slot.key}
-                            label={slot.label}
-                            item={activeSlotMap[slot.key]}
-                            charAccent={selectedChar.bgHex}
-                            onClick={() =>
-                              openPicker(
-                                activeSubTab,
-                                slot.key,
-                                slot.label,
-                                activeSlotMap[slot.key]
-                              )
-                            }
-                          />
-                        ))}
+                {/* CENTRO: IMAGEM TRANSPARENTE DE CORPO INTEIRO COM GLOW + SLOT DE TÍTULO */}
+                <div className="w-full flex flex-col items-center justify-between gap-3">
+                  <div className="flex-1 w-full flex items-center justify-center">
+                    <CharacterShowcase char={selectedChar} />
+                  </div>
+                  <div className="w-full flex justify-center md:justify-end md:pr-2">
+                    <TitleSlotCard
+                      item={charState.title}
+                      charAccent={selectedChar.bgHex}
+                      onClick={() =>
+                        openPicker('title', TITLE_SLOT.key, TITLE_SLOT.label, charState.title)
+                      }
+                    />
+                  </div>
+                </div>
+
+                {/* COLUNA DIREITA */}
+                {isVisual ? (
+                  <div className="flex flex-col gap-2 self-center md:self-start">
+                    {VISUAL_RIGHT_ROWS.map((row, rowIdx) => (
+                      <div key={rowIdx} className="grid grid-cols-2 gap-2">
+                        {row.map((slot, colIdx) =>
+                          slot ? (
+                            <EquipmentSlotButton
+                              key={slot.key}
+                              slotKey={slot.key}
+                              label={slot.label}
+                              item={activeSlotMap[slot.key]}
+                              charAccent={selectedChar.bgHex}
+                              compact
+                              onClick={() =>
+                                openPicker('visual', slot.key, slot.label, activeSlotMap[slot.key])
+                              }
+                            />
+                          ) : (
+                            <div
+                              key={`empty-${rowIdx}-${colIdx}`}
+                              aria-hidden="true"
+                              className="w-[64px] h-[54px] sm:w-[72px] sm:h-[58px]"
+                            />
+                          )
+                        )}
                       </div>
                     ))}
                   </div>
-                </div>
+                ) : (
+                  <div className="flex flex-col items-center md:items-end gap-4 self-center">
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <EquipmentSlotButton
+                        slotKey={EQUIPMENT_WEAPON_SLOT.key}
+                        label={EQUIPMENT_WEAPON_SLOT.label}
+                        item={activeSlotMap[EQUIPMENT_WEAPON_SLOT.key]}
+                        charAccent={selectedChar.bgHex}
+                        onClick={() =>
+                          openPicker(
+                            'equipment',
+                            EQUIPMENT_WEAPON_SLOT.key,
+                            EQUIPMENT_WEAPON_SLOT.label,
+                            activeSlotMap[EQUIPMENT_WEAPON_SLOT.key]
+                          )
+                        }
+                      />
+                      <EquipmentSlotButton slotKey="swap" label="Troca de Arma" disabled />
+                    </div>
+
+                    <div className="flex flex-col gap-2.5">
+                      {EQUIPMENT_RIGHT_ROWS.map((row, rowIdx) => (
+                        <div key={rowIdx} className="grid grid-cols-2 gap-2.5">
+                          {row.map((slot) => (
+                            <EquipmentSlotButton
+                              key={slot.key}
+                              slotKey={slot.key}
+                              label={slot.label}
+                              item={activeSlotMap[slot.key]}
+                              charAccent={selectedChar.bgHex}
+                              onClick={() =>
+                                openPicker(
+                                  'equipment',
+                                  slot.key,
+                                  slot.label,
+                                  activeSlotMap[slot.key]
+                                )
+                              }
+                            />
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -826,21 +1021,33 @@ export function CharactersTab({
                 </span>
               </div>
 
-              {/* GRID DE ATRIBUTOS 2 COLUNAS */}
-              <div className="max-h-56 overflow-y-auto rounded-xl border border-zinc-800/80 bg-[#090d16]/75 divide-y divide-zinc-800/60">
+              {/* GRID DE ATRIBUTOS 2 COLUNAS (41 STATUS DO JOGO) */}
+              <div className="max-h-72 overflow-y-auto rounded-xl border border-zinc-800/80 bg-[#090d16]/75 divide-y divide-zinc-800/60">
                 {statRows.map((row) => (
                   <div
                     key={row.leftLabel}
                     className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-zinc-800/60 text-xs"
                   >
                     <div className="flex items-center justify-between px-3 py-1.5 gap-2">
-                      <span className="text-zinc-400">{row.leftLabel}</span>
-                      <span className="font-mono font-semibold text-zinc-100">{row.leftVal}</span>
+                      <span className="text-zinc-400 truncate" title={row.leftLabel}>
+                        {row.leftLabel}
+                      </span>
+                      <span className="font-mono font-semibold text-zinc-100 shrink-0">
+                        {row.leftVal}
+                      </span>
                     </div>
-                    <div className="flex items-center justify-between px-3 py-1.5 gap-2">
-                      <span className="text-zinc-400">{row.rightLabel}</span>
-                      <span className="font-mono font-semibold text-zinc-100">{row.rightVal}</span>
-                    </div>
+                    {row.rightLabel ? (
+                      <div className="flex items-center justify-between px-3 py-1.5 gap-2">
+                        <span className="text-zinc-400 truncate" title={row.rightLabel}>
+                          {row.rightLabel}
+                        </span>
+                        <span className="font-mono font-semibold text-zinc-100 shrink-0">
+                          {row.rightVal}
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="hidden sm:block" />
+                    )}
                   </div>
                 ))}
               </div>

@@ -245,4 +245,40 @@ describe('calculations utilities', () => {
       awakeningSkillDmg: 1.5,
     });
   });
+
+  it('aggregates shared Title slot, Visual traje/arma1-4 slots, and extended status attributes', () => {
+    const initial = createInitialData(Date.UTC(2026, 11, 10, 12, 0, 0));
+    const elesis = initial.characters.elesis;
+    elesis.title = {
+      id: 'title_apocalipse',
+      name: 'Apocalipse do Mundo',
+      stats: {
+        attack: 1200,
+        bossDmg: 10,
+        bossDmgReduction: 5,
+        hpDrain: 45,
+        mpDrain: 30,
+        petMpRecovery: 12,
+        moveSpeed: 8,
+        counterMpCostReduction: 15,
+      },
+    };
+    elesis.visual.traje = { id: 'vis_traje', name: 'Traje SR', stats: { attack: 850, critChance: 2.2 } };
+    elesis.visual.arma1 = { id: 'vis_arma1', name: 'Espada Visual 1ª', stats: { attack: 500 } };
+    elesis.visual.arma4 = { id: 'vis_arma4', name: 'Sabres Visual 4ª', stats: { specialAttack: 300 } };
+
+    const stats = calculateCharacterStats(elesis, 'MP');
+    expect(stats.attack).toBe(2550);
+    expect(stats.specialAttack).toBe(300);
+    expect(stats.critChance).toBeCloseTo(2.2);
+    expect(stats.bossDmg).toBe(10);
+    expect(stats.bossDmgReduction).toBe(5);
+    expect(stats.hpDrain).toBe(45);
+    expect(stats.mpDrain).toBe(30);
+    expect(stats.petMpRecovery).toBe(12);
+    expect(stats.moveSpeed).toBe(8);
+    expect(stats.counterMpCostReduction).toBe(15);
+    expect(stats.equippedCount).toBe(4);
+    expect(stats.totalAttack).toBeGreaterThan(0);
+  });
 });

@@ -499,6 +499,12 @@ export function calculateCharacterStats(
     mp2CD: 0,
     mp3CD: 0,
     mp4CD: 0,
+    hpDrain: 0,
+    mpDrain: 0,
+    bossDmgReduction: 0,
+    petMpRecovery: 0,
+    moveSpeed: 0,
+    counterMpCostReduction: 0,
   };
 
   if (!charState) {
@@ -526,6 +532,9 @@ export function calculateCharacterStats(
   }
   if (charState.pet) {
     collectStats(charState.pet);
+  }
+  if (charState.title) {
+    collectStats(charState.title);
   }
   if (Array.isArray(charState.runeItems)) {
     charState.runeItems.forEach((item, idx) => {

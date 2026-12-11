@@ -4,7 +4,10 @@ import {
   clampCoreValue,
   getCorePropertyDef,
 } from '../constants/awakeningCatalog';
-import { ALL_EQUIPMENT_SLOT_KEYS } from '../constants/equipmentCatalog';
+import {
+  ALL_EQUIPMENT_SLOT_KEYS,
+  ALL_VISUAL_SLOT_KEYS,
+} from '../constants/equipmentCatalog';
 import {
   D1_STEPS,
   D2_STEPS,
@@ -21,12 +24,20 @@ import {
 } from '../constants/storage';
 import { getLatestWednesdayResetMs } from './dateReset';
 
-function createEmptyEquipmentSlots() {
+function createEmptySlotsFromKeys(keys) {
   const slots = {};
-  for (const key of ALL_EQUIPMENT_SLOT_KEYS) {
+  for (const key of keys) {
     slots[key] = null;
   }
   return slots;
+}
+
+function createEmptyEquipmentSlots() {
+  return createEmptySlotsFromKeys(ALL_EQUIPMENT_SLOT_KEYS);
+}
+
+function createEmptyVisualSlots() {
+  return createEmptySlotsFromKeys(ALL_VISUAL_SLOT_KEYS);
 }
 
 function sanitizeEquippedItem(item) {
@@ -94,8 +105,9 @@ export function createEmptyCharacterState() {
     wrathRunes: [false, false, false, false, false],
     runeItems: [null, null, null, null, null],
     equipment: createEmptyEquipmentSlots(),
-    visual: createEmptyEquipmentSlots(),
+    visual: createEmptyVisualSlots(),
     pet: null,
+    title: null,
     awakening: {
       d1Checks: D1_STEPS.map(() => false),
       d2Checks: D2_STEPS.map(() => false),
@@ -258,9 +270,11 @@ export function sanitizeImportedData(raw, nowMs = Date.now()) {
     };
 
     const equipment = createEmptyEquipmentSlots();
-    const visual = createEmptyEquipmentSlots();
+    const visual = createEmptyVisualSlots();
     for (const slotKey of ALL_EQUIPMENT_SLOT_KEYS) {
       equipment[slotKey] = sanitizeEquippedItem(saved.equipment?.[slotKey]);
+    }
+    for (const slotKey of ALL_VISUAL_SLOT_KEYS) {
       visual[slotKey] = sanitizeEquippedItem(saved.visual?.[slotKey]);
     }
 
@@ -308,6 +322,7 @@ export function sanitizeImportedData(raw, nowMs = Date.now()) {
       equipment,
       visual,
       pet: sanitizeEquippedItem(saved.pet),
+      title: sanitizeEquippedItem(saved.title),
       awakening: {
         d1Checks: Array.isArray(saved.awakening?.d1Checks)
           ? D1_STEPS.map((_, i) => Boolean(saved.awakening.d1Checks[i]))
