@@ -2,6 +2,7 @@ import { LEGACY_POWER_RANGE_MAP, POWER_RANGES } from '../constants/characters';
 import { VOID_ACC_PIECES, VOID_SET_PIECES, WEEKLY_COLUMNS } from '../constants/gameData';
 import { BOX_COST } from '../constants/storage';
 import { createEmptyCharacterState } from './storage';
+import { calculateTotalAttack } from './totalAttack';
 
 export function calculateAwakeningWeeksRemaining(steps, checks) {
   const remainingCosts = steps
@@ -188,10 +189,10 @@ export function formatAccountSummaryText(accountSummary, totalChars) {
 }
 
 /**
- * Calcula os atributos agregados e o Ataque Total do personagem com base nos slots equipados.
- * A fórmula final de Ataque Total poderá ser ajustada aqui assim que o cálculo exato for definido.
+ * Calcula os atributos agregados e o Ataque Total do personagem com base nos slots equipados,
+ * usando a fórmula oficial de Total-Attack-BR (MP vs AP).
  */
-export function calculateCharacterStats(charState) {
+export function calculateCharacterStats(charState, characterType = 'MP') {
   const base = {
     attack: 0,
     defense: 0,
@@ -209,10 +210,29 @@ export function calculateCharacterStats(charState) {
     expBonus: 0,
     contaminationResist: 0,
     gpBonus: 0,
+    backAttackDmg: 0,
+    allSkillDmg: 0,
+    bossDmg: 0,
+    polarize: 0,
+    normalSkillDmg: 0,
+    awakeningSkillDmg: 0,
+    mp1Dmg: 0,
+    mp2Dmg: 0,
+    mp3Dmg: 0,
+    mp4Dmg: 0,
+    mp1Cost: 0,
+    mp2Cost: 0,
+    mp3Cost: 0,
+    mp4Cost: 0,
+    generalCD: 0,
+    mp1CD: 0,
+    mp2CD: 0,
+    mp3CD: 0,
+    mp4CD: 0,
   };
 
   if (!charState) {
-    return { ...base, totalAttack: 0, equippedCount: 0, rank: 'F' };
+    return { ...base, totalAttack: 0, errorMargin: 0, equippedCount: 0, rank: '—' };
   }
 
   let equippedCount = 0;
@@ -245,10 +265,7 @@ export function calculateCharacterStats(charState) {
     });
   }
 
-  // Cálculo provisório de Ataque Total (pronto para receber a fórmula definitiva)
-  const totalAttack = Math.round(
-    base.attack + base.specialAttack * 0.5 + base.defense * 0.25 + base.hp * 0.1
-  );
+  const { totalAttack, errorMargin } = calculateTotalAttack(base, characterType);
 
   const getRank = (atk) => {
     if (atk >= 100000) return 'SS';
@@ -262,6 +279,7 @@ export function calculateCharacterStats(charState) {
   return {
     ...base,
     totalAttack,
+    errorMargin,
     equippedCount,
     rank: getRank(totalAttack),
   };
