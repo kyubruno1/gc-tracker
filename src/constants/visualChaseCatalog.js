@@ -81,6 +81,27 @@ export const VISUAL_CHASE_CATALOG = {
     '4': { name: 'Avatar', statKey: 'critDamageReduction', amount: 0.8 },
     awk: { name: 'Despertar', statKey: 'attack', amount: 50 },
   },
+  mari: {
+    '1': { name: 'Tecnomaga', statKey: 'hellSpearDamage', amount: 50 },
+    '2': { name: 'Duelista', statKey: 'critDamageReduction', amount: 0.8 },
+    '3': { name: 'Polaris', statKey: 'hp', amount: 30 },
+    '4': { name: 'La Geas', statKey: 'gpBonus', amount: 0.5 },
+    awk: { name: 'Despertar', statKey: 'specialAttack', amount: 40 },
+  },
+  dio: {
+    '1': { name: 'Profano', statKey: 'hpRecovery', amount: 2.0 },
+    '2': { name: 'Drakar', statKey: 'gpBonus', amount: 0.5 },
+    '3': { name: 'Leviatã', statKey: 'hp', amount: 30 },
+    '4': { name: 'Asmodeus', statKey: 'mpRecovery', amount: 0.5 },
+    awk: { name: 'Despertar', statKey: 'attack', amount: 50 },
+  },
+  zero: {
+    '1': { name: 'Andarilho', statKey: 'attack', amount: 50 },
+    '2': { name: 'Peregrino', statKey: 'critChance', amount: 0.3 },
+    '3': { name: 'Errante', statKey: 'hp', amount: 30 },
+    '4': { name: 'Insurgente', statKey: 'critDamageReduction', amount: 0.8 },
+    awk: { name: 'Despertar', statKey: 'critDamage', amount: 0.5 },
+  },
 };
 
 export function formatVisualChaseReward(entry) {
