@@ -261,13 +261,18 @@ function EquipmentSlotButton({
 }
 
 function CharacterShowcase({ char, compactHeight = false }) {
-  const [fullArtError, setFullArtError] = useState(false);
-  const [avatarError, setAvatarError] = useState(false);
+  const [srcStage, setSrcStage] = useState(0); // 0: webp, 1: png, 2: avatar, 3: initials
 
   useEffect(() => {
-    setFullArtError(false);
-    setAvatarError(false);
+    setSrcStage(0);
   }, [char.id]);
+
+  const fullArtSrc =
+    srcStage === 0
+      ? `./characters/${char.id}.webp`
+      : srcStage === 1
+      ? `./characters/${char.id}.png`
+      : null;
 
   return (
     <div
@@ -292,12 +297,12 @@ function CharacterShowcase({ char, compactHeight = false }) {
         />
       </div>
 
-      {/* Imagem do personagem sem caixa/borda dura (transparente de corpo inteiro ou fallback avatar) */}
-      {!fullArtError ? (
+      {/* Imagem do personagem sem caixa/borda dura (.webp -> .png -> fallback avatar) */}
+      {fullArtSrc ? (
         <img
-          src={`./characters/${char.id}.png`}
+          src={fullArtSrc}
           alt={char.name}
-          onError={() => setFullArtError(true)}
+          onError={() => setSrcStage((s) => s + 1)}
           style={{
             filter: `drop-shadow(0 0 28px ${char.bgHex}66)`,
           }}
@@ -305,12 +310,12 @@ function CharacterShowcase({ char, compactHeight = false }) {
             compactHeight ? 'max-h-[240px] sm:max-h-[280px]' : 'max-h-[300px] sm:max-h-[410px]'
           }`}
         />
-      ) : !avatarError ? (
+      ) : srcStage === 2 ? (
         <div className="relative z-10 flex flex-col items-center gap-3">
           <img
             src={`./avatars/${char.id}.png`}
             alt={char.name}
-            onError={() => setAvatarError(true)}
+            onError={() => setSrcStage(3)}
             style={{
               boxShadow: `0 0 42px -4px ${char.bgHex}aa`,
               borderColor: `${char.bgHex}cc`,
@@ -318,7 +323,7 @@ function CharacterShowcase({ char, compactHeight = false }) {
             className="w-32 h-32 sm:w-44 sm:h-44 rounded-3xl object-cover border-2 transition-all duration-300"
           />
           <span className="text-[10px] text-zinc-400/80 bg-[#090d16]/70 border border-zinc-800/80 px-2.5 py-0.5 rounded-full">
-            Arte completa: <code className="text-zinc-300">public/characters/{char.id}.png</code>
+            Arte completa: <code className="text-zinc-300">public/characters/{char.id}.webp</code>
           </span>
         </div>
       ) : (
