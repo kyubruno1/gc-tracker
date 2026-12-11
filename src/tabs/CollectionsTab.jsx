@@ -1,5 +1,4 @@
 import React, { useMemo, useState } from 'react';
-import { CharacterAvatar } from '../components/ui/CharacterAvatar';
 import {
   COLLECTION_SUBTABS,
   HERO_LV85_MILESTONES,
@@ -100,6 +99,57 @@ function StatDisplayRow({ label, value, isPercent, highlight }) {
   );
 }
 
+const VISUAL_CHASE_SLOTS = [
+  { key: '1', label: '1ª Classe', short: '1ª', maxPieces: 6 },
+  { key: '2', label: '2ª Classe', short: '2ª', maxPieces: 7 },
+  { key: '3', label: '3ª Classe', short: '3ª', maxPieces: 7 },
+  { key: '4', label: '4ª Classe', short: '4ª', maxPieces: 7 },
+  { key: 'awk', label: 'Despertar', short: 'AWK', maxPieces: 7 },
+];
+
+function ClassPortrait({ char, slotKey, badgeLabel, active = true }) {
+  const [extIdx, setExtIdx] = useState(0);
+  const candidates = [
+    `./classes/${char.id}_${slotKey}.webp`,
+    `./classes/${char.id}_${slotKey}.png`,
+  ];
+
+  const hasImage = extIdx < candidates.length;
+
+  return (
+    <div
+      className={`relative w-full h-full overflow-hidden select-none transition-all duration-200 ${
+        active ? 'brightness-100 saturate-100' : 'brightness-[0.38] saturate-[0.35]'
+      }`}
+      style={{
+        background: `radial-gradient(circle at 50% 35%, ${char.bgHex}55 0%, #090d16 82%)`,
+      }}
+    >
+      {hasImage ? (
+        <img
+          src={candidates[extIdx]}
+          alt={`${char.name} ${badgeLabel}`}
+          loading="lazy"
+          onError={() => setExtIdx((i) => i + 1)}
+          className="w-full h-full object-cover object-top"
+        />
+      ) : (
+        <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 p-1.5">
+          <img
+            src={`./avatars/${char.id}.png`}
+            alt={char.name}
+            loading="lazy"
+            className="w-10 h-10 rounded-full object-cover border border-white/15 shadow-md opacity-85"
+          />
+          <span className="px-1.5 py-0.5 rounded bg-black/60 border border-white/10 text-[10px] font-mono font-bold text-zinc-200 tracking-wide">
+            {badgeLabel}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function CollectionsTab({
   orderedCharacters,
   accountCollections,
@@ -107,6 +157,8 @@ export function CollectionsTab({
 }) {
   const [activeSubTab, setActiveSubTab] = useState('monsterCards');
   const [cardFilter, setCardFilter] = useState('all');
+  const [visualCharFilter, setVisualCharFilter] = useState('all');
+  const [visualStatusFilter, setVisualStatusFilter] = useState('all');
 
   const collections = useMemo(
     () => accountCollections || createDefaultAccountCollections(),
@@ -346,13 +398,14 @@ export function CollectionsTab({
 
       {/* SUB-ABA 2: HERÓIS DE VERMÉCIA */}
       {activeSubTab === 'heroes' && (
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-4 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-4 items-start">
           <div className="rounded-2xl border border-zinc-800/90 bg-[#111827]/95 shadow-lg shadow-black/20 overflow-hidden">
             <div className="px-4 py-3 bg-[#0d1320] border-b border-zinc-800 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-bold text-white">Coleção de Heróis de Vermécia</h2>
                 <p className="text-xs text-zinc-400 mt-0.5">
-                  Acompanhe o nível e classes desbloqueadas dos 25 heróis da conta.
+                  Clique nas classes para ativar/desativar. Imagens em{' '}
+                  <code className="text-indigo-300 font-mono text-[11px]">public/classes/&lt;id&gt;_1..4.webp</code>.
                 </p>
               </div>
               <div className="flex items-center gap-1.5">
@@ -373,64 +426,100 @@ export function CollectionsTab({
               </div>
             </div>
 
-            <div className="p-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[64vh] overflow-y-auto">
+            <div className="p-2.5 grid grid-cols-1 xl:grid-cols-2 gap-2.5 max-h-[68vh] overflow-y-auto">
               {orderedCharacters.map((char) => {
                 const level = collections.heroes?.levels?.[char.id] ?? 85;
-                const classesDone = collections.heroes?.classes?.[char.id] ?? 4;
+                const maxClasses = char.classCount || 4;
+                const classesDone = collections.heroes?.classes?.[char.id] ?? maxClasses;
 
                 return (
                   <div
                     key={char.id}
-                    className="rounded-xl border border-zinc-800/90 bg-[#0d1320]/85 p-2.5 flex items-center justify-between gap-3 hover:border-zinc-700 transition-colors"
+                    className="rounded-xl border border-zinc-800/90 bg-[#080c14] overflow-hidden shadow-md shadow-black/30"
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <CharacterAvatar char={char} />
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold text-white truncate">{char.name}</div>
-                        <div className="flex items-center gap-1 mt-1">
-                          {[1, 2, 3, 4].map((cls) => (
-                            <button
-                              key={cls}
-                              type="button"
-                              onClick={() =>
-                                updateHeroes((prev) => ({
-                                  ...prev,
-                                  classes: {
-                                    ...prev.classes,
-                                    [char.id]: classesDone === cls ? cls - 1 : cls,
-                                  },
-                                }))
-                              }
-                              title={`${cls}ª Classe`}
-                              className={`w-5 h-4 rounded text-[9px] font-mono font-bold border transition-colors ${
-                                classesDone >= cls
-                                  ? 'bg-indigo-500/25 text-indigo-200 border-indigo-400/60'
-                                  : 'bg-zinc-950 text-zinc-600 border-zinc-800 hover:border-zinc-700'
-                              }`}
-                            >
-                              {cls}ª
-                            </button>
-                          ))}
-                        </div>
+                    {/* Barra superior com Nível e Nome na cor do personagem */}
+                    <div
+                      className="px-2.5 py-1.5 flex items-center justify-between gap-2 border-b border-zinc-800/80"
+                      style={{
+                        background: `linear-gradient(90deg, ${char.bgHex}40 0%, rgba(13,19,32,0.95) 70%)`,
+                      }}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <label className="inline-flex items-center gap-0.5 shrink-0">
+                          <span className="text-[11px] font-mono font-bold text-amber-300">Lv.</span>
+                          <input
+                            type="number"
+                            min={0}
+                            max={90}
+                            value={level}
+                            onChange={(e) => {
+                              const val = Math.min(90, Math.max(0, Math.floor(Number(e.target.value) || 0)));
+                              updateHeroes((prev) => ({
+                                ...prev,
+                                levels: { ...prev.levels, [char.id]: val },
+                              }));
+                            }}
+                            className="w-8 bg-black/45 border border-amber-400/30 rounded px-1 py-0 text-center font-mono text-xs font-bold text-amber-300 focus:outline-none focus:ring-1 focus:ring-amber-400/70"
+                          />
+                        </label>
+                        <span className="text-xs font-bold text-white truncate tracking-wide">
+                          {char.name}
+                        </span>
                       </div>
+                      <span className="text-[10px] font-mono text-zinc-400 shrink-0">
+                        {Math.min(classesDone, maxClasses)}/{maxClasses}
+                      </span>
                     </div>
 
-                    <div className="inline-flex items-center gap-1 shrink-0">
-                      <span className="text-[10px] font-mono text-amber-300 font-bold">Nv.</span>
-                      <input
-                        type="number"
-                        min={0}
-                        max={90}
-                        value={level}
-                        onChange={(e) => {
-                          const val = Math.min(90, Math.max(0, Math.floor(Number(e.target.value) || 0)));
-                          updateHeroes((prev) => ({
-                            ...prev,
-                            levels: { ...prev.levels, [char.id]: val },
-                          }));
-                        }}
-                        className="w-14 bg-zinc-950 border border-zinc-700/80 rounded-md px-2 py-1 text-center font-mono text-xs text-amber-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
-                      />
+                    {/* 4 retratos verticais lado a lado (classes disponíveis + slots vazios) */}
+                    <div className="grid grid-cols-4 divide-x divide-zinc-900/90 bg-[#05080f]">
+                      {[1, 2, 3, 4].map((cls) => {
+                        const available = cls <= maxClasses;
+                        if (!available) {
+                          return (
+                            <div
+                              key={cls}
+                              className="aspect-[3/4.6] bg-[#060910] opacity-60"
+                            />
+                          );
+                        }
+
+                        const unlocked = classesDone >= cls;
+                        return (
+                          <button
+                            key={cls}
+                            type="button"
+                            onClick={() =>
+                              updateHeroes((prev) => ({
+                                ...prev,
+                                classes: {
+                                  ...prev.classes,
+                                  [char.id]: classesDone === cls ? cls - 1 : cls,
+                                },
+                              }))
+                            }
+                            title={`${char.name} — ${cls}ª Classe (${unlocked ? 'Ativa' : 'Bloqueada'})`}
+                            className="group relative aspect-[3/4.6] overflow-hidden focus:outline-none focus:ring-1 focus:ring-inset focus:ring-indigo-400"
+                          >
+                            <ClassPortrait
+                              char={char}
+                              slotKey={String(cls)}
+                              badgeLabel={`${cls}ª`}
+                              active={unlocked}
+                            />
+                            <div className="absolute inset-x-0 bottom-0 py-0.5 px-1 bg-gradient-to-t from-black/85 via-black/40 to-transparent flex items-center justify-between opacity-0 group-hover:opacity-100 transition-opacity">
+                              <span className="text-[9px] font-mono font-bold text-zinc-200">{cls}ª</span>
+                              <span
+                                className={`text-[9px] font-bold ${
+                                  unlocked ? 'text-emerald-300' : 'text-zinc-400'
+                                }`}
+                              >
+                                {unlocked ? '✓' : '—'}
+                              </span>
+                            </div>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 );
@@ -442,10 +531,10 @@ export function CollectionsTab({
             <div className="rounded-2xl border border-zinc-800/90 bg-[#111827]/95 shadow-lg shadow-black/20 overflow-hidden">
               <div className="px-4 py-3 bg-[#0d1320] border-b border-zinc-800 text-center">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-indigo-200">
-                  Efeito de Coleção (Heróis)
+                  Efeito de Coleção
                 </h3>
               </div>
-              <div className="p-4 space-y-2">
+              <div className="p-3.5 space-y-2 max-h-[38vh] overflow-y-auto">
                 {HERO_COLLECTION_FIELDS.map((field) => (
                   <StatInputRow
                     key={field.key}
@@ -465,9 +554,11 @@ export function CollectionsTab({
 
             <div className="rounded-2xl border border-zinc-800/90 bg-[#111827]/95 shadow-lg shadow-black/20 overflow-hidden">
               <div className="px-4 py-2.5 bg-[#0d1320] border-b border-zinc-800 flex items-center justify-between">
-                <span className="text-xs font-bold text-zinc-200">Efeito de Nv. 85</span>
+                <span className="text-xs font-bold text-zinc-200">
+                  Efeito de Nv. 85 ({lv85Count} Personagens)
+                </span>
                 <span className="text-[11px] font-mono text-emerald-300 font-semibold">
-                  {lv85Count}/{orderedCharacters.length} chars
+                  {lv85Count}/{orderedCharacters.length}
                 </span>
               </div>
               <div className="p-3.5 space-y-2 text-xs">
@@ -501,110 +592,285 @@ export function CollectionsTab({
       )}
 
       {/* SUB-ABA 3: VISUAL CHASE */}
-      {activeSubTab === 'visualChase' && (
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-4 items-start">
-          <div className="rounded-2xl border border-zinc-800/90 bg-[#111827]/95 shadow-lg shadow-black/20 overflow-hidden">
-            <div className="px-4 py-3 bg-[#0d1320] border-b border-zinc-800">
-              <h2 className="text-sm font-bold text-white">Coleção de Visual Chase</h2>
-              <p className="text-xs text-zinc-400 mt-0.5">
-                Registre quantos conjuntos de Visual Chase você completou por personagem.
-              </p>
+      {activeSubTab === 'visualChase' && (() => {
+        const slotProgressMap = collections.visualChase?.slotProgress || {};
+        const filteredVisualChars =
+          visualCharFilter === 'all'
+            ? orderedCharacters
+            : orderedCharacters.filter((c) => c.id === visualCharFilter);
+
+        const visualLevel = collections.visualChase?.collectionLevel ?? 0;
+        const ringPct = Math.min(100, Math.round((visualLevel / 125) * 100));
+        const ringCircumference = 2 * Math.PI * 44;
+        const ringOffset = ringCircumference * (1 - ringPct / 100);
+
+        const updateVisualSlot = (charId, slotKey, nextVal) => {
+          updateVisualChase((prev) => {
+            const prevCharSlots = prev.slotProgress?.[charId] || { '1': 0, '2': 0, '3': 0, '4': 0, awk: 0 };
+            const nextCharSlots = { ...prevCharSlots, [slotKey]: nextVal };
+            const completedCount = VISUAL_CHASE_SLOTS.filter(
+              (s) => (nextCharSlots[s.key] ?? 0) >= s.maxPieces
+            ).length;
+            return {
+              ...prev,
+              completedSets: {
+                ...prev.completedSets,
+                [charId]: completedCount,
+              },
+              slotProgress: {
+                ...prev.slotProgress,
+                [charId]: nextCharSlots,
+              },
+            };
+          });
+        };
+
+        return (
+          <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-4 items-start">
+            <div className="rounded-2xl border border-zinc-800/90 bg-[#111827]/95 shadow-lg shadow-black/20 overflow-hidden">
+              <div className="px-4 py-3 bg-[#0d1320] border-b border-zinc-800 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-bold text-white">Coleção de Visual Chase</h2>
+                  <p className="text-xs text-zinc-400 mt-0.5">
+                    Clique no retrato para somar peças (ou use - / +). Imagens em{' '}
+                    <code className="text-indigo-300 font-mono text-[11px]">public/classes/&lt;id&gt;_1..4 / _awk.webp</code>.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    value={visualStatusFilter}
+                    onChange={(e) => setVisualStatusFilter(e.target.value)}
+                    className="bg-zinc-950 border border-zinc-700/80 rounded-lg px-2.5 py-1 text-xs text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
+                  >
+                    <option value="all">Todos os Conjuntos</option>
+                    <option value="complete">Apenas Completos</option>
+                    <option value="incomplete">Apenas Incompletos</option>
+                  </select>
+
+                  <select
+                    value={visualCharFilter}
+                    onChange={(e) => setVisualCharFilter(e.target.value)}
+                    className="bg-zinc-950 border border-zinc-700/80 rounded-lg px-2.5 py-1 text-xs text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
+                  >
+                    <option value="all">Todos os Personagens</option>
+                    {orderedCharacters.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="p-2.5 space-y-2.5 max-h-[68vh] overflow-y-auto">
+                {filteredVisualChars.map((char) => {
+                  const charSlots = slotProgressMap[char.id] || {};
+                  const maxClasses = char.classCount || 4;
+                  const visibleSlots = VISUAL_CHASE_SLOTS.filter((slot) => {
+                    if (slot.key !== 'awk' && Number(slot.key) > maxClasses) return false;
+                    const count = charSlots[slot.key] ?? 0;
+                    const isComplete = count >= slot.maxPieces;
+                    if (visualStatusFilter === 'complete') return isComplete;
+                    if (visualStatusFilter === 'incomplete') return !isComplete;
+                    return true;
+                  });
+
+                  if (visibleSlots.length === 0) return null;
+
+                  return (
+                    <div key={char.id} className="space-y-1">
+                      <div className="flex items-center justify-between px-1">
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className="w-2 h-2 rounded-full"
+                            style={{ backgroundColor: char.bgHex }}
+                          />
+                          <span className="text-[11px] font-bold text-zinc-200">{char.name}</span>
+                        </div>
+                        <span className="text-[10px] font-mono text-zinc-500">
+                          {VISUAL_CHASE_SLOTS.filter(
+                            (s) =>
+                              (s.key === 'awk' || Number(s.key) <= maxClasses) &&
+                              (charSlots[s.key] ?? 0) >= s.maxPieces
+                          ).length}
+                          /{maxClasses + 1} completos
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
+                        {visibleSlots.map((slot) => {
+                          const count = charSlots[slot.key] ?? 0;
+                          const isComplete = count >= slot.maxPieces;
+                          const isPartial = count > 0 && !isComplete;
+
+                          return (
+                            <div
+                              key={slot.key}
+                              className={`group relative rounded-lg overflow-hidden border transition-all bg-[#070b12] ${
+                                isComplete
+                                  ? 'border-amber-400/75 shadow-[0_0_12px_-3px_rgba(251,191,36,0.45)]'
+                                  : isPartial
+                                    ? 'border-sky-500/60'
+                                    : 'border-zinc-800/90 hover:border-zinc-700'
+                              }`}
+                            >
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateVisualSlot(
+                                    char.id,
+                                    slot.key,
+                                    count >= slot.maxPieces ? 0 : count + 1
+                                  )
+                                }
+                                title={`${char.name} — ${slot.label} (${count}/${slot.maxPieces})`}
+                                className="block w-full aspect-[3/3.9] focus:outline-none"
+                              >
+                                <ClassPortrait
+                                  char={char}
+                                  slotKey={slot.key}
+                                  badgeLabel={slot.short}
+                                  active={isComplete}
+                                />
+                              </button>
+
+                              {/* Barra inferior no estilo da print (badge + contador 0/7) */}
+                              <div className="px-1.5 py-1 bg-[#0a0f1a]/95 border-t border-zinc-800/80 flex items-center justify-between gap-1">
+                                <span
+                                  className={`text-[10px] font-mono font-bold px-1 rounded ${
+                                    slot.key === 'awk'
+                                      ? 'bg-fuchsia-500/20 text-fuchsia-300'
+                                      : 'bg-zinc-800/90 text-zinc-300'
+                                  }`}
+                                >
+                                  {slot.short}
+                                </span>
+
+                                <div className="inline-flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      updateVisualSlot(char.id, slot.key, Math.max(0, count - 1))
+                                    }
+                                    aria-label="Diminuir peça"
+                                    className="w-4 h-4 rounded bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white text-[10px] leading-none flex items-center justify-center opacity-70 group-hover:opacity-100"
+                                  >
+                                    −
+                                  </button>
+                                  <span
+                                    className={`font-mono text-[11px] font-bold min-w-[26px] text-center ${
+                                      isComplete
+                                        ? 'text-amber-300'
+                                        : isPartial
+                                          ? 'text-sky-300'
+                                          : 'text-zinc-400'
+                                    }`}
+                                  >
+                                    {count}/{slot.maxPieces}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      updateVisualSlot(
+                                        char.id,
+                                        slot.key,
+                                        Math.min(slot.maxPieces, count + 1)
+                                      )
+                                    }
+                                    aria-label="Adicionar peça"
+                                    className="w-4 h-4 rounded bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white text-[10px] leading-none flex items-center justify-center opacity-70 group-hover:opacity-100"
+                                  >
+                                    +
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
 
-            <div className="p-3 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 max-h-[64vh] overflow-y-auto">
-              {orderedCharacters.map((char) => {
-                const count = collections.visualChase?.completedSets?.[char.id] ?? 0;
-                return (
-                  <div
-                    key={char.id}
-                    className="rounded-xl border border-zinc-800/90 bg-[#0d1320]/85 p-2.5 flex flex-col gap-2 hover:border-zinc-700 transition-colors"
-                  >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <CharacterAvatar char={char} compact />
-                      <span className="text-xs font-bold text-white truncate">{char.name}</span>
-                    </div>
-                    <div className="flex items-center justify-between gap-1">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateVisualChase((prev) => ({
-                            ...prev,
-                            completedSets: {
-                              ...prev.completedSets,
-                              [char.id]: Math.max(0, count - 1),
-                            },
-                          }))
-                        }
-                        className="w-6 h-6 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold text-zinc-300"
-                      >
-                        -
-                      </button>
-                      <span className="font-mono text-xs font-bold text-amber-300">
-                        {count} {count === 1 ? 'set' : 'sets'}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateVisualChase((prev) => ({
-                            ...prev,
-                            completedSets: {
-                              ...prev.completedSets,
-                              [char.id]: count + 1,
-                            },
-                          }))
-                        }
-                        className="w-6 h-6 rounded bg-indigo-600/25 hover:bg-indigo-600/40 border border-indigo-400/50 text-xs font-bold text-indigo-200"
-                      >
-                        +
-                      </button>
+            <div className="space-y-4">
+              {/* Emblema circular de Nível da Coleção (estilo print Visual Chase) */}
+              <div className="rounded-2xl border border-zinc-800/90 bg-[#111827]/95 shadow-lg shadow-black/20 overflow-hidden">
+                <div className="px-4 py-5 bg-gradient-to-b from-[#131c31] to-[#0b101b] border-b border-zinc-800 flex flex-col items-center gap-2">
+                  <div className="text-xs uppercase tracking-wider text-zinc-300 font-bold">
+                    Nível da Coleção
+                  </div>
+
+                  <div className="relative w-32 h-32 flex items-center justify-center">
+                    <svg className="w-32 h-32 -rotate-90" viewBox="0 0 100 100">
+                      <circle
+                        cx="50"
+                        cy="50"
+                        r="44"
+                        fill="none"
+                        stroke="rgba(39,39,42,0.85)"
+                        strokeWidth="5"
+                      />
+                      <circle
+                        cx="50"
+                        cy="50"
+                        r="44"
+                        fill="none"
+                        stroke="#f59e0b"
+                        strokeWidth="5"
+                        strokeLinecap="round"
+                        strokeDasharray={ringCircumference}
+                        strokeDashoffset={ringOffset}
+                        className="transition-all duration-300"
+                      />
+                    </svg>
+
+                    <div className="absolute inset-0 flex flex-col items-center justify-center">
+                      <div className="w-10 h-10 rotate-45 rounded-sm bg-gradient-to-br from-sky-300/30 via-indigo-400/25 to-slate-900 border border-sky-300/60 shadow-[0_0_16px_rgba(99,102,241,0.45)] flex items-center justify-center mb-1">
+                        <div className="-rotate-45 text-sky-200 text-sm font-black">✦</div>
+                      </div>
+                      <input
+                        type="number"
+                        min={0}
+                        value={visualLevel}
+                        onChange={(e) => {
+                          const val = Math.max(0, Math.floor(Number(e.target.value) || 0));
+                          updateVisualChase((prev) => ({ ...prev, collectionLevel: val }));
+                        }}
+                        className="w-16 bg-transparent text-center font-mono text-xl font-black text-amber-300 focus:outline-none focus:bg-black/40 rounded"
+                      />
                     </div>
                   </div>
-                );
-              })}
+                </div>
+
+                <div className="p-3.5 space-y-2">
+                  <div className="text-center text-xs font-bold uppercase tracking-wider text-indigo-200 pb-1">
+                    Efeito Total de Coleção
+                  </div>
+                  <div className="space-y-1.5 max-h-[38vh] overflow-y-auto pr-0.5">
+                    {VISUAL_CHASE_FIELDS.map((field) => (
+                      <StatInputRow
+                        key={field.key}
+                        label={field.label}
+                        isPercent={field.isPercent}
+                        value={collections.visualChase?.stats?.[field.key] ?? 0}
+                        onChange={(val) =>
+                          updateVisualChase((prev) => ({
+                            ...prev,
+                            stats: { ...prev.stats, [field.key]: val },
+                          }))
+                        }
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
-
-          <div className="rounded-2xl border border-zinc-800/90 bg-[#111827]/95 shadow-lg shadow-black/20 overflow-hidden">
-            <div className="px-4 py-5 bg-gradient-to-b from-indigo-950/60 to-[#0d1320] border-b border-zinc-800 flex flex-col items-center gap-2.5">
-              <div className="text-xs uppercase tracking-wider text-zinc-400 font-semibold">
-                Nível da Coleção
-              </div>
-              <div className="w-24 h-24 rounded-full border-4 border-amber-400/70 bg-[#090d16] shadow-[0_0_24px_-4px_rgba(251,191,36,0.35)] flex items-center justify-center">
-                <input
-                  type="number"
-                  min={0}
-                  value={collections.visualChase?.collectionLevel ?? 0}
-                  onChange={(e) => {
-                    const val = Math.max(0, Math.floor(Number(e.target.value) || 0));
-                    updateVisualChase((prev) => ({ ...prev, collectionLevel: val }));
-                  }}
-                  className="w-16 bg-transparent text-center font-mono text-2xl font-black text-amber-300 focus:outline-none"
-                />
-              </div>
-            </div>
-
-            <div className="p-4 space-y-2">
-              <div className="text-center text-xs font-bold uppercase tracking-wider text-indigo-200 pb-1">
-                Efeito Total de Coleção
-              </div>
-              {VISUAL_CHASE_FIELDS.map((field) => (
-                <StatInputRow
-                  key={field.key}
-                  label={field.label}
-                  isPercent={field.isPercent}
-                  value={collections.visualChase?.stats?.[field.key] ?? 0}
-                  onChange={(val) =>
-                    updateVisualChase((prev) => ({
-                      ...prev,
-                      stats: { ...prev.stats, [field.key]: val },
-                    }))
-                  }
-                />
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

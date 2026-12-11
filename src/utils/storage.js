@@ -103,10 +103,12 @@ export function createDefaultAccountCollections() {
   const heroLevels = {};
   const heroClasses = {};
   const visualChaseSets = {};
+  const visualChaseSlotProgress = {};
   for (const c of CHARACTERS) {
     heroLevels[c.id] = 85;
-    heroClasses[c.id] = 4;
+    heroClasses[c.id] = c.classCount || 4;
     visualChaseSets[c.id] = 0;
+    visualChaseSlotProgress[c.id] = { '1': 0, '2': 0, '3': 0, '4': 0, awk: 0 };
   }
 
   return {
@@ -141,6 +143,7 @@ export function createDefaultAccountCollections() {
     visualChase: {
       collectionLevel: 0,
       completedSets: visualChaseSets,
+      slotProgress: visualChaseSlotProgress,
       stats: {
         attack: 0,
         defense: 0,
@@ -322,15 +325,26 @@ export function sanitizeImportedData(raw, nowMs = Date.now()) {
   const heroLevels = { ...defaultCollections.heroes.levels };
   const heroClasses = { ...defaultCollections.heroes.classes };
   const visualChaseSets = { ...defaultCollections.visualChase.completedSets };
+  const visualChaseSlotProgress = { ...defaultCollections.visualChase.slotProgress };
+  const visualSlotKeys = ['1', '2', '3', '4', 'awk'];
+
   for (const c of CHARACTERS) {
     if (rawCol.heroes?.levels?.[c.id] !== undefined) {
       heroLevels[c.id] = Math.min(90, Math.max(0, safeInt(rawCol.heroes.levels[c.id])));
     }
     if (rawCol.heroes?.classes?.[c.id] !== undefined) {
-      heroClasses[c.id] = Math.min(4, Math.max(0, safeInt(rawCol.heroes.classes[c.id])));
+      heroClasses[c.id] = Math.min(c.classCount || 4, Math.max(0, safeInt(rawCol.heroes.classes[c.id])));
     }
     if (rawCol.visualChase?.completedSets?.[c.id] !== undefined) {
       visualChaseSets[c.id] = safeInt(rawCol.visualChase.completedSets[c.id]);
+    }
+    const rawSlots = rawCol.visualChase?.slotProgress?.[c.id];
+    if (rawSlots && typeof rawSlots === 'object') {
+      const cleanSlots = {};
+      for (const sk of visualSlotKeys) {
+        cleanSlots[sk] = Math.min(10, safeInt(rawSlots[sk]));
+      }
+      visualChaseSlotProgress[c.id] = cleanSlots;
     }
   }
 
@@ -347,6 +361,7 @@ export function sanitizeImportedData(raw, nowMs = Date.now()) {
     visualChase: {
       collectionLevel: safeInt(rawCol.visualChase?.collectionLevel),
       completedSets: visualChaseSets,
+      slotProgress: visualChaseSlotProgress,
       stats: sanitizeStatBlock(defaultCollections.visualChase.stats, rawCol.visualChase?.stats),
     },
   };
