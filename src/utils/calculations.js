@@ -310,7 +310,6 @@ export function computeAccountCollectionBonuses(accountCollections) {
   addStats(calculateMonsterCardBonuses(accountCollections.monsterCards?.totalLevel));
   addStats(accountCollections.heroes?.stats);
   addStats(calculateVisualChaseBonuses(accountCollections.visualChase?.slotProgress));
-  addStats(accountCollections.visualChase?.stats);
 
   totals.hpRecovery = Math.round(totals.hpRecovery * 100) / 100;
   totals.mpRecovery = Math.round(totals.mpRecovery * 100) / 100;

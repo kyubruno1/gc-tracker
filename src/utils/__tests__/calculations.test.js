@@ -91,7 +91,7 @@ describe('calculations utilities', () => {
     // Nv. 50 gives 1 full Tier 1 cycle (+45 attack, +0.60% critDamage, etc.)
     initial.accountCollections.monsterCards.totalLevel = 50;
     initial.accountCollections.heroes.stats.critDamage = 52.5;
-    initial.accountCollections.visualChase.stats.attack = 50;
+    initial.accountCollections.visualChase.slotProgress.elesis.awk = 1; // +50 attack
     const withCollections = calculateCharacterStats(
       initial.characters.lire,
       'MP',
@@ -152,7 +152,7 @@ describe('calculations utilities', () => {
     expect(calculateMonsterCardBonuses(9999)).toEqual(maxBonuses);
   });
 
-  it('calculates Visual Chase bonuses automatically from selected sets in catalog', () => {
+  it('calculates Visual Chase bonuses automatically for all 25 characters in catalog', () => {
     const bonuses = calculateVisualChaseBonuses({
       elesis: { '1': 1, '2': 0, '3': 1, '4': 1, awk: 1 },
       lire: { '1': 1, '2': 1, '3': 0, '4': 1, awk: 1 },
@@ -160,18 +160,19 @@ describe('calculations utilities', () => {
       lass: { '1': 1, '2': 0, '3': 0, '4': 0, awk: 1 },
       ryan: { '1': 1, '2': 1, '3': 0, '4': 1, awk: 0 },
       ronan: { '1': 0, '2': 1, '3': 0, '4': 1, awk: 1 },
+      ereb: { '1': 1, '2': 1, awk: 1 },
     });
     expect(bonuses.critDamage).toBe(1.5); // Elesis 1 + Lire awk + Ronan awk
     expect(bonuses.attack).toBe(150); // Elesis awk + Lass awk + Ryan 1
     expect(bonuses.defense).toBe(30); // Lire 2
-    expect(bonuses.specialAttack).toBe(80); // Elesis 4 + Arme awk
+    expect(bonuses.specialAttack).toBe(120); // Elesis 4 + Arme awk + Ereb awk
     expect(bonuses.gpBonus).toBe(1.0); // Elesis 3 + Ronan 4
-    expect(bonuses.expBonus).toBe(0.5); // Lire 1
+    expect(bonuses.expBonus).toBe(1.0); // Lire 1 + Ereb 1
     expect(bonuses.hp).toBe(30); // Arme 3
     expect(bonuses.hellSpearDamage).toBe(100); // Lire 4 + Arme 1
     expect(bonuses.critDamageReduction).toBe(0.8); // Arme 4
     expect(bonuses.hpRecovery).toBe(4.0); // Lass 1 + Ronan 2
-    expect(bonuses.mpRecovery).toBe(0.5); // Ryan 2
+    expect(bonuses.mpRecovery).toBe(1.0); // Ryan 2 + Ereb 2
     expect(bonuses.critChance).toBe(0.3); // Ryan 4
   });
 });

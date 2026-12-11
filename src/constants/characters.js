@@ -19,12 +19,12 @@ export const CHARACTERS = [
   { id: 'holy', name: 'Holy', bgHex: '#7be055', textHex: '#18181b', resourceType: 'MP', classCount: 2 },
   { id: 'edel', name: 'Edel', bgHex: '#273a4a', textHex: '#ffffff', resourceType: 'MP', classCount: 2 },
   { id: 'veigas', name: 'Veigas', bgHex: '#6c2b82', textHex: '#ffffff', resourceType: 'AP', classCount: 1 },
-  { id: 'decane', name: 'Decane', bgHex: '#3b1847', textHex: '#ffffff', resourceType: 'MP', classCount: 1 },
-  { id: 'ai', name: 'Ai', bgHex: '#18a8f5', textHex: '#18181b', resourceType: 'MP', classCount: 1 },
-  { id: 'kallia', name: 'Kallia', bgHex: '#f0ab35', textHex: '#18181b', resourceType: 'MP', classCount: 1 },
-  { id: 'iris', name: 'Iris', bgHex: '#bce8ce', textHex: '#18181b', resourceType: 'MP', classCount: 1 },
-  { id: 'uno', name: 'Uno', bgHex: '#1b141f', textHex: '#ffffff', resourceType: 'MP', classCount: 1 },
-  { id: 'ereb', name: 'Ereb', bgHex: '#6d258c', textHex: '#ffffff', resourceType: 'MP', classCount: 1 },
+  { id: 'decane', name: 'Decane', bgHex: '#3b1847', textHex: '#ffffff', resourceType: 'MP', classCount: 2 },
+  { id: 'ai', name: 'Ai', bgHex: '#18a8f5', textHex: '#18181b', resourceType: 'MP', classCount: 2 },
+  { id: 'kallia', name: 'Kallia', bgHex: '#f0ab35', textHex: '#18181b', resourceType: 'MP', classCount: 2 },
+  { id: 'uno', name: 'Uno', bgHex: '#1b141f', textHex: '#ffffff', resourceType: 'MP', classCount: 2 },
+  { id: 'iris', name: 'Iris', bgHex: '#bce8ce', textHex: '#18181b', resourceType: 'MP', classCount: 2 },
+  { id: 'ereb', name: 'Ereb', bgHex: '#6d258c', textHex: '#ffffff', resourceType: 'MP', classCount: 2 },
 ];
 
 export const POWER_RANGES = [
