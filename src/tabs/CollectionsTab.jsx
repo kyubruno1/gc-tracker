@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { CHARACTERS } from '../constants/characters';
 import {
   COLLECTION_SUBTABS,
   HERO_AWAKENING_LIBERATION_MILESTONES,
@@ -9,6 +10,7 @@ import {
 } from '../constants/gameData';
 import {
   calculateMonsterCardBonuses,
+  calculateVisualChaseBonuses,
   computeAccountCollectionBonuses,
 } from '../utils/calculations';
 import {
@@ -49,7 +51,7 @@ const VISUAL_CHASE_FIELDS = [
   { key: 'specialAttack', label: 'Ataque Especial', isPercent: false },
   { key: 'critChance', label: 'Chance de Crítico', isPercent: true },
   { key: 'critDamage', label: 'Dano Crítico', isPercent: true },
-  { key: 'critDamageReduction', label: 'Redução Dano Crítico', isPercent: true },
+  { key: 'critDamageReduction', label: 'Redução Dano Crítico', isPercent: true, negative: true },
   { key: 'hpRecovery', label: 'Recuperação de HP', isPercent: true },
   { key: 'mpRecovery', label: 'Recuperação de MP/AP', isPercent: true },
   { key: 'expBonus', label: 'Ganho Adicional de EXP', isPercent: true },
@@ -80,11 +82,12 @@ function StatInputRow({ label, value, isPercent, onChange }) {
   );
 }
 
-function StatDisplayRow({ label, value, isPercent, highlight }) {
+function StatDisplayRow({ label, value, isPercent, highlight, negative = false }) {
   const num = Number(value) || 0;
+  const sign = negative && num > 0 ? '-' : '+';
   const formatted = isPercent
-    ? `+${num.toFixed(2)}%`
-    : `+${num.toLocaleString('pt-BR')}`;
+    ? `${sign}${num.toFixed(2)}%`
+    : `${sign}${num.toLocaleString('pt-BR')}`;
 
   return (
     <div className="flex items-center justify-between gap-2 py-1.5 px-3 rounded-lg bg-[#090d16]/75 border border-zinc-800/70">
@@ -158,11 +161,11 @@ function ClassPortrait({ char, slotKey, badgeLabel, active = true }) {
 }
 
 export function CollectionsTab({
-  orderedCharacters,
   charactersState,
   accountCollections,
   onUpdateCollections,
 }) {
+  const orderedCharacters = CHARACTERS;
   const [activeSubTab, setActiveSubTab] = useState('monsterCards');
   const [cardFilter, setCardFilter] = useState('all');
   const [heroEffectView, setHeroEffectView] = useState('lv85');
@@ -1032,20 +1035,18 @@ export function CollectionsTab({
                     Efeito Total de Coleção
                   </div>
                   <div className="space-y-1.5 max-h-[38vh] overflow-y-auto pr-0.5">
-                    {VISUAL_CHASE_FIELDS.map((field) => (
-                      <StatInputRow
-                        key={field.key}
-                        label={field.label}
-                        isPercent={field.isPercent}
-                        value={collections.visualChase?.stats?.[field.key] ?? 0}
-                        onChange={(val) =>
-                          updateVisualChase((prev) => ({
-                            ...prev,
-                            stats: { ...prev.stats, [field.key]: val },
-                          }))
-                        }
-                      />
-                    ))}
+                    {(() => {
+                      const vcBonuses = calculateVisualChaseBonuses(slotProgressMap);
+                      return VISUAL_CHASE_FIELDS.map((field) => (
+                        <StatDisplayRow
+                          key={field.key}
+                          label={field.label}
+                          isPercent={field.isPercent}
+                          negative={field.negative}
+                          value={vcBonuses[field.key]}
+                        />
+                      ));
+                    })()}
                   </div>
                 </div>
               </div>
