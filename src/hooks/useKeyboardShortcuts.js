@@ -44,7 +44,10 @@ export function useKeyboardShortcuts({
 
       if (e.key === '/') {
         e.preventDefault();
-        searchInputRef.current?.focus();
+        e.stopPropagation();
+        requestAnimationFrame(() => {
+          searchInputRef.current?.focus();
+        });
         return;
       }
 

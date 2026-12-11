@@ -63,7 +63,7 @@ const VISUAL_CHASE_FIELDS = [
 function StatInputRow({ label, value, isPercent, onChange }) {
   return (
     <div className="flex items-center justify-between gap-2 py-1.5 px-2.5 rounded-lg bg-[#090d16]/75 border border-zinc-800/70">
-      <span className="text-xs text-zinc-300 truncate">{label}</span>
+      <span className="text-xs text-zinc-300 truncate min-w-0">{label}</span>
       <div className="inline-flex items-center gap-1 shrink-0">
         <span className="text-[10px] font-mono text-zinc-500">+</span>
         <input
@@ -75,9 +75,11 @@ function StatInputRow({ label, value, isPercent, onChange }) {
             const parsed = Number(e.target.value);
             onChange(Number.isFinite(parsed) && parsed >= 0 ? parsed : 0);
           }}
-          className="w-20 bg-zinc-950 border border-zinc-700/80 rounded-md px-2 py-1 text-right font-mono text-xs text-indigo-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
+          className="w-[72px] bg-zinc-950 border border-zinc-700/80 rounded-md px-2 py-1 text-right font-mono text-xs text-indigo-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
         />
-        {isPercent && <span className="text-[11px] font-mono text-zinc-400 w-3">%</span>}
+        <span className="text-[11px] font-mono text-zinc-400 w-3.5 text-left shrink-0">
+          {isPercent ? '%' : ''}
+        </span>
       </div>
     </div>
   );
@@ -119,13 +121,11 @@ const VISUAL_CHASE_SLOTS = [
 ];
 
 function ClassPortrait({ char, slotKey, badgeLabel, active = true }) {
-  const [extIdx, setExtIdx] = useState(0);
-  const candidates = [
+  const [stage, setStage] = useState(0); // 0: classes .webp, 1: classes .png, 2: avatar .png, 3: monogram
+  const classCandidates = [
     `./classes/${char.id}_${slotKey}.webp`,
     `./classes/${char.id}_${slotKey}.png`,
   ];
-
-  const hasImage = extIdx < candidates.length;
 
   return (
     <div
@@ -136,22 +136,35 @@ function ClassPortrait({ char, slotKey, badgeLabel, active = true }) {
         background: `radial-gradient(circle at 50% 35%, ${char.bgHex}55 0%, #090d16 82%)`,
       }}
     >
-      {hasImage ? (
+      {stage < classCandidates.length ? (
         <img
-          src={candidates[extIdx]}
+          src={classCandidates[stage]}
           alt={`${char.name} ${badgeLabel}`}
           loading="lazy"
-          onError={() => setExtIdx((i) => i + 1)}
+          onError={() => setStage((s) => s + 1)}
           className="w-full h-full object-cover object-top"
         />
-      ) : (
+      ) : stage === 2 ? (
         <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 p-1.5">
           <img
             src={`./avatars/${char.id}.png`}
             alt={char.name}
             loading="lazy"
+            onError={() => setStage(3)}
             className="w-10 h-10 rounded-full object-cover border border-white/15 shadow-md opacity-85"
           />
+          <span className="px-1.5 py-0.5 rounded bg-black/60 border border-white/10 text-[10px] font-mono font-bold text-zinc-200 tracking-wide">
+            {badgeLabel}
+          </span>
+        </div>
+      ) : (
+        <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 p-1.5">
+          <span
+            className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-extrabold border border-white/15 shadow-md"
+            style={{ backgroundColor: char.bgHex, color: char.textHex }}
+          >
+            {char.name.slice(0, 2).toUpperCase()}
+          </span>
           <span className="px-1.5 py-0.5 rounded bg-black/60 border border-white/10 text-[10px] font-mono font-bold text-zinc-200 tracking-wide">
             {badgeLabel}
           </span>
@@ -572,7 +585,7 @@ export function CollectionsTab({
                   Efeito de Coleção
                 </h3>
               </div>
-              <div className="p-3.5 space-y-2 max-h-[38vh] overflow-y-auto">
+              <div className="p-3.5 space-y-2">
                 {HERO_COLLECTION_FIELDS.map((field) => (
                   <StatInputRow
                     key={field.key}

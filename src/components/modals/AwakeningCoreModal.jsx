@@ -66,6 +66,9 @@ export function AwakeningCoreModal({
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={coreDef.label}
         className="w-full max-w-md rounded-2xl border border-indigo-500/40 bg-[#0d1322] shadow-2xl shadow-black/60 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
@@ -75,20 +78,20 @@ export function AwakeningCoreModal({
             <div
               className={`w-9 h-9 rotate-45 rounded-md border-2 flex items-center justify-center shrink-0 ${coreDef.accentClass}`}
             >
-              <div className="-rotate-45 text-xs font-black">◆</div>
+              <div className="-rotate-45 text-sm font-black">◆</div>
             </div>
             <div className="min-w-0">
-              <div className="text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">
+              <div className="text-xs uppercase tracking-wider text-zinc-400 font-semibold">
                 {node.branch === 'd1' ? 'Despertar 1' : 'Despertar - Liberação'}
               </div>
-              <h3 className="text-sm font-bold text-amber-300 truncate">[{coreDef.label}]</h3>
+              <h3 className="text-base font-bold text-amber-300 truncate">[{coreDef.label}]</h3>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Fechar"
-            className="w-7 h-7 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-xs"
+            className="w-8 h-8 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-sm"
           >
             ✕
           </button>
@@ -97,11 +100,11 @@ export function AwakeningCoreModal({
         <form onSubmit={handleConfirm} className="p-4 space-y-4">
           {/* Lista de Propriedade Existente */}
           <div className="space-y-1.5">
-            <div className="text-xs font-bold text-sky-300 flex items-center gap-1.5">
+            <div className="text-sm font-bold text-sky-300 flex items-center gap-1.5">
               <span>◆</span>
               <span>Propriedade Existente</span>
             </div>
-            <div className="rounded-xl border border-zinc-800 bg-[#070b14] p-1.5 space-y-1 max-h-60 overflow-y-auto">
+            <div className="rounded-xl border border-zinc-800 bg-[#070b14] p-1.5 space-y-1 max-h-64 overflow-y-auto">
               {coreDef.properties.map((prop) => {
                 const isSelected = prop.key === activePropDef.key;
                 const rangeLabel = prop.isPercent
@@ -113,19 +116,19 @@ export function AwakeningCoreModal({
                     key={prop.key}
                     type="button"
                     onClick={() => handleSelectProp(prop)}
-                    className={`w-full px-2.5 py-1.5 rounded-lg text-left text-xs flex items-center justify-between gap-2 transition-colors ${
+                    className={`w-full px-2.5 py-2 rounded-lg text-left text-sm flex items-center justify-between gap-2 transition-colors ${
                       isSelected
                         ? 'bg-amber-500/15 border border-amber-400/50 text-amber-200 font-semibold'
-                        : 'border border-transparent text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-200'
+                        : 'border border-transparent text-zinc-300 hover:bg-zinc-800/50 hover:text-white'
                     }`}
                   >
                     <span className="flex items-center gap-1.5 min-w-0 truncate">
-                      <span className="w-3.5 text-center shrink-0">
+                      <span className="w-4 text-center shrink-0">
                         {isSelected ? '✓' : ''}
                       </span>
                       <span className="truncate">{prop.label}</span>
                     </span>
-                    <span className="font-mono text-[11px] shrink-0 opacity-85">
+                    <span className="font-mono text-xs shrink-0 opacity-85">
                       {rangeLabel}
                     </span>
                   </button>
@@ -138,10 +141,10 @@ export function AwakeningCoreModal({
           {activePropDef && (
             <div className="rounded-xl border border-zinc-800 bg-[#090e1a] p-3 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-zinc-200 truncate">
+                <span className="text-sm font-semibold text-zinc-200 truncate">
                   {activePropDef.label}
                 </span>
-                <span className="font-mono text-sm font-black text-amber-300 shrink-0">
+                <span className="font-mono text-base font-black text-amber-300 shrink-0">
                   {formatCorePropertyValue(activePropDef, value)}
                 </span>
               </div>
@@ -157,18 +160,18 @@ export function AwakeningCoreModal({
               />
 
               <div className="flex items-center justify-between gap-2">
-                <div className="inline-flex items-center gap-1">
+                <div className="inline-flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => setValue(activePropDef.min)}
-                    className="px-2 py-1 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[11px] font-mono text-zinc-300"
+                    className="px-2.5 py-1 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-mono text-zinc-300"
                   >
                     Mín ({activePropDef.isPercent ? activePropDef.min.toFixed(2) : activePropDef.min})
                   </button>
                   <button
                     type="button"
                     onClick={() => setValue(activePropDef.max)}
-                    className="px-2 py-1 rounded-md bg-indigo-600/20 hover:bg-indigo-600/35 border border-indigo-400/45 text-[11px] font-mono text-indigo-200"
+                    className="px-2.5 py-1 rounded-md bg-indigo-600/20 hover:bg-indigo-600/35 border border-indigo-400/45 text-xs font-mono text-indigo-200"
                   >
                     Máx ({activePropDef.isPercent ? activePropDef.max.toFixed(2) : activePropDef.max})
                   </button>
@@ -183,10 +186,10 @@ export function AwakeningCoreModal({
                     value={value}
                     onChange={(e) => setValue(e.target.value === '' ? activePropDef.min : Number(e.target.value))}
                     onBlur={() => setValue(clampCoreValue(activePropDef, value))}
-                    className="w-24 bg-zinc-950 border border-indigo-500/50 rounded-lg px-2 py-1 text-right font-mono text-xs font-bold text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
+                    className="w-24 bg-zinc-950 border border-indigo-500/50 rounded-lg px-2 py-1 text-right font-mono text-sm font-bold text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
                   />
                   {activePropDef.isPercent && (
-                    <span className="text-xs font-mono text-zinc-400">%</span>
+                    <span className="text-sm font-mono text-zinc-400">%</span>
                   )}
                 </div>
               </div>
@@ -199,7 +202,7 @@ export function AwakeningCoreModal({
               <button
                 type="button"
                 onClick={onDeactivate}
-                className="px-3 py-2 rounded-xl text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/40 transition-colors"
+                className="px-3 py-2 rounded-xl text-sm font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/40 transition-colors"
               >
                 Desativar Núcleo
               </button>
@@ -211,13 +214,13 @@ export function AwakeningCoreModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-700 transition-colors"
+                className="px-3.5 py-2 rounded-xl text-sm font-semibold bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-700 transition-colors"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/30 transition-colors"
+                className="px-4 py-2 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/30 transition-colors"
               >
                 {isNodeActive ? 'Salvar' : 'Ativar Núcleo'}
               </button>

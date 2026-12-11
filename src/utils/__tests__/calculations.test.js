@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { CHARACTERS } from '../../constants/characters';
+import {
+  EQUIPMENT_SLOT_TO_VOID_PIECE,
+  isVoidEquipmentItem,
+} from '../../constants/equipmentCatalog';
 import { D1_STEPS, D2_STEPS, DEFAULT_WEEKLY_CRITERIA } from '../../constants/gameData';
 import {
   calculateAwakeningBonuses,
@@ -280,5 +284,19 @@ describe('calculations utilities', () => {
     expect(stats.counterMpCostReduction).toBe(15);
     expect(stats.equippedCount).toBe(4);
     expect(stats.totalAttack).toBeGreaterThan(0);
+  });
+
+  it('detects Void equipment items and maps all 12 Void armor/accessory slots to voidSet/voidAcc', () => {
+    expect(isVoidEquipmentItem({ id: 'eq_elmo_void', name: 'Elmo do Vazio (Void)' })).toBe(true);
+    expect(isVoidEquipmentItem({ id: 'custom_1', name: 'Asas do Vazio' })).toBe(true);
+    expect(isVoidEquipmentItem({ id: 'custom_2', name: 'Arma Void +17' })).toBe(true);
+    expect(isVoidEquipmentItem({ id: 'eq_elmo_berkas', name: 'Elmo de Berkas' })).toBe(false);
+    expect(isVoidEquipmentItem(null)).toBe(false);
+
+    expect(Object.keys(EQUIPMENT_SLOT_TO_VOID_PIECE)).toHaveLength(12);
+    expect(EQUIPMENT_SLOT_TO_VOID_PIECE.arma).toEqual({ group: 'voidSet', key: 'weapon' });
+    expect(EQUIPMENT_SLOT_TO_VOID_PIECE.elmo).toEqual({ group: 'voidSet', key: 'helm' });
+    expect(EQUIPMENT_SLOT_TO_VOID_PIECE.diadema).toEqual({ group: 'voidAcc', key: 'diadema' });
+    expect(EQUIPMENT_SLOT_TO_VOID_PIECE.escudos).toEqual({ group: 'voidAcc', key: 'escudos' });
   });
 });

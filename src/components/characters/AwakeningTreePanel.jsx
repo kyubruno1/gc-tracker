@@ -188,32 +188,32 @@ export function AwakeningTreePanel({ char, charState, updateCharacter }) {
     <div className="space-y-3">
       {/* Cabeçalho compacto com status D1 / D2 */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-400/40 text-sky-200 font-semibold">
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="px-3 py-1 rounded-lg bg-sky-500/15 border border-sky-400/40 text-sky-200 font-semibold">
             Despertar 1: <strong className="font-mono">{d1DoneCount}/{D1_TREE_NODES.length}</strong>
           </span>
-          <span className="px-2.5 py-1 rounded-lg bg-fuchsia-500/15 border border-fuchsia-400/40 text-fuchsia-200 font-semibold">
+          <span className="px-3 py-1 rounded-lg bg-fuchsia-500/15 border border-fuchsia-400/40 text-fuchsia-200 font-semibold">
             Despertar - Liberação: <strong className="font-mono">{d2DoneCount}/{D2_TREE_NODES.length}</strong>
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-[10px] text-zinc-400">
-          <span className="inline-flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-300">
+          <span className="inline-flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rotate-45 inline-block border border-amber-400 bg-amber-500/25" />
             Criação
           </span>
-          <span className="inline-flex items-center gap-1">
+          <span className="inline-flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rotate-45 inline-block border border-rose-400 bg-rose-500/25" />
             Destruição
           </span>
-          <span className="inline-flex items-center gap-1">
+          <span className="inline-flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rotate-45 inline-block border border-sky-400 bg-sky-500/25" />
             Harmonia
           </span>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-[1fr_270px] gap-4 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-[1fr_296px] gap-4 items-start">
         {/* ÁRVORE VISUAL DO DESPERTAR */}
         <div className="rounded-2xl border border-zinc-800/90 bg-gradient-to-br from-[#0b1224] via-[#0d152a] to-[#0a0f1c] p-3 overflow-x-auto relative">
           <div
@@ -221,10 +221,10 @@ export function AwakeningTreePanel({ char, charState, updateCharacter }) {
             style={{ width: AWAKENING_TREE_WIDTH, height: AWAKENING_TREE_HEIGHT }}
           >
             {/* Rótulos sutis das ramificações */}
-            <div className="absolute top-2 left-3 text-[10px] font-bold uppercase tracking-wider text-sky-300/70">
+            <div className="absolute top-2 left-3 text-xs font-bold uppercase tracking-wider text-sky-300/80">
               Despertar 1 (Caminho Superior)
             </div>
-            <div className="absolute bottom-2 left-3 text-[10px] font-bold uppercase tracking-wider text-fuchsia-300/70">
+            <div className="absolute bottom-2 left-3 text-xs font-bold uppercase tracking-wider text-fuchsia-300/80">
               Despertar - Liberação (requer até Skill 2 do D1)
             </div>
 
@@ -298,15 +298,15 @@ export function AwakeningTreePanel({ char, charState, updateCharacter }) {
                       <div className="-rotate-45 flex flex-col items-center justify-center leading-none">
                         {active ? (
                           <>
-                            <span className="text-[9px] font-bold uppercase text-white/85">
+                            <span className="text-[10px] font-bold uppercase text-white/85">
                               {isD1 ? `S${Math.floor(node.index / 4) + 1}` : `L${Math.floor(node.index / 2) + 1}`}
                             </span>
-                            <span className="text-[10px] font-mono font-black text-amber-300 mt-0.5">
+                            <span className="text-[11px] font-mono font-black text-amber-300 mt-0.5">
                               +{node.attack}
                             </span>
                           </>
                         ) : unlocked ? (
-                          <span className="text-[10px] font-mono font-bold text-indigo-200">
+                          <span className="text-[11px] font-mono font-bold text-indigo-200">
                             +{node.attack}
                           </span>
                         ) : (
@@ -358,11 +358,11 @@ export function AwakeningTreePanel({ char, charState, updateCharacter }) {
                   >
                     <div className="-rotate-45 flex items-center justify-center">
                       {active ? (
-                        <span className="text-[10px] font-black">◆</span>
+                        <span className="text-xs font-black">◆</span>
                       ) : unlocked ? (
-                        <span className="text-[10px] font-bold text-amber-200">+</span>
+                        <span className="text-xs font-bold text-amber-200">+</span>
                       ) : (
-                        <LockIcon className="w-3 h-3 text-zinc-500" />
+                        <LockIcon className="w-3.5 h-3.5 text-zinc-500" />
                       )}
                     </div>
                   </div>
@@ -375,29 +375,29 @@ export function AwakeningTreePanel({ char, charState, updateCharacter }) {
         {/* PAINEL LATERAL: ATRIBUTOS ATIVOS (estilo print 5) */}
         <div className="rounded-2xl border border-zinc-800/90 bg-[#0d1322]/95 overflow-hidden">
           <div className="px-3.5 py-2.5 bg-[#090d18] border-b border-zinc-800 flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-indigo-200">
+            <span className="text-sm font-bold uppercase tracking-wider text-indigo-200">
               Atributos Ativos
             </span>
-            <span className="text-[10px] font-mono text-zinc-400">
+            <span className="text-xs font-mono text-zinc-400">
               {bonuses.mainCores.length + bonuses.supportCores.length} ativos
             </span>
           </div>
 
-          <div className="p-3 space-y-3 max-h-[340px] overflow-y-auto text-xs">
+          <div className="p-3 space-y-3 max-h-[360px] overflow-y-auto text-sm">
             {/* [Núcleo Principal] */}
             <div className="space-y-1.5">
-              <div className="text-[11px] font-bold text-sky-300">[Núcleo Principal]</div>
+              <div className="text-xs font-bold text-sky-300">[Núcleo Principal]</div>
               {bonuses.mainCores.length === 0 ? (
-                <div className="text-[11px] text-zinc-500 italic">Nenhum núcleo principal ativo</div>
+                <div className="text-xs text-zinc-500 italic">Nenhum núcleo principal ativo</div>
               ) : (
                 <div className="space-y-1">
                   {bonuses.mainCores.map((item) => (
                     <div
                       key={item.nodeId}
-                      className="flex items-center justify-between gap-2 px-2 py-1 rounded-md bg-zinc-950/70 border border-zinc-800/70"
+                      className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md bg-zinc-950/70 border border-zinc-800/70"
                     >
                       <span className="flex items-center gap-1.5 text-zinc-200">
-                        <span className="text-sky-400 text-[10px]">◆</span>
+                        <span className="text-sky-400 text-xs">◆</span>
                         <span>Ataque</span>
                       </span>
                       <span className="font-mono font-bold text-white">+ {item.value}</span>
@@ -409,25 +409,28 @@ export function AwakeningTreePanel({ char, charState, updateCharacter }) {
 
             {/* [Núcleo de Apoio] */}
             <div className="space-y-1.5">
-              <div className="text-[11px] font-bold text-amber-300">[Núcleo de Apoio]</div>
+              <div className="text-xs font-bold text-amber-300">[Núcleo de Apoio]</div>
               {bonuses.supportCores.length === 0 ? (
-                <div className="text-[11px] text-zinc-500 italic">Nenhum núcleo de apoio configurado</div>
+                <div className="text-xs text-zinc-500 italic">Nenhum núcleo de apoio configurado</div>
               ) : (
                 <div className="space-y-1">
                   {bonuses.supportCores.map((item) => {
                     const targetNode = [...D1_TREE_NODES, ...D2_TREE_NODES].find(
                       (n) => n.id === item.nodeId
                     );
+                    const coreMeta = targetNode ? AWAKENING_CORE_TYPES[targetNode.coreType] : null;
+                    const diamondCls = coreMeta?.diamondColorClass || 'text-amber-400';
+
                     return (
                       <button
                         key={item.nodeId}
                         type="button"
                         onClick={() => targetNode && setEditingNode(targetNode)}
-                        className="w-full flex items-center justify-between gap-2 px-2 py-1 rounded-md bg-zinc-950/70 hover:bg-zinc-900 border border-zinc-800/70 text-left transition-colors"
+                        className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md bg-zinc-950/70 hover:bg-zinc-900 border border-zinc-800/70 text-left transition-colors"
                       >
-                        <span className="flex items-center gap-1.5 text-zinc-200 min-w-0">
-                          <span className="text-amber-400 text-[10px] shrink-0">◆</span>
-                          <span className="truncate">{item.label}</span>
+                        <span className="flex items-start gap-1.5 text-zinc-200 min-w-0">
+                          <span className={`${diamondCls} text-xs shrink-0 mt-0.5`}>◆</span>
+                          <span className="leading-snug break-words">{item.label}</span>
                         </span>
                         <span className="font-mono font-bold text-amber-200 shrink-0">
                           {item.isPercent ? `+ ${item.value.toFixed(2)}%` : `+ ${item.value}`}

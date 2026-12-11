@@ -40,6 +40,28 @@ export const ALL_EQUIPMENT_SLOTS = [
 
 export const ALL_EQUIPMENT_SLOT_KEYS = ALL_EQUIPMENT_SLOTS.map((s) => s.key);
 
+export const EQUIPMENT_SLOT_TO_VOID_PIECE = {
+  arma: { group: 'voidSet', key: 'weapon' },
+  elmo: { group: 'voidSet', key: 'helm' },
+  cota: { group: 'voidSet', key: 'upper' },
+  calca: { group: 'voidSet', key: 'lower' },
+  luva: { group: 'voidSet', key: 'gloves' },
+  bota: { group: 'voidSet', key: 'shoes' },
+  capa: { group: 'voidSet', key: 'cape' },
+  diadema: { group: 'voidAcc', key: 'diadema' },
+  mascara: { group: 'voidAcc', key: 'mascara' },
+  asas: { group: 'voidAcc', key: 'asas' },
+  facas: { group: 'voidAcc', key: 'facas' },
+  escudos: { group: 'voidAcc', key: 'escudos' },
+};
+
+export function isVoidEquipmentItem(item) {
+  if (!item || typeof item !== 'object') return false;
+  if (typeof item.id === 'string' && item.id.toLowerCase().includes('_void')) return true;
+  if (typeof item.name === 'string' && /(vazio|\bvoid\b)/i.test(item.name)) return true;
+  return false;
+}
+
 export const VISUAL_TRAJE_SLOT = { key: 'traje', label: 'Traje' };
 
 export const VISUAL_RIGHT_ROWS = [
