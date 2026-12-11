@@ -1,4 +1,9 @@
 import { CHARACTERS, LEGACY_POWER_RANGE_MAP, POWER_RANGES } from '../constants/characters';
+import {
+  ALL_AWAKENING_NODES,
+  clampCoreValue,
+  getCorePropertyDef,
+} from '../constants/awakeningCatalog';
 import { ALL_EQUIPMENT_SLOT_KEYS } from '../constants/equipmentCatalog';
 import {
   D1_STEPS,
@@ -94,6 +99,7 @@ export function createEmptyCharacterState() {
     awakening: {
       d1Checks: D1_STEPS.map(() => false),
       d2Checks: D2_STEPS.map(() => false),
+      coreProps: {},
     },
     milestones,
   };
@@ -262,6 +268,22 @@ export function sanitizeImportedData(raw, nowMs = Date.now()) {
       ? [0, 1, 2, 3, 4].map((idx) => sanitizeEquippedItem(saved.runeItems[idx]))
       : [null, null, null, null, null];
 
+    const rawCoreProps = saved.awakening?.coreProps;
+    const coreProps = {};
+    if (rawCoreProps && typeof rawCoreProps === 'object') {
+      for (const node of ALL_AWAKENING_NODES) {
+        if (node.kind !== 'core') continue;
+        const entry = rawCoreProps[node.id];
+        if (!entry || typeof entry !== 'object') continue;
+        const propDef = getCorePropertyDef(node.coreType, entry.statKey);
+        if (!propDef) continue;
+        coreProps[node.id] = {
+          statKey: propDef.key,
+          value: clampCoreValue(propDef, entry.value),
+        };
+      }
+    }
+
     characters[c.id] = {
       favorite: Boolean(saved.favorite),
       powerRange: validPower,
@@ -293,6 +315,7 @@ export function sanitizeImportedData(raw, nowMs = Date.now()) {
         d2Checks: Array.isArray(saved.awakening?.d2Checks)
           ? D2_STEPS.map((_, i) => Boolean(saved.awakening.d2Checks[i]))
           : D2_STEPS.map(() => false),
+        coreProps,
       },
       milestones: { ...base.milestones, ...(saved.milestones || {}) },
     };

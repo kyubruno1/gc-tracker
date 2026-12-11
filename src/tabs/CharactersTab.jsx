@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { AwakeningTreePanel } from '../components/characters/AwakeningTreePanel';
 import { EquipmentPickerModal } from '../components/modals/EquipmentPickerModal';
 import { CharacterAvatar } from '../components/ui/CharacterAvatar';
 import { RuneHeaderIcon } from '../components/ui/RuneHeaderIcon';
@@ -39,6 +40,16 @@ function SubTabIcon({ id }) {
           <circle cx="14.8" cy="7.5" r="1.8" />
           <circle cx="17.5" cy="11" r="1.7" />
           <path d="M12 11.5c-2.6 0-4.5 1.8-4.5 3.9 0 1.4 1.1 2.6 2.5 2.6h4c1.4 0 2.5-1.2 2.5-2.6 0-2.1-1.9-3.9-4.5-3.9z" />
+        </svg>
+      );
+    case 'awakening':
+      return (
+        <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2">
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M12 2l2.6 6.4L21 11l-6.4 2.6L12 20l-2.6-6.4L3 11l6.4-2.6L12 2z"
+          />
         </svg>
       );
     default:
@@ -763,6 +774,19 @@ export function CharactersTab({
                   </div>
                 </div>
               </div>
+            </div>
+          )}
+
+          {activeSubTab === 'awakening' && (
+            <div
+              style={stageBackgroundStyle}
+              className="relative overflow-hidden p-4 sm:p-5 transition-all duration-500"
+            >
+              <AwakeningTreePanel
+                char={selectedChar}
+                charState={charState}
+                updateCharacter={updateCharacter}
+              />
             </div>
           )}
 

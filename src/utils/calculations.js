@@ -7,6 +7,11 @@ import {
   WEEKLY_COLUMNS,
 } from '../constants/gameData';
 import { BOX_COST } from '../constants/storage';
+import {
+  ALL_AWAKENING_NODES,
+  clampCoreValue,
+  getCorePropertyDef,
+} from '../constants/awakeningCatalog';
 import { VISUAL_CHASE_CATALOG } from '../constants/visualChaseCatalog';
 import { createEmptyCharacterState } from './storage';
 import { calculateTotalAttack } from './totalAttack';
@@ -322,9 +327,65 @@ export function computeAccountCollectionBonuses(accountCollections) {
   return totals;
 }
 
+export function calculateAwakeningBonuses(awakening) {
+  const mainCores = [];
+  const supportCores = [];
+  const stats = {};
+
+  if (!awakening || typeof awakening !== 'object') {
+    return { mainCores, supportCores, stats };
+  }
+
+  const d1Checks = Array.isArray(awakening.d1Checks) ? awakening.d1Checks : [];
+  const d2Checks = Array.isArray(awakening.d2Checks) ? awakening.d2Checks : [];
+  const coreProps = awakening.coreProps && typeof awakening.coreProps === 'object'
+    ? awakening.coreProps
+    : {};
+
+  for (const node of ALL_AWAKENING_NODES) {
+    const active = node.branch === 'd1' ? Boolean(d1Checks[node.index]) : Boolean(d2Checks[node.index]);
+    if (!active) continue;
+
+    if (node.kind === 'skill') {
+      mainCores.push({
+        nodeId: node.id,
+        branch: node.branch,
+        label: node.label,
+        statKey: 'attack',
+        value: node.attack,
+      });
+      stats.attack = (stats.attack || 0) + node.attack;
+    } else if (node.kind === 'core') {
+      const entry = coreProps[node.id];
+      const propDef = entry ? getCorePropertyDef(node.coreType, entry.statKey) : null;
+      if (propDef) {
+        const val = clampCoreValue(propDef, entry.value);
+        supportCores.push({
+          nodeId: node.id,
+          branch: node.branch,
+          coreType: node.coreType,
+          statKey: propDef.key,
+          label: propDef.label,
+          isPercent: propDef.isPercent,
+          value: val,
+        });
+        stats[propDef.key] = (stats[propDef.key] || 0) + val;
+      }
+    }
+  }
+
+  for (const [k, v] of Object.entries(stats)) {
+    if (!Number.isInteger(v)) {
+      stats[k] = Math.round(v * 100) / 100;
+    }
+  }
+
+  return { mainCores, supportCores, stats };
+}
+
 /**
  * Calcula os atributos agregados e o Ataque Total do personagem com base nos slots equipados
- * + bônus globais de Coleções da Conta, usando a fórmula oficial de Total-Attack-BR (MP vs AP).
+ * + bônus de Despertar + bônus globais de Coleções da Conta, usando a fórmula oficial de Total-Attack-BR (MP vs AP).
  */
 export function calculateCharacterStats(charState, characterType = 'MP', accountCollections = null) {
   const base = {
@@ -397,6 +458,14 @@ export function calculateCharacterStats(charState, characterType = 'MP', account
         collectStats(item);
       }
     });
+  }
+
+  // Soma bônus de Despertar (Núcleo Principal + Núcleos de Apoio configurados)
+  const awakeningBonuses = calculateAwakeningBonuses(charState.awakening);
+  for (const [key, val] of Object.entries(awakeningBonuses.stats)) {
+    if (key in base && Number.isFinite(val)) {
+      base[key] += val;
+    }
   }
 
   // Soma bônus globais de Coleções da Conta (Cartas, Heróis de Vermécia, Visual Chase)
