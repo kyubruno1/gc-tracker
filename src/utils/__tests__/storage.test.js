@@ -77,4 +77,35 @@ describe('storage utilities', () => {
     expect(reset.characters.arme.weekly.voidArmor).toBe(false);
     expect(reset.characters.arme.voidSet.weapon).toBe(true);
   });
+
+  it('sanitizes equipment, visual, pet, and runeItems cleanly', () => {
+    const now = Date.UTC(2026, 11, 10, 12, 0, 0);
+    const sanitized = sanitizeImportedData(
+      {
+        lastWeeklyResetMs: getLatestWednesdayResetMs(now),
+        characters: {
+          elesis: {
+            equipment: {
+              elmo: { id: 'eq_elmo_void', name: 'Elmo do Vazio', tier: 'Endgame', stats: { attack: 500 } },
+              cota: { name: '   ' }, // invalid empty name -> null
+            },
+            visual: {
+              asas: { name: 'Asas SR' },
+            },
+            pet: { id: 'pet_sirius', name: 'Sirius' },
+            runeItems: [{ id: 'r1', name: 'Runa da Raiva' }],
+          },
+        },
+      },
+      now
+    );
+
+    const elesis = sanitized.characters.elesis;
+    expect(elesis.equipment.elmo?.name).toBe('Elmo do Vazio');
+    expect(elesis.equipment.cota).toBeNull();
+    expect(elesis.visual.asas?.name).toBe('Asas SR');
+    expect(elesis.pet?.name).toBe('Sirius');
+    expect(elesis.runeItems[0]?.name).toBe('Runa da Raiva');
+    expect(elesis.runeItems[1]).toBeNull();
+  });
 });

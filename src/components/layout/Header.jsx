@@ -200,7 +200,7 @@ export function Header({
             </kbd>{' '}
             a{' '}
             <kbd className="px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-700 font-mono text-[10px] text-zinc-200">
-              9
+              0
             </kbd>{' '}
             correspondente para ir direto para a aba.
           </span>
@@ -230,7 +230,7 @@ export function Header({
 
         <div className="flex items-center gap-1.5 overflow-x-auto">
           {TABS.map((tab, idx) => {
-            const tabNumber = idx + 1;
+            const tabNumber = idx === 9 ? 0 : idx + 1;
             const active = activeTab === tab.id;
             const isWeekly = tab.id === 'weekly';
             const tabClass = active
