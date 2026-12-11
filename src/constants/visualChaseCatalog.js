@@ -60,6 +60,27 @@ export const VISUAL_CHASE_CATALOG = {
     '4': { name: 'Inquisidor', statKey: 'gpBonus', amount: 0.5 },
     awk: { name: 'Despertar', statKey: 'critDamage', amount: 0.5 },
   },
+  amy: {
+    '1': { name: 'Dançarina', statKey: 'attack', amount: 50 },
+    '2': { name: 'Musa', statKey: 'expBonus', amount: 0.5 },
+    '3': { name: 'Diva', statKey: 'mpRecovery', amount: 0.5 },
+    '4': { name: 'Superstar', statKey: 'critDamage', amount: 0.5 },
+    awk: { name: 'Despertar', statKey: 'specialAttack', amount: 40 },
+  },
+  jin: {
+    '1': { name: 'Lutador', statKey: 'attack', amount: 50 },
+    '2': { name: 'Mestre', statKey: 'specialAttack', amount: 40 },
+    '3': { name: 'Monge', statKey: 'hp', amount: 30 },
+    '4': { name: 'Iluminado', statKey: 'hpRecovery', amount: 2.0 },
+    awk: { name: 'Despertar', statKey: 'critDamage', amount: 0.5 },
+  },
+  sieghart: {
+    '1': { name: 'Gladiador', statKey: 'expBonus', amount: 0.5 },
+    '2': { name: 'Comandante', statKey: 'defense', amount: 30 },
+    '3': { name: 'General', statKey: 'gpBonus', amount: 0.5 },
+    '4': { name: 'Avatar', statKey: 'critDamageReduction', amount: 0.8 },
+    awk: { name: 'Despertar', statKey: 'attack', amount: 50 },
+  },
 };
 
 export function formatVisualChaseReward(entry) {
