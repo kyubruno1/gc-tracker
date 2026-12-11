@@ -40,7 +40,38 @@ export const ALL_EQUIPMENT_SLOTS = [
 
 export const ALL_EQUIPMENT_SLOT_KEYS = ALL_EQUIPMENT_SLOTS.map((s) => s.key);
 
+export const VISUAL_TRAJE_SLOT = { key: 'traje', label: 'Traje' };
+
+export const VISUAL_RIGHT_ROWS = [
+  [
+    { key: 'arma1', label: 'Arma 1ª' },
+    { key: 'arma2', label: 'Arma 2ª' },
+  ],
+  [
+    { key: 'arma3', label: 'Arma 3ª' },
+    { key: 'arma4', label: 'Arma 4ª' },
+  ],
+  [null, { key: 'diadema', label: 'Diadema' }],
+  [
+    { key: 'mascara', label: 'Máscara' },
+    { key: 'colar', label: 'Colar' },
+  ],
+  [
+    { key: 'asas', label: 'Asas' },
+    { key: 'tornozeleira', label: 'Tornozeleira' },
+  ],
+  [null, { key: 'facas', label: 'Facas' }],
+  [null, { key: 'escudos', label: 'Escudos' }],
+];
+
+export const ALL_VISUAL_SLOT_KEYS = [
+  ...EQUIPMENT_LEFT_SLOTS.map((s) => s.key),
+  VISUAL_TRAJE_SLOT.key,
+  ...VISUAL_RIGHT_ROWS.flat().filter(Boolean).map((s) => s.key),
+];
+
 export const PET_SLOT = { key: 'pet', label: 'Pet' };
+export const TITLE_SLOT = { key: 'title', label: 'Título' };
 
 export const RUNE_SLOTS = [0, 1, 2, 3, 4].map((index) => ({
   index,
@@ -161,6 +192,13 @@ export const DEFAULT_SLOT_ITEMS = {
       { id: 'rune_raiva', name: 'Runa da Raiva', tier: 'Endgame', stats: { attack: 1800, specialAttack: 750, critChance: 3.5, critDamage: 18, allSkillDmg: 5 } },
       { id: 'rune_furia', name: 'Runa da Fúria', tier: 'Lendário', stats: { attack: 1250, specialAttack: 500, critChance: 2.5, critDamage: 12 } },
       { id: 'rune_resistencia', name: 'Runa da Resistência', tier: 'Lendário', stats: { defense: 1100, hp: 950, critDamageReduction: 6, hpRecovery: 4 } },
+    ],
+  },
+  title: {
+    title: [
+      { id: 'title_apocalipse', name: 'Apocalipse do Mundo', tier: 'Endgame', stats: { attack: 1200, specialAttack: 650, critChance: 4.0, critDamage: 20, bossDmg: 10, contaminationResist: 10 } },
+      { id: 'title_void', name: 'Conquistador do Vazio', tier: 'Endgame', stats: { attack: 1500, specialAttack: 800, critChance: 4.5, critDamage: 24, allSkillDmg: 5, bossDmg: 12 } },
+      { id: 'title_berkas', name: 'Matador de Berkas', tier: 'Lendário', stats: { attack: 750, defense: 450, hp: 450, critChance: 2.5, critDamage: 12, expBonus: 5 } },
     ],
   },
 };

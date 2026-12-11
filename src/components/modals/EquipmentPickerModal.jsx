@@ -6,6 +6,7 @@ const CATEGORY_LABELS = {
   visual: 'Visual',
   pet: 'Pet',
   runes: 'Runas',
+  title: 'Título',
 };
 
 export function EquipmentPickerModal({
