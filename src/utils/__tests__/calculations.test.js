@@ -3,6 +3,7 @@ import { CHARACTERS } from '../../constants/characters';
 import { D1_STEPS, D2_STEPS, DEFAULT_WEEKLY_CRITERIA } from '../../constants/gameData';
 import {
   calculateAwakeningWeeksRemaining,
+  calculateCharacterStats,
   computeAccountSummary,
   formatAccountSummaryText,
   isWeeklyCompleteForChar,
@@ -54,5 +55,24 @@ describe('calculations utilities', () => {
     const text = formatAccountSummaryText(summary, CHARACTERS.length);
     expect(text).toContain('1.000.015 Núcleos Dim.');
     expect(text).toContain('1 caixa');
+  });
+
+  it('aggregates character equipment, visual, pet, and active rune stats', () => {
+    const initial = createInitialData(Date.UTC(2026, 11, 10, 12, 0, 0));
+    const elesis = initial.characters.elesis;
+    elesis.equipment.elmo = { id: 'e1', name: 'Elmo Void', stats: { attack: 10000, defense: 2000 } };
+    elesis.visual.elmo = { id: 'v1', name: 'Visual SR', stats: { critChance: 5.5 } };
+    elesis.pet = { id: 'p1', name: 'Sirius', stats: { specialAttack: 1000 } };
+    elesis.wrathRunes[0] = true;
+    elesis.runeItems[0] = { id: 'r1', name: 'Runa da Raiva', stats: { hp: 500 } };
+
+    const stats = calculateCharacterStats(elesis);
+    expect(stats.equippedCount).toBe(4);
+    expect(stats.attack).toBe(10000);
+    expect(stats.defense).toBe(2000);
+    expect(stats.critChance).toBe(5.5);
+    expect(stats.specialAttack).toBe(1000);
+    expect(stats.hp).toBe(500);
+    expect(stats.totalAttack).toBe(11050);
   });
 });

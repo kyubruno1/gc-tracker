@@ -1,4 +1,5 @@
 import { CHARACTERS, LEGACY_POWER_RANGE_MAP, POWER_RANGES } from '../constants/characters';
+import { ALL_EQUIPMENT_SLOT_KEYS } from '../constants/equipmentCatalog';
 import {
   D1_STEPS,
   D2_STEPS,
@@ -13,6 +14,26 @@ import {
   WEEKLY_CRITERIA_KEY,
 } from '../constants/storage';
 import { getLatestWednesdayResetMs } from './dateReset';
+
+function createEmptyEquipmentSlots() {
+  const slots = {};
+  for (const key of ALL_EQUIPMENT_SLOT_KEYS) {
+    slots[key] = null;
+  }
+  return slots;
+}
+
+function sanitizeEquippedItem(item) {
+  if (!item || typeof item !== 'object') return null;
+  const name = typeof item.name === 'string' ? item.name.trim() : '';
+  if (!name) return null;
+  return {
+    id: typeof item.id === 'string' && item.id ? item.id : `custom_${name.toLowerCase().replace(/\s+/g, '_')}`,
+    name,
+    tier: typeof item.tier === 'string' ? item.tier : '',
+    stats: item.stats && typeof item.stats === 'object' ? { ...item.stats } : {},
+  };
+}
 
 export function createEmptyCharacterState() {
   const milestones = {};
@@ -65,6 +86,10 @@ export function createEmptyCharacterState() {
       accHalf: 0,
     },
     wrathRunes: [false, false, false, false, false],
+    runeItems: [null, null, null, null, null],
+    equipment: createEmptyEquipmentSlots(),
+    visual: createEmptyEquipmentSlots(),
+    pet: null,
     awakening: {
       d1Checks: D1_STEPS.map(() => false),
       d2Checks: D2_STEPS.map(() => false),
@@ -161,6 +186,17 @@ export function sanitizeImportedData(raw, nowMs = Date.now()) {
       return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
     };
 
+    const equipment = createEmptyEquipmentSlots();
+    const visual = createEmptyEquipmentSlots();
+    for (const slotKey of ALL_EQUIPMENT_SLOT_KEYS) {
+      equipment[slotKey] = sanitizeEquippedItem(saved.equipment?.[slotKey]);
+      visual[slotKey] = sanitizeEquippedItem(saved.visual?.[slotKey]);
+    }
+
+    const runeItems = Array.isArray(saved.runeItems)
+      ? [0, 1, 2, 3, 4].map((idx) => sanitizeEquippedItem(saved.runeItems[idx]))
+      : [null, null, null, null, null];
+
     characters[c.id] = {
       favorite: Boolean(saved.favorite),
       powerRange: validPower,
@@ -181,6 +217,10 @@ export function sanitizeImportedData(raw, nowMs = Date.now()) {
         accHalf: safeNum(saved.voidCalc?.accHalf ?? saved.voidCalc?.accExtra),
       },
       wrathRunes: runes,
+      runeItems,
+      equipment,
+      visual,
+      pet: sanitizeEquippedItem(saved.pet),
       awakening: {
         d1Checks: Array.isArray(saved.awakening?.d1Checks)
           ? D1_STEPS.map((_, i) => Boolean(saved.awakening.d1Checks[i]))

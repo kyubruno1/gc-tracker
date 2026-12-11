@@ -186,3 +186,84 @@ export function formatAccountSummaryText(accountSummary, totalChars) {
   ];
   return lines.join('\n');
 }
+
+/**
+ * Calcula os atributos agregados e o Ataque Total do personagem com base nos slots equipados.
+ * A fórmula final de Ataque Total poderá ser ajustada aqui assim que o cálculo exato for definido.
+ */
+export function calculateCharacterStats(charState) {
+  const base = {
+    attack: 0,
+    defense: 0,
+    hp: 0,
+    critChance: 0,
+    critDamage: 0,
+    critDamageReduction: 0,
+    specialAttack: 0,
+    specialDefense: 0,
+    hpRecovery: 0,
+    mpRecovery: 0,
+    hellSpearChance: 0,
+    mpCostReduction: 0,
+    hellSpearDamage: 0,
+    expBonus: 0,
+    contaminationResist: 0,
+    gpBonus: 0,
+  };
+
+  if (!charState) {
+    return { ...base, totalAttack: 0, equippedCount: 0, rank: 'F' };
+  }
+
+  let equippedCount = 0;
+  const collectStats = (item) => {
+    if (!item || typeof item !== 'object') return;
+    equippedCount += 1;
+    const s = item.stats || {};
+    for (const key of Object.keys(base)) {
+      const val = Number(s[key]);
+      if (Number.isFinite(val)) {
+        base[key] += val;
+      }
+    }
+  };
+
+  if (charState.equipment && typeof charState.equipment === 'object') {
+    Object.values(charState.equipment).forEach(collectStats);
+  }
+  if (charState.visual && typeof charState.visual === 'object') {
+    Object.values(charState.visual).forEach(collectStats);
+  }
+  if (charState.pet) {
+    collectStats(charState.pet);
+  }
+  if (Array.isArray(charState.runeItems)) {
+    charState.runeItems.forEach((item, idx) => {
+      if (charState.wrathRunes?.[idx] && item) {
+        collectStats(item);
+      }
+    });
+  }
+
+  // Cálculo provisório de Ataque Total (pronto para receber a fórmula definitiva)
+  const totalAttack = Math.round(
+    base.attack + base.specialAttack * 0.5 + base.defense * 0.25 + base.hp * 0.1
+  );
+
+  const getRank = (atk) => {
+    if (atk >= 100000) return 'SS';
+    if (atk >= 60000) return 'S+';
+    if (atk >= 30000) return 'S';
+    if (atk >= 15000) return 'A+';
+    if (atk > 0) return 'A';
+    return '—';
+  };
+
+  return {
+    ...base,
+    totalAttack,
+    equippedCount,
+    rank: getRank(totalAttack),
+  };
+}
+

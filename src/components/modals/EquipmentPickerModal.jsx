@@ -1,0 +1,202 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { getCatalogItemsForSlot } from '../../constants/equipmentCatalog';
+
+const CATEGORY_LABELS = {
+  equipment: 'Equipamento',
+  visual: 'Visual',
+  pet: 'Pet',
+  runes: 'Runas',
+};
+
+export function EquipmentPickerModal({
+  open,
+  characterName,
+  category,
+  slotKey,
+  slotLabel,
+  currentItem,
+  onSelect,
+  onClear,
+  onClose,
+}) {
+  const [query, setQuery] = useState('');
+  const [customName, setCustomName] = useState('');
+
+  useEffect(() => {
+    if (open) {
+      setQuery('');
+      setCustomName('');
+    }
+  }, [open, category, slotKey]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [open, onClose]);
+
+  const catalogItems = useMemo(
+    () => (open ? getCatalogItemsForSlot(category, slotKey) : []),
+    [open, category, slotKey]
+  );
+
+  const filteredItems = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return catalogItems;
+    return catalogItems.filter(
+      (item) =>
+        item.name.toLowerCase().includes(q) ||
+        (item.tier && item.tier.toLowerCase().includes(q))
+    );
+  }, [catalogItems, query]);
+
+  if (!open) return null;
+
+  const handleCustomSubmit = (e) => {
+    e.preventDefault();
+    const trimmed = customName.trim();
+    if (!trimmed) return;
+    onSelect({
+      id: `custom_${category}_${slotKey}_${Date.now()}`,
+      name: trimmed,
+      tier: 'Personalizado',
+      stats: {},
+    });
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-lg rounded-2xl border border-zinc-800 bg-[#111827] text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-800 bg-[#0d1320]">
+          <div>
+            <div className="text-[11px] uppercase tracking-wider text-indigo-300 font-semibold">
+              {CATEGORY_LABELS[category] || category} • {characterName}
+            </div>
+            <h3 className="text-base font-bold text-white mt-0.5">
+              Selecionar {slotLabel}
+            </h3>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Fechar seletor"
+            className="text-zinc-400 hover:text-white px-2 py-1 rounded-lg hover:bg-zinc-800 text-sm font-bold"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div className="p-4 space-y-3 overflow-y-auto flex-1">
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={`Buscar ${slotLabel.toLowerCase()} na lista...`}
+            autoFocus
+            className="w-full bg-zinc-950 border border-zinc-800 hover:border-zinc-700 rounded-lg px-3 py-2 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
+          />
+
+          <div className="space-y-1.5">
+            {filteredItems.length === 0 ? (
+              <div className="rounded-xl border border-zinc-800/80 bg-zinc-950/60 p-4 text-center text-xs text-zinc-400">
+                Nenhum item encontrado para &ldquo;{query}&rdquo;.
+              </div>
+            ) : (
+              filteredItems.map((item) => {
+                const isSelected = currentItem?.id === item.id || currentItem?.name === item.name;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => onSelect(item)}
+                    className={`w-full text-left px-3.5 py-2.5 rounded-xl border transition-all flex items-center justify-between gap-3 ${
+                      isSelected
+                        ? 'bg-indigo-600/25 border-indigo-400/70 text-white shadow-sm'
+                        : 'bg-zinc-950/75 border-zinc-800/90 text-zinc-200 hover:bg-zinc-900 hover:border-indigo-500/45'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs sm:text-sm font-semibold truncate">{item.name}</div>
+                      {item.tier && (
+                        <span className="inline-block mt-0.5 text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-900 text-zinc-400 border border-zinc-800">
+                          {item.tier}
+                        </span>
+                      )}
+                    </div>
+                    {isSelected ? (
+                      <span className="text-[11px] font-semibold text-emerald-300 shrink-0">
+                        Equipado
+                      </span>
+                    ) : (
+                      <span className="text-[11px] font-medium text-indigo-300 shrink-0">
+                        Equipar
+                      </span>
+                    )}
+                  </button>
+                );
+              })
+            )}
+          </div>
+
+          <form
+            onSubmit={handleCustomSubmit}
+            className="pt-2 border-t border-zinc-800/80 space-y-2"
+          >
+            <label className="block text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">
+              Ou informe um item personalizado
+            </label>
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={customName}
+                onChange={(e) => setCustomName(e.target.value)}
+                placeholder="Nome do equipamento..."
+                className="flex-1 bg-zinc-950 border border-zinc-800 hover:border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
+              />
+              <button
+                type="submit"
+                disabled={!customName.trim()}
+                className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white transition-colors shrink-0"
+              >
+                Usar
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div className="px-5 py-3.5 border-t border-zinc-800 bg-[#0d1320] flex items-center justify-between gap-2">
+          {currentItem ? (
+            <button
+              type="button"
+              onClick={onClear}
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600/20 hover:bg-rose-600/30 text-rose-200 border border-rose-500/45 transition-colors"
+            >
+              Remover equipamento
+            </button>
+          ) : (
+            <span className="text-[11px] text-zinc-500">Slot atualmente vazio</span>
+          )}
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700 transition-colors"
+          >
+            Fechar
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

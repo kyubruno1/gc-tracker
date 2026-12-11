@@ -48,8 +48,14 @@ export function useKeyboardShortcuts({
         return;
       }
 
+      if (e.key === '0' && TABS.length >= 10) {
+        e.preventDefault();
+        setActiveTab(TABS[9].id);
+        return;
+      }
+
       const num = Number(e.key);
-      if (num >= 1 && num <= TABS.length) {
+      if (num >= 1 && num <= Math.min(9, TABS.length)) {
         e.preventDefault();
         setActiveTab(TABS[num - 1].id);
       }

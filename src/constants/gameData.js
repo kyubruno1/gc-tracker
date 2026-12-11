@@ -70,6 +70,7 @@ export const DEFAULT_WEEKLY_CRITERIA = {
 };
 
 export const TABS = [
+  { id: 'characters', label: 'Personagens' },
   { id: 'milestones', label: 'Marcos' },
   { id: 'weekly', label: 'Semanais' },
   { id: 'voidCalc', label: 'Calculadora Void' },

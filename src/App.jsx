@@ -15,6 +15,7 @@ import { useCloudSync } from './hooks/useCloudSync';
 import { useDragReorder } from './hooks/useDragReorder';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { AwakeningTab } from './tabs/AwakeningTab';
+import { CharactersTab } from './tabs/CharactersTab';
 import { EarringsTab } from './tabs/EarringsTab';
 import { MilestonesTab } from './tabs/MilestonesTab';
 import { RunesTab } from './tabs/RunesTab';
@@ -558,6 +559,12 @@ export default function App() {
           </div>
         ) : (
           <>
+            {activeTab === 'characters' && (
+              <CharactersTab
+                {...sharedTabProps}
+                setCharacterPowerRange={setCharacterPowerRange}
+              />
+            )}
             {activeTab === 'weekly' && (
               <WeeklyTab
                 {...sharedTabProps}
@@ -585,7 +592,7 @@ export default function App() {
 
       <footer className="border-t border-zinc-800/80 bg-[#0d1320] py-3 px-4 text-center text-xs text-zinc-500">
         Arraste qualquer linha de personagem para reordenar • Atalhos: <span className="font-mono text-zinc-400">/</span> buscar,{' '}
-        <span className="font-mono text-zinc-400">1-9</span> abas, <span className="font-mono text-zinc-400">Esc</span> limpar • Dados salvos automaticamente no navegador
+        <span className="font-mono text-zinc-400">1-0</span> abas, <span className="font-mono text-zinc-400">Esc</span> limpar • Dados salvos automaticamente no navegador
       </footer>
 
       <ConfirmModal
