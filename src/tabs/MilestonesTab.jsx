@@ -13,7 +13,7 @@ const MILESTONE_COLS = [
   { key: 'quatroSkill', label: '4 Skill' },
   { key: 'esquiva2', label: 'Esquiva 2' },
   { key: 'despertar1', label: 'Despertar 1' },
-  { key: 'despertar2', label: 'Despertar 2' },
+  { key: 'despertar2', label: 'Despertar Liberação' },
   ...MILESTONE_KEYS.filter(
     (m) =>
       ![

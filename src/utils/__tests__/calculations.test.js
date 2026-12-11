@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CHARACTERS } from '../../constants/characters';
 import { D1_STEPS, D2_STEPS, DEFAULT_WEEKLY_CRITERIA } from '../../constants/gameData';
 import {
+  calculateAwakeningBonuses,
   calculateAwakeningWeeksRemaining,
   calculateCharacterStats,
   calculateMonsterCardBonuses,
@@ -174,5 +175,36 @@ describe('calculations utilities', () => {
     expect(bonuses.hpRecovery).toBe(4.0); // Lass 1 + Ronan 2
     expect(bonuses.mpRecovery).toBe(1.0); // Ryan 2 + Ereb 2
     expect(bonuses.critChance).toBe(0.3); // Ryan 4
+  });
+
+  it('calculates Awakening main skill attacks and Support Core bonuses into character stats', () => {
+    const initial = createInitialData(Date.UTC(2026, 11, 10, 12, 0, 0));
+    const lass = initial.characters.lass;
+    // Activate D1 up to Skill 3 (d1_0..d1_8) + D2 Skill 1 (d2_0)
+    for (let i = 0; i <= 8; i += 1) lass.awakening.d1Checks[i] = true;
+    lass.awakening.d2Checks[0] = true;
+    lass.awakening.coreProps = {
+      d1_1: { statKey: 'specialAttack', value: 499 },
+      d1_2: { statKey: 'critDamage', value: 22.24 },
+      d1_3: { statKey: 'allSkillDmg', value: 2.24 },
+      d1_5: { statKey: 'attack', value: 304 },
+      d1_6: { statKey: 'critDamage', value: 20.2 },
+      d1_7: { statKey: 'mp4Dmg', value: 4.78 },
+    };
+
+    const awk = calculateAwakeningBonuses(lass.awakening);
+    // Main cores: D1 S1(50) + S2(100) + S3(150) + D2 L1(50) = 350, plus support core attack 304 = 654
+    expect(awk.mainCores).toHaveLength(4);
+    expect(awk.supportCores).toHaveLength(6);
+    expect(awk.stats.attack).toBe(654);
+    expect(awk.stats.specialAttack).toBe(499);
+    expect(awk.stats.critDamage).toBe(42.44);
+    expect(awk.stats.allSkillDmg).toBe(2.24);
+    expect(awk.stats.mp4Dmg).toBe(4.78);
+
+    const stats = calculateCharacterStats(lass, 'MP');
+    expect(stats.attack).toBe(654);
+    expect(stats.critDamage).toBe(42.44);
+    expect(stats.totalAttack).toBeGreaterThan(0);
   });
 });

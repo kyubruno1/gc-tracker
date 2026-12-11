@@ -1,0 +1,230 @@
+import React, { useEffect, useState } from 'react';
+import {
+  AWAKENING_CORE_TYPES,
+  clampCoreValue,
+  formatCorePropertyValue,
+} from '../../constants/awakeningCatalog';
+
+export function AwakeningCoreModal({
+  node,
+  currentProp,
+  isNodeActive,
+  onSave,
+  onDeactivate,
+  onClose,
+}) {
+  const coreDef = node ? AWAKENING_CORE_TYPES[node.coreType] : null;
+  const firstProp = coreDef?.properties?.[0];
+
+  const [selectedKey, setSelectedKey] = useState(
+    () => currentProp?.statKey || firstProp?.key || ''
+  );
+  const [value, setValue] = useState(() => {
+    const initialDef =
+      coreDef?.properties?.find((p) => p.key === (currentProp?.statKey || firstProp?.key)) ||
+      firstProp;
+    if (!initialDef) return 0;
+    return currentProp?.value !== undefined
+      ? clampCoreValue(initialDef, currentProp.value)
+      : initialDef.max;
+  });
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
+  if (!node || !coreDef) return null;
+
+  const activePropDef =
+    coreDef.properties.find((p) => p.key === selectedKey) || coreDef.properties[0];
+
+  const handleSelectProp = (propDef) => {
+    setSelectedKey(propDef.key);
+    if (currentProp?.statKey === propDef.key && currentProp?.value !== undefined) {
+      setValue(clampCoreValue(propDef, currentProp.value));
+    } else {
+      setValue(propDef.max);
+    }
+  };
+
+  const handleConfirm = (e) => {
+    e.preventDefault();
+    if (!activePropDef) return;
+    onSave({
+      statKey: activePropDef.key,
+      value: clampCoreValue(activePropDef, value),
+    });
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-md rounded-2xl border border-indigo-500/40 bg-[#0d1322] shadow-2xl shadow-black/60 overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Cabeçalho com emblema do Núcleo */}
+        <div className="px-5 py-4 bg-gradient-to-b from-indigo-950/70 to-[#0d1322] border-b border-zinc-800 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              className={`w-9 h-9 rotate-45 rounded-md border-2 flex items-center justify-center shrink-0 ${coreDef.accentClass}`}
+            >
+              <div className="-rotate-45 text-xs font-black">◆</div>
+            </div>
+            <div className="min-w-0">
+              <div className="text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">
+                {node.branch === 'd1' ? 'Despertar 1' : 'Despertar - Liberação'}
+              </div>
+              <h3 className="text-sm font-bold text-amber-300 truncate">[{coreDef.label}]</h3>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Fechar"
+            className="w-7 h-7 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-xs"
+          >
+            ✕
+          </button>
+        </div>
+
+        <form onSubmit={handleConfirm} className="p-4 space-y-4">
+          {/* Lista de Propriedade Existente */}
+          <div className="space-y-1.5">
+            <div className="text-xs font-bold text-sky-300 flex items-center gap-1.5">
+              <span>◆</span>
+              <span>Propriedade Existente</span>
+            </div>
+            <div className="rounded-xl border border-zinc-800 bg-[#070b14] p-1.5 space-y-1 max-h-60 overflow-y-auto">
+              {coreDef.properties.map((prop) => {
+                const isSelected = prop.key === activePropDef.key;
+                const rangeLabel = prop.isPercent
+                  ? `(${prop.min.toFixed(2)} ~ ${prop.max.toFixed(2)})%`
+                  : `(${prop.min} ~ ${prop.max})`;
+
+                return (
+                  <button
+                    key={prop.key}
+                    type="button"
+                    onClick={() => handleSelectProp(prop)}
+                    className={`w-full px-2.5 py-1.5 rounded-lg text-left text-xs flex items-center justify-between gap-2 transition-colors ${
+                      isSelected
+                        ? 'bg-amber-500/15 border border-amber-400/50 text-amber-200 font-semibold'
+                        : 'border border-transparent text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-200'
+                    }`}
+                  >
+                    <span className="flex items-center gap-1.5 min-w-0 truncate">
+                      <span className="w-3.5 text-center shrink-0">
+                        {isSelected ? '✓' : ''}
+                      </span>
+                      <span className="truncate">{prop.label}</span>
+                    </span>
+                    <span className="font-mono text-[11px] shrink-0 opacity-85">
+                      {rangeLabel}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Controle do Valor Móvel (min ~ max) */}
+          {activePropDef && (
+            <div className="rounded-xl border border-zinc-800 bg-[#090e1a] p-3 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-zinc-200 truncate">
+                  {activePropDef.label}
+                </span>
+                <span className="font-mono text-sm font-black text-amber-300 shrink-0">
+                  {formatCorePropertyValue(activePropDef, value)}
+                </span>
+              </div>
+
+              <input
+                type="range"
+                min={activePropDef.min}
+                max={activePropDef.max}
+                step={activePropDef.step}
+                value={value}
+                onChange={(e) => setValue(Number(e.target.value))}
+                className="w-full accent-indigo-500 cursor-pointer"
+              />
+
+              <div className="flex items-center justify-between gap-2">
+                <div className="inline-flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setValue(activePropDef.min)}
+                    className="px-2 py-1 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[11px] font-mono text-zinc-300"
+                  >
+                    Mín ({activePropDef.isPercent ? activePropDef.min.toFixed(2) : activePropDef.min})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setValue(activePropDef.max)}
+                    className="px-2 py-1 rounded-md bg-indigo-600/20 hover:bg-indigo-600/35 border border-indigo-400/45 text-[11px] font-mono text-indigo-200"
+                  >
+                    Máx ({activePropDef.isPercent ? activePropDef.max.toFixed(2) : activePropDef.max})
+                  </button>
+                </div>
+
+                <div className="inline-flex items-center gap-1">
+                  <input
+                    type="number"
+                    min={activePropDef.min}
+                    max={activePropDef.max}
+                    step={activePropDef.step}
+                    value={value}
+                    onChange={(e) => setValue(e.target.value === '' ? activePropDef.min : Number(e.target.value))}
+                    onBlur={() => setValue(clampCoreValue(activePropDef, value))}
+                    className="w-24 bg-zinc-950 border border-indigo-500/50 rounded-lg px-2 py-1 text-right font-mono text-xs font-bold text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
+                  />
+                  {activePropDef.isPercent && (
+                    <span className="text-xs font-mono text-zinc-400">%</span>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Ações */}
+          <div className="flex items-center justify-between gap-2 pt-1">
+            {isNodeActive ? (
+              <button
+                type="button"
+                onClick={onDeactivate}
+                className="px-3 py-2 rounded-xl text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/40 transition-colors"
+              >
+                Desativar Núcleo
+              </button>
+            ) : (
+              <span />
+            )}
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-700 transition-colors"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/30 transition-colors"
+              >
+                {isNodeActive ? 'Salvar' : 'Ativar Núcleo'}
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
