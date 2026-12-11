@@ -683,6 +683,15 @@ export function CollectionsTab({
         const ringCircumference = 2 * Math.PI * 44;
         const ringOffset = ringCircumference * (1 - ringPct / 100);
 
+        const getCharVisualSlots = (char) => {
+          const catalogEntry = VISUAL_CHASE_CATALOG[char.id];
+          if (catalogEntry) {
+            return VISUAL_CHASE_SLOTS.filter((s) => s.key in catalogEntry);
+          }
+          const maxClasses = char.classCount || 4;
+          return VISUAL_CHASE_SLOTS.filter((s) => s.key === 'awk' || Number(s.key) <= maxClasses);
+        };
+
         const getSlotMeta = (charId, slot) => {
           const entry = VISUAL_CHASE_CATALOG[charId]?.[slot.key];
           return {
@@ -724,12 +733,11 @@ export function CollectionsTab({
             const targetChars = onlyFiltered ? filteredVisualChars : orderedCharacters;
 
             for (const c of targetChars) {
-              const maxClasses = c.classCount || 4;
+              const charVisualSlots = getCharVisualSlots(c);
               const prevCharSlots = nextSlotProgress[c.id] || { '1': 0, '2': 0, '3': 0, '4': 0, awk: 0 };
               const nextCharSlots = { ...prevCharSlots };
 
-              for (const slot of VISUAL_CHASE_SLOTS) {
-                if (slot.key !== 'awk' && Number(slot.key) > maxClasses) continue;
+              for (const slot of charVisualSlots) {
                 const meta = getSlotMeta(c.id, slot);
                 if (onlyFiltered) {
                   if (visualStatFilter !== 'all' && meta.statKey !== visualStatFilter) continue;
@@ -743,10 +751,8 @@ export function CollectionsTab({
               }
 
               nextSlotProgress[c.id] = nextCharSlots;
-              nextCompletedSets[c.id] = VISUAL_CHASE_SLOTS.filter(
-                (s) =>
-                  (s.key === 'awk' || Number(s.key) <= maxClasses) &&
-                  Number(nextCharSlots[s.key]) > 0
+              nextCompletedSets[c.id] = charVisualSlots.filter(
+                (s) => Number(nextCharSlots[s.key]) > 0
               ).length;
             }
 
@@ -760,14 +766,13 @@ export function CollectionsTab({
 
         const setVisualForChar = (char, fillAll) => {
           updateVisualChase((prev) => {
-            const maxClasses = char.classCount || 4;
+            const charVisualSlots = getCharVisualSlots(char);
             const prevCharSlots = prev.slotProgress?.[char.id] || { '1': 0, '2': 0, '3': 0, '4': 0, awk: 0 };
             const nextCharSlots = { ...prevCharSlots };
-            for (const slot of VISUAL_CHASE_SLOTS) {
-              if (slot.key !== 'awk' && Number(slot.key) > maxClasses) continue;
+            for (const slot of charVisualSlots) {
               nextCharSlots[slot.key] = fillAll ? 1 : 0;
             }
-            const completedCount = fillAll ? maxClasses + 1 : 0;
+            const completedCount = fillAll ? charVisualSlots.length : 0;
             return {
               ...prev,
               completedSets: { ...prev.completedSets, [char.id]: completedCount },
@@ -872,10 +877,9 @@ export function CollectionsTab({
               <div className="p-2.5 space-y-3 max-h-[68vh] overflow-y-auto">
                 {filteredVisualChars.map((char) => {
                   const charSlots = slotProgressMap[char.id] || {};
-                  const maxClasses = char.classCount || 4;
-                  const visibleSlots = VISUAL_CHASE_SLOTS.map((s) => getSlotMeta(char.id, s)).filter(
+                  const charVisualSlots = getCharVisualSlots(char);
+                  const visibleSlots = charVisualSlots.map((s) => getSlotMeta(char.id, s)).filter(
                     (meta) => {
-                      if (meta.key !== 'awk' && Number(meta.key) > maxClasses) return false;
                       if (visualStatFilter !== 'all' && meta.statKey !== visualStatFilter) return false;
                       const isComplete = Number(charSlots[meta.key]) > 0;
                       if (visualStatusFilter === 'complete') return isComplete;
@@ -898,12 +902,8 @@ export function CollectionsTab({
                         </div>
                         <div className="flex items-center gap-1.5">
                           <span className="text-[11px] font-mono text-zinc-400">
-                            {VISUAL_CHASE_SLOTS.filter(
-                              (s) =>
-                                (s.key === 'awk' || Number(s.key) <= maxClasses) &&
-                                Number(charSlots[s.key]) > 0
-                            ).length}
-                            /{maxClasses + 1}
+                            {charVisualSlots.filter((s) => Number(charSlots[s.key]) > 0).length}/
+                            {charVisualSlots.length}
                           </span>
                           <button
                             type="button"
