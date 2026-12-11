@@ -125,6 +125,30 @@ export const VISUAL_CHASE_CATALOG = {
     '2': { name: 'Ryujin', statKey: 'critChance', amount: 0.3 },
     awk: { name: 'Despertar', statKey: 'specialAttack', amount: 40 },
   },
+  holy: {
+    '1': { name: 'Paladina', statKey: 'critChance', amount: 0.3 },
+    '2': { name: 'Templária', statKey: 'attack', amount: 50 },
+    awk: { name: 'Despertar', statKey: 'specialAttack', amount: 40 },
+  },
+  edel: {
+    '1': { name: 'Capitã', statKey: 'mpRecovery', amount: 0.5 },
+    '2': { name: 'Major', statKey: 'critDamageReduction', amount: 0.8 },
+    awk: { name: 'Despertar', statKey: 'critDamage', amount: 0.5 },
+  },
+  veigas: {
+    '1': { name: 'Destruidor', statKey: 'hpRecovery', amount: 2.0 },
+    awk: { name: 'Despertar', statKey: 'critDamage', amount: 0.5 },
+  },
+  decane: {
+    '1': { name: 'Bruxa do Caos', statKey: 'mpRecovery', amount: 0.5 },
+    '2': { name: 'Bruxa Lunática', statKey: 'critChance', amount: 0.3 },
+    awk: { name: 'Despertar', statKey: 'specialAttack', amount: 40 },
+  },
+  ai: {
+    '1': { name: 'Operadora', statKey: 'attack', amount: 50 },
+    '2': { name: 'Supervisora', statKey: 'expBonus', amount: 0.5 },
+    awk: { name: 'Despertar', statKey: 'specialAttack', amount: 40 },
+  },
 };
 
 export function formatVisualChaseReward(entry) {
