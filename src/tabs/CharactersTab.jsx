@@ -385,9 +385,10 @@ export function CharactersTab({
       calculateCharacterStats(
         charState,
         selectedChar?.resourceType || 'MP',
-        saveData.accountCollections
+        saveData.accountCollections,
+        saveData.characters
       ),
-    [charState, selectedChar?.resourceType, saveData.accountCollections]
+    [charState, selectedChar?.resourceType, saveData.accountCollections, saveData.characters]
   );
 
   if (!selectedChar || !charState) return null;
@@ -492,7 +493,8 @@ export function CharactersTab({
             const charStats = calculateCharacterStats(
               st,
               char.resourceType || 'MP',
-              saveData.accountCollections
+              saveData.accountCollections,
+              saveData.characters
             );
 
             return (

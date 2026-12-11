@@ -5,9 +5,11 @@ import {
   calculateAwakeningBonuses,
   calculateAwakeningWeeksRemaining,
   calculateCharacterStats,
+  calculateHeroEffectBonuses,
   calculateMonsterCardBonuses,
   calculateVisualChaseBonuses,
   computeAccountSummary,
+  countAccountAwakeningProgress,
   formatAccountSummaryText,
   isWeeklyCompleteForChar,
   resolveCharacterPower,
@@ -90,16 +92,18 @@ describe('calculations utilities', () => {
 
     // Global account collection bonuses apply to every character's stats
     // Nv. 50 gives 1 full Tier 1 cycle (+45 attack, +0.60% critDamage, etc.)
+    // Default 25 heroes at Lv.85 also unlock Efeito de Nv. 85 (+10% critDamage, +5% critChance, +100 HP)
     initial.accountCollections.monsterCards.totalLevel = 50;
     initial.accountCollections.heroes.stats.critDamage = 52.5;
     initial.accountCollections.visualChase.slotProgress.elesis.awk = 1; // +50 attack
     const withCollections = calculateCharacterStats(
       initial.characters.lire,
       'MP',
-      initial.accountCollections
+      initial.accountCollections,
+      initial.characters
     );
     expect(withCollections.attack).toBe(95);
-    expect(withCollections.critDamage).toBe(53.1);
+    expect(withCollections.critDamage).toBe(63.1);
     expect(withCollections.totalAttack).toBeGreaterThan(0);
   });
 
@@ -206,5 +210,39 @@ describe('calculations utilities', () => {
     expect(stats.attack).toBe(654);
     expect(stats.critDamage).toBe(42.44);
     expect(stats.totalAttack).toBeGreaterThan(0);
+  });
+
+  it('counts D1 and D2 characters from either tree nodes or milestones and applies Hero Effect bonuses', () => {
+    const initial = createInitialData(Date.UTC(2026, 11, 10, 12, 0, 0));
+    // Set all hero levels to 0 so we isolate D1/D2 effects
+    for (const c of CHARACTERS) {
+      initial.accountCollections.heroes.levels[c.id] = 0;
+    }
+
+    // 5 chars with D1 (3 via tree node, 2 via milestone) and 3 chars with D2
+    initial.characters.elesis.awakening.d1Checks[0] = true;
+    initial.characters.lire.awakening.d1Checks[0] = true;
+    initial.characters.arme.awakening.d1Checks[0] = true;
+    initial.characters.lass.milestones.despertar1 = true;
+    initial.characters.ryan.milestones.despertar1 = true;
+
+    initial.characters.elesis.awakening.d2Checks[0] = true;
+    initial.characters.lire.milestones.despertar2 = true;
+    initial.characters.arme.awakening.d2Checks[0] = true;
+
+    const counts = countAccountAwakeningProgress(initial.characters);
+    expect(counts).toEqual({ awakeningCount: 5, liberationCount: 3 });
+
+    const heroEffects = calculateHeroEffectBonuses(initial.accountCollections, initial.characters);
+    // D1 (5 chars): hp +1000, critDamage +10%, critChance +3%
+    // D2 (3 chars): awakeningSkillDmg +1.5%, specialAttack +200
+    expect(heroEffects).toEqual({
+      hp: 1000,
+      specialAttack: 200,
+      critChance: 3,
+      critDamage: 10,
+      expBonus: 0,
+      awakeningSkillDmg: 1.5,
+    });
   });
 });

@@ -12,6 +12,7 @@ import {
   calculateMonsterCardBonuses,
   calculateVisualChaseBonuses,
   computeAccountCollectionBonuses,
+  countAccountAwakeningProgress,
 } from '../utils/calculations';
 import {
   VISUAL_CHASE_CATALOG,
@@ -196,8 +197,8 @@ export function CollectionsTab({
   }, [cardFilter, monsterCardLevel]);
 
   const combinedBonuses = useMemo(
-    () => computeAccountCollectionBonuses(collections),
-    [collections]
+    () => computeAccountCollectionBonuses(collections, charactersState),
+    [collections, charactersState]
   );
 
   const lv85Count = useMemo(() => {
@@ -205,27 +206,10 @@ export function CollectionsTab({
     return orderedCharacters.filter((c) => (levels[c.id] ?? 0) >= 85).length;
   }, [collections.heroes?.levels, orderedCharacters]);
 
-  const { awakeningCount, liberationCount } = useMemo(() => {
-    let d1 = 0;
-    let d2 = 0;
-    for (const c of orderedCharacters) {
-      const st = charactersState?.[c.id];
-      if (!st) continue;
-      const d1Done =
-        Boolean(st.milestones?.despertar1) ||
-        (Array.isArray(st.awakening?.d1Checks) &&
-          st.awakening.d1Checks.length > 0 &&
-          st.awakening.d1Checks.every(Boolean));
-      const d2Done =
-        Boolean(st.milestones?.despertar2) ||
-        (Array.isArray(st.awakening?.d2Checks) &&
-          st.awakening.d2Checks.length > 0 &&
-          st.awakening.d2Checks.every(Boolean));
-      if (d1Done) d1 += 1;
-      if (d2Done) d2 += 1;
-    }
-    return { awakeningCount: d1, liberationCount: d2 };
-  }, [charactersState, orderedCharacters]);
+  const { awakeningCount, liberationCount } = useMemo(
+    () => countAccountAwakeningProgress(charactersState),
+    [charactersState]
+  );
 
   const updateMonsterCards = (updater) => {
     onUpdateCollections((prev) => ({
