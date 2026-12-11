@@ -22,6 +22,13 @@ import {
   UI_PREFS_KEY,
   WEEKLY_CRITERIA_KEY,
 } from '../constants/storage';
+import {
+  RUNE_RARITIES,
+  RUNE_SET_MAP,
+  RUNE_SHAPES,
+  RUNE_STAT_CATALOG,
+  RUNE_TIERS,
+} from '../constants/runeCatalog';
 import { getLatestWednesdayResetMs } from './dateReset';
 
 function createEmptySlotsFromKeys(keys) {
@@ -50,6 +57,46 @@ function sanitizeEquippedItem(item) {
     tier: typeof item.tier === 'string' ? item.tier : '',
     stats: item.stats && typeof item.stats === 'object' ? { ...item.stats } : {},
   };
+}
+
+function sanitizeRuneItem(item, slotIndex) {
+  if (!item || typeof item !== 'object') return null;
+  const shape = RUNE_SHAPES[slotIndex] || RUNE_SHAPES[0];
+
+  if (item.primaryStat && typeof item.primaryStat === 'object') {
+    const setId = RUNE_SET_MAP[item.setId] ? item.setId : 'raiva';
+    const rarity = RUNE_RARITIES[item.rarity] ? item.rarity : 'lendario';
+    const tier = RUNE_TIERS.some((t) => t.id === item.tier) ? item.tier : 'T4';
+    const level = Math.max(0, Math.min(10, Math.floor(Number(item.level) || 0)));
+    const pKey = shape.primaryStats.includes(item.primaryStat.key)
+      ? item.primaryStat.key
+      : shape.primaryStats[0];
+    const pVal = Math.max(0, Number(item.primaryStat.value) || 0);
+    const secondaryStats = [0, 1, 2].map((i) => {
+      const sec = item.secondaryStats?.[i];
+      const key = sec && RUNE_STAT_CATALOG[sec.key] ? sec.key : '';
+      const value = key ? Math.max(0, Number(sec.value) || 0) : 0;
+      return { key, value };
+    });
+
+    const setDef = RUNE_SET_MAP[setId];
+    return {
+      id: typeof item.id === 'string' && item.id ? item.id : `rune_${shape.key}_${slotIndex}`,
+      name:
+        typeof item.name === 'string' && item.name.trim()
+          ? item.name.trim()
+          : `Runa de ${setDef?.name || 'Atributo'} ${tier} (+${level})`,
+      shapeKey: shape.key,
+      setId,
+      rarity,
+      tier,
+      level,
+      primaryStat: { key: pKey, value: pVal },
+      secondaryStats,
+    };
+  }
+
+  return sanitizeEquippedItem(item);
 }
 
 export function createEmptyCharacterState() {
@@ -279,7 +326,7 @@ export function sanitizeImportedData(raw, nowMs = Date.now()) {
     }
 
     const runeItems = Array.isArray(saved.runeItems)
-      ? [0, 1, 2, 3, 4].map((idx) => sanitizeEquippedItem(saved.runeItems[idx]))
+      ? [0, 1, 2, 3, 4].map((idx) => sanitizeRuneItem(saved.runeItems[idx], idx))
       : [null, null, null, null, null];
 
     const rawCoreProps = saved.awakening?.coreProps;

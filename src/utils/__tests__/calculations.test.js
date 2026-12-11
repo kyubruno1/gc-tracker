@@ -6,6 +6,12 @@ import {
 } from '../../constants/equipmentCatalog';
 import { D1_STEPS, D2_STEPS, DEFAULT_WEEKLY_CRITERIA } from '../../constants/gameData';
 import {
+  calculateRuneSetEffects,
+  extractRuneStats,
+  getSecondaryUnlockLevel,
+  getUnlockedSecondarySlots,
+} from '../../constants/runeCatalog';
+import {
   calculateAwakeningBonuses,
   calculateAwakeningWeeksRemaining,
   calculateCharacterStats,
@@ -298,5 +304,124 @@ describe('calculations utilities', () => {
     expect(EQUIPMENT_SLOT_TO_VOID_PIECE.elmo).toEqual({ group: 'voidSet', key: 'helm' });
     expect(EQUIPMENT_SLOT_TO_VOID_PIECE.diadema).toEqual({ group: 'voidAcc', key: 'diadema' });
     expect(EQUIPMENT_SLOT_TO_VOID_PIECE.escudos).toEqual({ group: 'voidAcc', key: 'escudos' });
+  });
+
+  it('unlocks rune secondary slots by rarity and +3/+6/+9 enhancement milestones', () => {
+    expect(getUnlockedSecondarySlots('comum', 0)).toBe(0);
+    expect(getUnlockedSecondarySlots('comum', 2)).toBe(0);
+    expect(getUnlockedSecondarySlots('comum', 3)).toBe(1);
+    expect(getUnlockedSecondarySlots('comum', 6)).toBe(2);
+    expect(getUnlockedSecondarySlots('comum', 9)).toBe(3);
+
+    expect(getUnlockedSecondarySlots('raro', 0)).toBe(1);
+    expect(getUnlockedSecondarySlots('raro', 3)).toBe(2);
+    expect(getUnlockedSecondarySlots('raro', 6)).toBe(3);
+
+    expect(getUnlockedSecondarySlots('epico', 0)).toBe(2);
+    expect(getUnlockedSecondarySlots('epico', 3)).toBe(3);
+
+    expect(getUnlockedSecondarySlots('lendario', 0)).toBe(3);
+    expect(getSecondaryUnlockLevel('comum', 0)).toBe(3);
+    expect(getSecondaryUnlockLevel('comum', 1)).toBe(6);
+    expect(getSecondaryUnlockLevel('comum', 2)).toBe(9);
+    expect(getSecondaryUnlockLevel('epico', 2)).toBe(3);
+  });
+
+  it('calculates multi-stack rune set effects and applies only status-affecting sets to character stats', () => {
+    const initial = createInitialData(Date.UTC(2026, 11, 11, 12, 0, 0));
+    const lire = initial.characters.lire;
+    lire.runeItems = [
+      {
+        id: 'r0',
+        shapeKey: 'circulo',
+        setId: 'destruicao',
+        rarity: 'lendario',
+        tier: 'T4',
+        level: 10,
+        primaryStat: { key: 'attack', value: 1484 },
+        secondaryStats: [
+          { key: 'specialAttack', value: 374 },
+          { key: 'critDamage', value: 12.14 },
+          { key: 'hellSpearDamage', value: 171 },
+        ],
+      },
+      {
+        id: 'r1',
+        shapeKey: 'escudo',
+        setId: 'destruicao',
+        rarity: 'raro',
+        tier: 'T4',
+        level: 0, // Raro Nv.0: only 1 secondary slot unlocked!
+        primaryStat: { key: 'defense', value: 500 },
+        secondaryStats: [
+          { key: 'attack', value: 100 },
+          { key: 'critChance', value: 5 }, // locked at +0, must NOT count
+          { key: 'critDamage', value: 20 }, // locked at +0, must NOT count
+        ],
+      },
+      {
+        id: 'r2',
+        shapeKey: 'losango',
+        setId: 'destruicao',
+        rarity: 'epico',
+        tier: 'T4',
+        level: 3,
+        primaryStat: { key: 'mpRecovery', value: 8 },
+        secondaryStats: [],
+      },
+      {
+        id: 'r3',
+        shapeKey: 'pentagono',
+        setId: 'raiva',
+        rarity: 'lendario',
+        tier: 'T5',
+        level: 10,
+        primaryStat: { key: 'critDamage', value: 48.16 },
+        secondaryStats: [],
+      },
+      {
+        id: 'r4',
+        shapeKey: 'hexagono',
+        setId: 'raiva',
+        rarity: 'lendario',
+        tier: 'T4',
+        level: 9,
+        primaryStat: { key: 'contaminationResist', value: 8.2 },
+        secondaryStats: [],
+      },
+    ];
+
+    // Check locked secondary slot exclusion on Raro Nv.0
+    const r1Stats = extractRuneStats(lire.runeItems[1]);
+    expect(r1Stats).toEqual({ defense: 500, attack: 100 });
+
+    // Check simultaneous sets: 1x Destruição (3/3 -> +18.8% critDamage) + 1x Raiva (2/2 -> in-game only)
+    const setEffects = calculateRuneSetEffects(lire.runeItems);
+    expect(setEffects.activeSets).toHaveLength(2);
+    expect(setEffects.statusBonuses).toEqual({ critDamage: 18.8 });
+
+    // Check 2x Raiva stacking (4 Raiva runes)
+    const doubleRaiva = calculateRuneSetEffects([
+      { setId: 'raiva' },
+      { setId: 'raiva' },
+      { setId: 'raiva' },
+      { setId: 'raiva' },
+      null,
+    ]);
+    expect(doubleRaiva.activeSets[0].stacks).toBe(2);
+    expect(doubleRaiva.statusBonuses).toEqual({});
+
+    // Check full calculateCharacterStats integration
+    const stats = calculateCharacterStats(lire, 'MP');
+    expect(stats.attack).toBe(1584); // 1484 + 100 (Raiva does NOT add % attack to sheet)
+    expect(stats.defense).toBe(500);
+    expect(stats.specialAttack).toBe(374);
+    expect(stats.hellSpearDamage).toBe(171);
+    expect(stats.mpRecovery).toBe(8);
+    expect(stats.contaminationResist).toBeCloseTo(8.2);
+    expect(stats.critDamage).toBeCloseTo(12.14 + 48.16 + 18.8);
+    expect(stats.critChance).toBe(0); // locked secondary slot on r1 excluded
+    expect(stats.equippedCount).toBe(5);
+    expect(stats.totalAttack).toBeGreaterThan(0);
   });
 });
