@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AwakeningTreePanel } from '../components/characters/AwakeningTreePanel';
+import { RunesPanel } from '../components/characters/RunesPanel';
 import { EquipmentPickerModal } from '../components/modals/EquipmentPickerModal';
 import { CharacterAvatar } from '../components/ui/CharacterAvatar';
-import { RuneHeaderIcon } from '../components/ui/RuneHeaderIcon';
 import {
   CHARACTER_SUBTABS,
   EQUIPMENT_LEFT_SLOTS,
@@ -10,7 +10,6 @@ import {
   EQUIPMENT_SLOT_TO_VOID_PIECE,
   EQUIPMENT_WEAPON_SLOT,
   PET_SLOT,
-  RUNE_SLOTS,
   TITLE_SLOT,
   VISUAL_RIGHT_ROWS,
   VISUAL_TRAJE_SLOT,
@@ -22,7 +21,7 @@ const SUBTAB_HINTS = {
   equipment: 'Clique em um slot para escolher o equipamento ou título',
   visual: 'Clique em um slot para escolher o visual ou título',
   pet: 'Clique no slot para selecionar o mascote do personagem',
-  runes: 'Clique em uma runa para equipar ou alterar o slot',
+  runes: 'Clique em um dos 5 formatos de runa para configurar conjunto, raridade, nível e atributos',
   awakening: 'Clique nos núcleos em ordem para ativar e configurar propriedades',
 };
 
@@ -963,62 +962,13 @@ export function CharactersTab({
           {activeSubTab === 'runes' && (
             <div
               style={stageBackgroundStyle}
-              className="relative overflow-hidden p-6 sm:p-8 transition-all duration-500"
+              className="relative overflow-hidden p-4 sm:p-5 transition-all duration-500"
             >
-              <div className="relative z-10 flex flex-col md:flex-row items-center justify-center gap-8">
-                <div className="w-56 sm:w-64 shrink-0">
-                  <CharacterShowcase char={selectedChar} compactHeight />
-                </div>
-                <div className="space-y-3">
-                  <div className="text-center md:text-left">
-                    <div className="text-sm uppercase tracking-wider font-semibold text-emerald-300">
-                      5 Runas de Raiva (Sincronizadas com a aba Runas Raiva)
-                    </div>
-                    <p className="text-xs text-zinc-400 mt-0.5">
-                      Clique no slot para escolher uma runa ou remover.
-                    </p>
-                  </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-                    {RUNE_SLOTS.map((rune) => {
-                      const isActive = Boolean(wrathRunes[rune.index]);
-                      const equippedRune = runeItems[rune.index];
-                      return (
-                        <button
-                          key={rune.key}
-                          type="button"
-                          onClick={() =>
-                            openPicker(
-                              'runes',
-                              rune.key,
-                              `${rune.label} (${rune.slotLabel})`,
-                              equippedRune || (isActive ? { id: rune.key, name: 'Runa da Raiva' } : null),
-                              rune.index
-                            )
-                          }
-                          style={
-                            isActive
-                              ? {
-                                  borderColor: `${selectedChar.bgHex}aa`,
-                                  boxShadow: `0 0 18px -6px ${selectedChar.bgHex}88`,
-                                }
-                              : undefined
-                          }
-                          className={`rounded-xl border backdrop-blur-sm p-3 flex flex-col items-center justify-center gap-1.5 min-w-[100px] transition-all ${
-                            isActive
-                              ? 'bg-[#12192b]/90 text-zinc-100 hover:bg-[#172138]/95'
-                              : 'bg-[#0b101d]/75 border-zinc-800/90 text-zinc-400 hover:border-zinc-600 hover:text-zinc-200'
-                          }`}
-                        >
-                          <RuneHeaderIcon index={rune.index} />
-                          <span className="text-xs font-semibold truncate max-w-[88px]">
-                            {equippedRune?.name || (isActive ? 'Equipada' : 'Vazia')}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
+              <RunesPanel
+                char={selectedChar}
+                charState={charState}
+                updateCharacter={updateCharacter}
+              />
             </div>
           )}
 

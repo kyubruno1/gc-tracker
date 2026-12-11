@@ -15,6 +15,7 @@ import {
   clampCoreValue,
   getCorePropertyDef,
 } from '../constants/awakeningCatalog';
+import { calculateRuneSetEffects, extractRuneStats } from '../constants/runeCatalog';
 import { VISUAL_CHASE_CATALOG } from '../constants/visualChaseCatalog';
 import { createEmptyCharacterState } from './storage';
 import { calculateTotalAttack } from './totalAttack';
@@ -537,11 +538,23 @@ export function calculateCharacterStats(
     collectStats(charState.title);
   }
   if (Array.isArray(charState.runeItems)) {
-    charState.runeItems.forEach((item, idx) => {
-      if (charState.wrathRunes?.[idx] && item) {
-        collectStats(item);
+    charState.runeItems.forEach((item) => {
+      if (!item || typeof item !== 'object') return;
+      equippedCount += 1;
+      const runeStats = extractRuneStats(item);
+      for (const [key, val] of Object.entries(runeStats)) {
+        if (key in base && Number.isFinite(val)) {
+          base[key] += val;
+        }
       }
     });
+
+    const runeSetEffects = calculateRuneSetEffects(charState.runeItems);
+    for (const [key, val] of Object.entries(runeSetEffects.statusBonuses)) {
+      if (key in base && Number.isFinite(val)) {
+        base[key] += val;
+      }
+    }
   }
 
   // Soma bônus de Despertar (Núcleo Principal + Núcleos de Apoio configurados)
