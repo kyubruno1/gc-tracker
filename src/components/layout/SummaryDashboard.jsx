@@ -7,7 +7,7 @@ export function SummaryDashboard({
   setOnlyPendingWeekly,
   onlyFavorites,
   setOnlyFavorites,
-  setActiveTab,
+  onNavigate,
 }) {
   return (
     <section className="max-w-[1640px] w-full mx-auto px-3 sm:px-6 pt-3">
@@ -21,7 +21,7 @@ export function SummaryDashboard({
               type="button"
               onClick={() => {
                 setOnlyPendingWeekly((prev) => !prev);
-                setActiveTab('weekly');
+                onNavigate('weekly');
               }}
               className="text-[11px] font-semibold px-2 py-0.5 rounded bg-teal-500/15 hover:bg-teal-500/25 text-teal-200 border border-teal-400/40 transition-colors"
             >
@@ -54,7 +54,7 @@ export function SummaryDashboard({
 
         <button
           type="button"
-          onClick={() => setActiveTab('voidCalc')}
+          onClick={() => onNavigate('void', 'voidCalc')}
           className="text-left rounded-xl border border-zinc-800/90 bg-[#111827]/95 hover:border-amber-500/45 px-3.5 py-3 transition-colors flex flex-col justify-between gap-1.5"
         >
           <div className="flex items-center justify-between gap-2">
@@ -96,14 +96,14 @@ export function SummaryDashboard({
             <div className="flex items-center gap-1">
               <button
                 type="button"
-                onClick={() => setActiveTab('voidSet')}
+                onClick={() => onNavigate('void', 'voidSet')}
                 className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-200 border border-indigo-400/40 transition-colors"
               >
                 Set
               </button>
               <button
                 type="button"
-                onClick={() => setActiveTab('voidAcc')}
+                onClick={() => onNavigate('void', 'voidAcc')}
                 className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-purple-500/15 hover:bg-purple-500/25 text-purple-200 border border-purple-400/40 transition-colors"
               >
                 Acc
@@ -147,7 +147,7 @@ export function SummaryDashboard({
               </button>
               <button
                 type="button"
-                onClick={() => setActiveTab('earrings')}
+                onClick={() => onNavigate('progression', 'earrings')}
                 className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 border border-sky-400/40 transition-colors"
               >
                 Brincos

@@ -39,7 +39,12 @@ export function isWeeklyCompleteForChar(weeklyState, criteria) {
   return keysToCheck.every((key) => Boolean(weeklyState[key]));
 }
 
-export function computeAccountSummary(orderedCharacters, charactersState, weeklyCriteria) {
+export function computeAccountSummary(
+  orderedCharacters,
+  charactersState,
+  weeklyCriteria,
+  accountCollections = null
+) {
   let weeklyCompletedChars = 0;
   let totalWeeklyChecks = 0;
   const activeCriteriaCols = WEEKLY_COLUMNS.filter((col) => Boolean(weeklyCriteria?.[col.key]));
@@ -70,7 +75,11 @@ export function computeAccountSummary(orderedCharacters, charactersState, weekly
     const st = charactersState[char.id] || createEmptyCharacterState();
     if (st.favorite) favoritesCount += 1;
 
-    const resolvedPowerInfo = resolveCharacterPower(st, char.resourceType || 'MP');
+    const resolvedPowerInfo = resolveCharacterPower(
+      st,
+      char.resourceType || 'MP',
+      accountCollections
+    );
     if (resolvedPowerInfo.powerK >= 1000) {
       endgameCount += 1;
       chars1000kPlus += 1;
@@ -187,11 +196,49 @@ export function formatAccountSummaryText(accountSummary, totalChars) {
   return lines.join('\n');
 }
 
+export function computeAccountCollectionBonuses(accountCollections) {
+  const totals = {
+    attack: 0,
+    defense: 0,
+    hp: 0,
+    specialAttack: 0,
+    specialDefense: 0,
+    hpRecovery: 0,
+    mpRecovery: 0,
+    critChance: 0,
+    critDamage: 0,
+    critDamageReduction: 0,
+    expBonus: 0,
+    gpBonus: 0,
+    hellSpearDamage: 0,
+  };
+
+  if (!accountCollections || typeof accountCollections !== 'object') {
+    return totals;
+  }
+
+  const addStats = (src) => {
+    if (!src || typeof src !== 'object') return;
+    for (const key of Object.keys(totals)) {
+      const val = Number(src[key]);
+      if (Number.isFinite(val) && val > 0) {
+        totals[key] += val;
+      }
+    }
+  };
+
+  addStats(accountCollections.monsterCards?.stats);
+  addStats(accountCollections.heroes?.stats);
+  addStats(accountCollections.visualChase?.stats);
+
+  return totals;
+}
+
 /**
- * Calcula os atributos agregados e o Ataque Total do personagem com base nos slots equipados,
- * usando a fórmula oficial de Total-Attack-BR (MP vs AP).
+ * Calcula os atributos agregados e o Ataque Total do personagem com base nos slots equipados
+ * + bônus globais de Coleções da Conta, usando a fórmula oficial de Total-Attack-BR (MP vs AP).
  */
-export function calculateCharacterStats(charState, characterType = 'MP') {
+export function calculateCharacterStats(charState, characterType = 'MP', accountCollections = null) {
   const base = {
     attack: 0,
     defense: 0,
@@ -264,6 +311,14 @@ export function calculateCharacterStats(charState, characterType = 'MP') {
     });
   }
 
+  // Soma bônus globais de Coleções da Conta (Cartas, Heróis de Vermécia, Visual Chase)
+  const collectionBonuses = computeAccountCollectionBonuses(accountCollections);
+  for (const [key, val] of Object.entries(collectionBonuses)) {
+    if (key in base && Number.isFinite(val)) {
+      base[key] += val;
+    }
+  }
+
   const { totalAttack, errorMargin } = calculateTotalAttack(base, characterType);
 
   const getRank = (atk) => {
@@ -306,11 +361,11 @@ export function getPowerTierBadge(minK) {
 
 /**
  * Resolve o poder efetivo do personagem:
- * - Quando há equipamentos com Ataque Total > 0, usa o Ataque Total calculado automaticamente.
+ * - Quando há equipamentos ou coleções produzindo Ataque Total > 0, usa o Ataque Total calculado.
  * - Caso contrário, mantém a faixa manual selecionada (powerRange) como fallback.
  */
-export function resolveCharacterPower(charState, characterType = 'MP') {
-  const stats = calculateCharacterStats(charState, characterType);
+export function resolveCharacterPower(charState, characterType = 'MP', accountCollections = null) {
+  const stats = calculateCharacterStats(charState, characterType, accountCollections);
   if (stats.totalAttack > 0) {
     const powerK = Math.floor(stats.totalAttack / 1000);
     const rangeObj = getPowerRangeForTotalAttack(stats.totalAttack);

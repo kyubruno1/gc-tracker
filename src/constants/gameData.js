@@ -71,15 +71,55 @@ export const DEFAULT_WEEKLY_CRITERIA = {
 
 export const TABS = [
   { id: 'characters', label: 'Personagens' },
-  { id: 'milestones', label: 'Marcos' },
+  { id: 'collections', label: 'Coleções' },
   { id: 'weekly', label: 'Semanais' },
+  { id: 'void', label: 'Void' },
+  { id: 'progression', label: 'Progressão' },
+  { id: 'settings', label: 'Configuração' },
+];
+
+export const VOID_SUBTABS = [
   { id: 'voidCalc', label: 'Calculadora Void' },
   { id: 'voidSet', label: 'Void Set' },
   { id: 'voidAcc', label: 'Void Acc' },
+];
+
+export const PROGRESSION_SUBTABS = [
+  { id: 'milestones', label: 'Marcos' },
   { id: 'awakening', label: 'Despertar' },
   { id: 'earrings', label: 'Brincos' },
   { id: 'runes', label: 'Runas Raiva' },
-  { id: 'settings', label: 'Configuração' },
+];
+
+export const COLLECTION_SUBTABS = [
+  { id: 'monsterCards', label: 'Cartas de Monstro' },
+  { id: 'heroes', label: 'Heróis de Vermécia' },
+  { id: 'visualChase', label: 'Visual Chase' },
+];
+
+export const MONSTER_CARD_MILESTONES = [
+  { level: 5, reward: 'Defesa + 20' },
+  { level: 10, reward: 'Ataque + 45' },
+  { level: 15, reward: 'Vitalidade + 20' },
+  { level: 20, reward: 'Ataque Especial + 50' },
+  { level: 25, reward: 'Recuperação de MP/AP + 0.20%' },
+  { level: 30, reward: 'Defesa Especial + 20' },
+  { level: 35, reward: 'Acerto Crítico + 0.10%' },
+  { level: 40, reward: 'Recuperação de HP + 0.20%' },
+  { level: 45, reward: 'Dano Crítico + 0.60%' },
+  { level: 50, reward: 'Ponto Chase +1', highlight: true },
+  { level: 55, reward: 'Defesa + 20' },
+  { level: 100, reward: 'Ponto Chase +1', highlight: true },
+  { level: 250, reward: 'Marco Coleção Nv. 250' },
+  { level: 500, reward: 'Marco Coleção Nv. 500' },
+  { level: 1000, reward: 'Marco Coleção Nv. 1000', highlight: true },
+];
+
+export const HERO_LV85_MILESTONES = [
+  { count: 1, label: 'Atinja Nv. 85 em 1 Personagem', reward: 'Vitalidade + 100', stat: { hp: 100 } },
+  { count: 3, label: 'Atinja Nv. 85 em 3 Personagens', reward: 'Dano Crítico + 10.00%', stat: { critDamage: 10 } },
+  { count: 5, label: 'Atinja Nv. 85 em 5 Personagens', reward: 'Acerto Crítico + 5.00%', stat: { critChance: 5 } },
+  { count: 10, label: 'Atinja Nv. 85 em 10 Personagens', reward: 'Ganho de EXP Adicional + 2.50%', stat: { expBonus: 2.5 } },
 ];
 
 export const EARRING_COSTS = {
