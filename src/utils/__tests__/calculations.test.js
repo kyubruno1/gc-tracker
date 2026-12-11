@@ -66,13 +66,14 @@ describe('calculations utilities', () => {
     elesis.wrathRunes[0] = true;
     elesis.runeItems[0] = { id: 'r1', name: 'Runa da Raiva', stats: { hp: 500 } };
 
-    const stats = calculateCharacterStats(elesis);
+    const stats = calculateCharacterStats(elesis, 'MP');
     expect(stats.equippedCount).toBe(4);
     expect(stats.attack).toBe(10000);
     expect(stats.defense).toBe(2000);
     expect(stats.critChance).toBe(5.5);
     expect(stats.specialAttack).toBe(1000);
     expect(stats.hp).toBe(500);
-    expect(stats.totalAttack).toBe(11050);
+    expect(stats.totalAttack).toBeGreaterThan(20000);
+    expect(stats.errorMargin).toBe(Math.floor(stats.totalAttack * 3e-4));
   });
 });

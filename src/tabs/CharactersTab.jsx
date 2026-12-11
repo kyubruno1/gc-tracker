@@ -365,7 +365,10 @@ export function CharactersTab({
     filteredCharacters.find((c) => c.id === selectedCharId) || filteredCharacters[0];
 
   const charState = selectedChar ? saveData.characters[selectedChar.id] : null;
-  const stats = useMemo(() => calculateCharacterStats(charState), [charState]);
+  const stats = useMemo(
+    () => calculateCharacterStats(charState, selectedChar?.resourceType || 'MP'),
+    [charState, selectedChar?.resourceType]
+  );
 
   if (!selectedChar || !charState) return null;
 
@@ -466,7 +469,7 @@ export function CharactersTab({
           {filteredCharacters.map((char) => {
             const st = saveData.characters[char.id];
             const isSelected = char.id === selectedChar.id;
-            const charStats = calculateCharacterStats(st);
+            const charStats = calculateCharacterStats(st, char.resourceType || 'MP');
 
             return (
               <button
@@ -799,12 +802,17 @@ export function CharactersTab({
                   <span className="text-xs sm:text-sm font-bold text-amber-300">
                     Ataque Total
                   </span>
-                  <span className="text-[10px] text-zinc-400 hidden sm:inline">
-                    (aguardando fórmula oficial)
+                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-900/90 border border-zinc-700/80 text-zinc-300">
+                    {selectedChar.resourceType || 'MP'}
                   </span>
                 </div>
                 <span className="text-base sm:text-lg font-black font-mono text-amber-300">
                   {stats.totalAttack.toLocaleString('pt-BR')}
+                  {stats.errorMargin > 0 && (
+                    <span className="text-xs font-semibold text-amber-200/75 ml-1.5">
+                      ± {stats.errorMargin.toLocaleString('pt-BR')}
+                    </span>
+                  )}
                 </span>
               </div>
 
