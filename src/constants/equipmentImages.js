@@ -107,6 +107,7 @@ function inferPackageKey(item) {
   }
   if (
     setId === 'tid' ||
+    setId === 'dragao_ferro' ||
     id.includes('_berkas') ||
     id.includes('_tid') ||
     name.includes('berkas') ||
