@@ -11,12 +11,14 @@ import {
   CHARACTER_SUBTABS,
   EQUIPMENT_LEFT_SLOTS,
   EQUIPMENT_RIGHT_ROWS,
+  EQUIPMENT_SET_PRESETS,
   EQUIPMENT_SLOT_TO_VOID_PIECE,
   EQUIPMENT_WEAPON_SLOT,
   PET_SLOT,
   TITLE_SLOT,
   VISUAL_RIGHT_ROWS,
   VISUAL_TRAJE_SLOT,
+  getEquipmentPresetItems,
   isVoidEquipmentItem,
 } from '../constants/equipmentCatalog';
 import {
@@ -677,6 +679,8 @@ export function CharactersTab({
   const [pickerState, setPickerState] = useState(null);
   const [customizeState, setCustomizeState] = useState(null);
   const [titlePickerOpen, setTitlePickerOpen] = useState(false);
+  const [presetMenuOpen, setPresetMenuOpen] = useState(false);
+  const [presetKeepEquipped, setPresetKeepEquipped] = useState(true);
 
   useEffect(() => {
     if (focusCharId && filteredCharacters.some((c) => c.id === focusCharId)) {
@@ -692,6 +696,10 @@ export function CharactersTab({
       setSelectedCharId(filteredCharacters[0].id);
     }
   }, [filteredCharacters, selectedCharId]);
+
+  useEffect(() => {
+    setPresetMenuOpen(false);
+  }, [selectedCharId, activeSubTab]);
 
   const selectedChar =
     filteredCharacters.find((c) => c.id === selectedCharId) || filteredCharacters[0];
@@ -713,6 +721,69 @@ export function CharactersTab({
     [charState?.equipment]
   );
 
+  // Auditoria rápida dos equipamentos equipados (cartas vazias, propriedades incompletas, pedras +0)
+  const equipmentAudit = useMemo(() => {
+    const eqMap = charState?.equipment || {};
+    const allSlots = [
+      ...EQUIPMENT_LEFT_SLOTS,
+      EQUIPMENT_WEAPON_SLOT,
+      ...EQUIPMENT_RIGHT_ROWS.flat(),
+    ];
+    let equippedCount = 0;
+    let emptyCardSlots = 0;
+    const missingCardLabels = [];
+    const incompletePropLabels = [];
+    const missingStoneLabels = [];
+
+    for (const slot of allSlots) {
+      const item = eqMap[slot.key];
+      if (!item) continue;
+      equippedCount += 1;
+      const rarityMeta = getEquipmentRarityMeta(inferEquipmentRarity(item));
+      const fortifiable = canSlotHaveStoneAndCards(slot.key);
+
+      if (fortifiable) {
+        const filledCards = Array.isArray(item.cards)
+          ? item.cards
+              .slice(0, rarityMeta.cardSlots)
+              .filter(
+                (c) =>
+                  c &&
+                  ((Array.isArray(c.stats) && c.stats.some((s) => s && s.key && Number(s.value) > 0)) ||
+                    Boolean(c.cardId))
+              ).length
+          : 0;
+        const missing = Math.max(0, rarityMeta.cardSlots - filledCards);
+        if (missing > 0) {
+          emptyCardSlots += missing;
+          missingCardLabels.push(`${slot.label} (${filledCards}/${rarityMeta.cardSlots})`);
+        }
+
+        const stoneLvl = Number(item.stone?.level) || Number(item.enhancement) || 0;
+        if (stoneLvl <= 0) {
+          missingStoneLabels.push(slot.label);
+        }
+      }
+
+      if (canItemEditProperties(slot.key, item)) {
+        const filledProps = Array.isArray(item.properties)
+          ? item.properties.slice(0, rarityMeta.propertySlots).filter((p) => p && p.key).length
+          : 0;
+        if (filledProps < rarityMeta.propertySlots) {
+          incompletePropLabels.push(`${slot.label} (${filledProps}/${rarityMeta.propertySlots})`);
+        }
+      }
+    }
+
+    return {
+      equippedCount,
+      emptyCardSlots,
+      missingCardLabels,
+      incompletePropLabels,
+      missingStoneLabels,
+    };
+  }, [charState?.equipment]);
+
   if (!selectedChar || !charState) return null;
 
   const isVisual = activeSubTab === 'visual';
@@ -723,6 +794,72 @@ export function CharactersTab({
   const runeItems = Array.isArray(charState.runeItems)
     ? charState.runeItems
     : [null, null, null, null, null];
+
+  const simulateDeltaTotalAttack = (category, slotKey, candidateItem) => {
+    if (!candidateItem || !['equipment', 'visual', 'pet'].includes(category)) return null;
+    let nextCharState = charState;
+    if (category === 'equipment') {
+      nextCharState = {
+        ...charState,
+        equipment: { ...(charState.equipment || {}), [slotKey]: candidateItem },
+      };
+    } else if (category === 'visual') {
+      nextCharState = {
+        ...charState,
+        visual: { ...(charState.visual || {}), [slotKey]: candidateItem },
+      };
+    } else if (category === 'pet') {
+      nextCharState = { ...charState, pet: candidateItem };
+    }
+    const nextStats = calculateCharacterStats(
+      nextCharState,
+      selectedChar.resourceType || 'MP',
+      saveData.accountCollections,
+      saveData.characters
+    );
+    return {
+      nextTotalAttack: nextStats.totalAttack,
+      delta: nextStats.totalAttack - stats.totalAttack,
+    };
+  };
+
+  const handleEquipPreset = (presetId) => {
+    const presetItems = getEquipmentPresetItems(presetId);
+    const entries = Object.entries(presetItems);
+    if (entries.length === 0) return;
+
+    updateCharacter(selectedChar.id, (prev) => {
+      const nextEquipment = { ...(prev.equipment || {}) };
+      const nextVoidSet = { ...(prev.voidSet || {}) };
+      const nextVoidAcc = { ...(prev.voidAcc || {}) };
+      let voidSetTouched = false;
+      let voidAccTouched = false;
+
+      for (const [slotKey, catalogItem] of entries) {
+        if (presetKeepEquipped && nextEquipment[slotKey]) continue;
+        nextEquipment[slotKey] = catalogItem;
+        const voidMapping = EQUIPMENT_SLOT_TO_VOID_PIECE[slotKey];
+        if (voidMapping && isVoidEquipmentItem(catalogItem)) {
+          if (voidMapping.group === 'voidSet') {
+            nextVoidSet[voidMapping.key] = true;
+            voidSetTouched = true;
+          } else if (voidMapping.group === 'voidAcc') {
+            nextVoidAcc[voidMapping.key] = true;
+            voidAccTouched = true;
+          }
+        }
+      }
+
+      return {
+        ...prev,
+        equipment: nextEquipment,
+        ...(voidSetTouched ? { voidSet: nextVoidSet } : {}),
+        ...(voidAccTouched ? { voidAcc: nextVoidAcc } : {}),
+      };
+    });
+
+    setPresetMenuOpen(false);
+  };
 
   const openPicker = (category, slotKey, slotLabel, currentItem, runeIndex = null) => {
     setPickerState({ category, slotKey, slotLabel, currentItem, runeIndex });
@@ -975,6 +1112,75 @@ export function CharactersTab({
           )}
 
           <div className="flex items-center gap-2">
+            {activeSubTab === 'equipment' && (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setPresetMenuOpen((o) => !o)}
+                  className={`px-3 py-1.5 rounded-lg text-sm font-semibold border transition-colors inline-flex items-center gap-1.5 ${
+                    presetMenuOpen
+                      ? 'bg-indigo-600/25 text-indigo-100 border-indigo-400/60'
+                      : 'bg-zinc-950 text-zinc-200 border-zinc-800 hover:border-indigo-500/50 hover:text-white'
+                  }`}
+                >
+                  <span>Equipar Pacote</span>
+                  <span className="text-[10px] opacity-80">{presetMenuOpen ? '▲' : '▼'}</span>
+                </button>
+
+                {presetMenuOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-30"
+                      onClick={() => setPresetMenuOpen(false)}
+                    />
+                    <div className="absolute right-0 mt-2 w-80 z-40 rounded-xl border border-indigo-500/35 bg-[#0e1424] shadow-2xl shadow-black/70 overflow-hidden">
+                      <div className="px-3.5 py-2.5 bg-[#0a0f1d] border-b border-zinc-800 space-y-1.5">
+                        <div className="text-xs font-bold uppercase tracking-wider text-indigo-300">
+                          Equipar Pacote Completo
+                        </div>
+                        <label className="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            checked={presetKeepEquipped}
+                            onChange={(e) => setPresetKeepEquipped(e.target.checked)}
+                            className="rounded border-zinc-600 bg-zinc-900 accent-indigo-500"
+                          />
+                          <span>Manter slots já equipados (só preencher vazios)</span>
+                        </label>
+                      </div>
+                      <div className="p-2 space-y-1">
+                        {EQUIPMENT_SET_PRESETS.map((preset) => {
+                          const rMeta = getEquipmentRarityMeta(preset.rarity);
+                          return (
+                            <button
+                              key={preset.id}
+                              type="button"
+                              onClick={() => handleEquipPreset(preset.id)}
+                              className="w-full text-left px-3 py-2 rounded-lg border border-zinc-800/80 bg-zinc-950/75 hover:bg-zinc-900 hover:border-indigo-500/50 transition-colors"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className={`text-sm font-bold truncate ${rMeta.textClass}`}>
+                                  {preset.name}
+                                </span>
+                                <span
+                                  className={`text-[10px] font-mono px-1.5 py-0.5 rounded border shrink-0 ${rMeta.badgeClass}`}
+                                >
+                                  {preset.pieceCount}p
+                                </span>
+                              </div>
+                              <div className="text-[11px] text-zinc-400 mt-0.5">
+                                {preset.description}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+
             <button
               type="button"
               onClick={() => toggleCharacterFavorite(selectedChar.id)}
@@ -1357,6 +1563,117 @@ export function CharactersTab({
             </div>
           )}
 
+          {/* RESUMO DE CONJUNTOS ATIVOS + PENDÊNCIAS (aba Equipamento) */}
+          {activeSubTab === 'equipment' && equipmentAudit.equippedCount > 0 && (
+            <div className="border-t border-zinc-800/90 bg-[#0b101e]/95 px-4 py-3 space-y-2.5">
+              {/* Conjuntos Ativos */}
+              {equipmentSetEffects.activeSets.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                    Conjuntos Equipados
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {equipmentSetEffects.activeSets
+                      .filter((s) => !equipmentSetEffects.crossGradeOverrides?.[s.id])
+                      .map((setInfo) => {
+                        const hasActive = setInfo.activeTiers.length > 0;
+                        const nextTier = setInfo.bonuses.find(
+                          (b) => b.pieces > setInfo.equippedCount
+                        );
+                        return (
+                          <div
+                            key={setInfo.id}
+                            className={`rounded-xl border px-3 py-2 text-xs ${
+                              hasActive
+                                ? 'border-emerald-500/35 bg-emerald-500/8'
+                                : 'border-zinc-800/80 bg-zinc-950/60'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span
+                                className={`font-bold truncate ${
+                                  hasActive ? 'text-emerald-300' : 'text-zinc-300'
+                                }`}
+                              >
+                                {setInfo.name}
+                              </span>
+                              <span
+                                className={`font-mono font-bold px-1.5 py-0.5 rounded text-[11px] shrink-0 ${
+                                  hasActive
+                                    ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40'
+                                    : 'bg-zinc-900 text-zinc-400 border border-zinc-800'
+                                }`}
+                              >
+                                {setInfo.equippedCount}/{setInfo.maxPieces}
+                              </span>
+                            </div>
+                            {hasActive ? (
+                              <div className="mt-1 text-[11px] text-amber-200/90 leading-snug">
+                                {setInfo.activeTiers
+                                  .slice(-2)
+                                  .map((t) => `${t.pieces}p: ${t.label}`)
+                                  .join(' • ')}
+                              </div>
+                            ) : (
+                              <div className="mt-1 text-[11px] text-zinc-500">
+                                Nenhum bônus de conjunto ativo ainda
+                              </div>
+                            )}
+                            {nextTier && (
+                              <div className="mt-0.5 text-[11px] text-zinc-400">
+                                Próximo ({nextTier.pieces}p): {nextTier.label}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                  </div>
+                </div>
+              )}
+
+              {/* Pendências rápidas */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 mr-1">
+                  Checklist:
+                </span>
+                {equipmentAudit.emptyCardSlots === 0 &&
+                equipmentAudit.incompletePropLabels.length === 0 &&
+                equipmentAudit.missingStoneLabels.length === 0 ? (
+                  <span className="text-xs font-semibold px-2.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-400/40 text-emerald-300">
+                    ✓ Todas as peças equipadas estão completas
+                  </span>
+                ) : (
+                  <>
+                    {equipmentAudit.emptyCardSlots > 0 && (
+                      <span
+                        title={`Cartas faltando: ${equipmentAudit.missingCardLabels.join(', ')}`}
+                        className="text-xs font-semibold px-2 py-0.5 rounded-md bg-sky-500/15 border border-sky-400/35 text-sky-200 cursor-help"
+                      >
+                        {equipmentAudit.emptyCardSlots} espaço(s) de carta vazio(s)
+                      </span>
+                    )}
+                    {equipmentAudit.incompletePropLabels.length > 0 && (
+                      <span
+                        title={`Propriedades incompletas: ${equipmentAudit.incompletePropLabels.join(', ')}`}
+                        className="text-xs font-semibold px-2 py-0.5 rounded-md bg-purple-500/15 border border-purple-400/35 text-purple-200 cursor-help"
+                      >
+                        {equipmentAudit.incompletePropLabels.length} item(ns) com propriedades incompletas
+                      </span>
+                    )}
+                    {equipmentAudit.missingStoneLabels.length > 0 && (
+                      <span
+                        title={`Sem pedra (+0): ${equipmentAudit.missingStoneLabels.join(', ')}`}
+                        className="text-xs font-semibold px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-400/35 text-amber-200 cursor-help"
+                      >
+                        {equipmentAudit.missingStoneLabels.length} peça(s) sem pedra (+0)
+                      </span>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* PAINEL DE STATUS INFERIOR */}
           <div className="rounded-b-2xl border-t border-zinc-800/90 bg-[#0d1320]/95">
             <div className="px-4 py-2.5 border-b border-zinc-800/90 flex items-center justify-between gap-2 bg-[#0a0f1a]">
@@ -1448,6 +1765,12 @@ export function CharactersTab({
         slotKey={pickerState?.slotKey}
         slotLabel={pickerState?.slotLabel || ''}
         currentItem={pickerState?.currentItem}
+        getDeltaTotalAttack={
+          pickerState
+            ? (candidate) =>
+                simulateDeltaTotalAttack(pickerState.category, pickerState.slotKey, candidate)
+            : undefined
+        }
         onSelect={handleSelectItem}
         onClear={handleClearItem}
         onClose={() => setPickerState(null)}
@@ -1460,6 +1783,12 @@ export function CharactersTab({
         slotLabel={customizeState?.slotLabel || ''}
         item={customizeState?.item}
         initialTab={customizeState?.initialTab || 'properties'}
+        getDeltaTotalAttack={
+          customizeState
+            ? (draftItem) =>
+                simulateDeltaTotalAttack('equipment', customizeState.slotKey, draftItem)
+            : undefined
+        }
         onSave={handleSaveCustomization}
         onClose={() => setCustomizeState(null)}
       />

@@ -427,3 +427,85 @@ export function getCatalogItemsForSlot(category, slotKey) {
   }
   return [];
 }
+
+/**
+ * Presets de Pacotes Completos para equipar em 1 clique na aba Personagens.
+ * Cada preset mapeia um sufixo de ID presente em DEFAULT_SLOT_ITEMS.equipment.
+ */
+const PRESET_SLOT_KEYS = [
+  'elmo',
+  'cota',
+  'calca',
+  'luva',
+  'bota',
+  'capa',
+  'arma',
+  'diadema',
+  'mascara',
+  'asas',
+  'facas',
+  'escudos',
+];
+
+export const EQUIPMENT_SET_PRESETS = [
+  {
+    id: 'void',
+    name: 'Desafiante do Vazio',
+    rarity: 'ancestral',
+    tier: 'Ancestral',
+    suffix: '_void',
+    pieceCount: 12,
+    description: 'Armadura + Arma + Acessórios do Vazio (12 peças)',
+  },
+  {
+    id: 'tid',
+    name: 'Verdadeiro Dragão de Ferro',
+    rarity: 'lendario',
+    tier: 'Lendário',
+    suffix: '_berkas',
+    pieceCount: 12,
+    description: 'Berkas Lendário LV 85 completo (12 peças)',
+  },
+  {
+    id: 'dragao_ferro',
+    name: 'Dragão de Ferro',
+    rarity: 'epico',
+    tier: 'Épico',
+    suffix: '_berkas_epico',
+    pieceCount: 12,
+    description: 'Berkas Épico LV 83 completo (12 peças)',
+  },
+  {
+    id: 'guardioes',
+    name: 'Guardiões Dimensionais',
+    rarity: 'epico',
+    tier: 'Épico',
+    suffix: '_guardiao',
+    pieceCount: 11,
+    description: 'Pacote Guardiões LV 85 (11 peças, sem arma)',
+  },
+  {
+    id: 'fenix',
+    name: 'Fênix Fantasma',
+    rarity: 'epico',
+    tier: 'Épico',
+    suffix: '_fenix',
+    pieceCount: 11,
+    description: 'Pacote Fênix Fantasma LV 80/82 (11 peças, sem máscara)',
+  },
+];
+
+export function getEquipmentPresetItems(presetId) {
+  const preset = EQUIPMENT_SET_PRESETS.find((p) => p.id === presetId);
+  if (!preset) return {};
+  const result = {};
+  for (const slotKey of PRESET_SLOT_KEYS) {
+    const slotList = DEFAULT_SLOT_ITEMS.equipment[slotKey] || [];
+    const expectedId = `eq_${slotKey}${preset.suffix}`;
+    const found = slotList.find((item) => item.id === expectedId);
+    if (found) {
+      result[slotKey] = found;
+    }
+  }
+  return result;
+}
