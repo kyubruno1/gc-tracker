@@ -19,6 +19,7 @@ import {
   calculateEquipmentSetEffects,
   extractEquipmentItemStats,
 } from '../constants/equipmentSystem';
+import { calculateChaseBonuses } from '../constants/chaseCatalog';
 import { calculateHeroCollectionBonuses } from '../constants/heroCollectionCatalog';
 import { calculateRuneSetEffects, extractRuneStats } from '../constants/runeCatalog';
 import { VISUAL_CHASE_CATALOG } from '../constants/visualChaseCatalog';
@@ -582,6 +583,14 @@ export function calculateCharacterStats(
   // Soma bônus de Despertar (Núcleo Principal + Núcleos de Apoio configurados)
   const awakeningBonuses = calculateAwakeningBonuses(charState.awakening);
   for (const [key, val] of Object.entries(awakeningBonuses.stats)) {
+    if (key in base && Number.isFinite(val)) {
+      base[key] += val;
+    }
+  }
+
+  // Soma bônus de Ponto Chase (Chaser Level alocado no personagem)
+  const chaseBonuses = calculateChaseBonuses(charState.chasePoints);
+  for (const [key, val] of Object.entries(chaseBonuses.stats)) {
     if (key in base && Number.isFinite(val)) {
       base[key] += val;
     }

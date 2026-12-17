@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AwakeningTreePanel } from '../components/characters/AwakeningTreePanel';
+import { ChaseLevelPanel } from '../components/characters/ChaseLevelPanel';
 import { EquipmentHoverTooltip } from '../components/characters/EquipmentHoverTooltip';
 import { RunesPanel } from '../components/characters/RunesPanel';
 import { EquipmentCustomizeModal } from '../components/modals/EquipmentCustomizeModal';
@@ -26,11 +27,12 @@ import {
 import { calculateCharacterStats } from '../utils/calculations';
 
 const SUBTAB_HINTS = {
-  equipment: 'Clique no slot para trocar • Passe o mouse para ver detalhes, Cartas (azul) e Propriedades/Pedra (roxo)',
+  equipment: 'Clique no slot para trocar • Passe o mouse para Cartas (azul), Pedra (âmbar) e Propriedades (roxo)',
   visual: 'Clique em um slot para escolher o visual ou título',
   pet: 'Clique no slot para selecionar o mascote do personagem',
   runes: 'Clique em um dos 5 formatos de runa para configurar conjunto, raridade, nível e atributos',
   awakening: 'Clique nos núcleos em ordem para ativar e configurar propriedades',
+  chase: 'Defina o C-Lv da conta e distribua os Pontos Chase em Comum, Missão e Suporte',
 };
 
 function SubTabIcon({ id }) {
@@ -70,6 +72,13 @@ function SubTabIcon({ id }) {
             strokeLinejoin="round"
             d="M12 2l2.6 6.4L21 11l-6.4 2.6L12 20l-2.6-6.4L3 11l6.4-2.6L12 2z"
           />
+        </svg>
+      );
+    case 'chase':
+      return (
+        <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2">
+          <polygon points="12,3 21,12 12,21 3,12" strokeLinejoin="round" />
+          <circle cx="12" cy="12" r="2.2" fill="currentColor" />
         </svg>
       );
     default:
@@ -530,6 +539,8 @@ export function CharactersTab({
   updateCharacter,
   toggleCharacterFavorite,
   focusCharId,
+  onUpdateChaseAccount,
+  onApplyChaseToAll,
 }) {
   const [selectedCharId, setSelectedCharId] = useState(
     () => focusCharId || filteredCharacters[0]?.id || 'elesis'
@@ -1157,6 +1168,22 @@ export function CharactersTab({
                 char={selectedChar}
                 charState={charState}
                 updateCharacter={updateCharacter}
+              />
+            </div>
+          )}
+
+          {activeSubTab === 'chase' && (
+            <div
+              style={stageBackgroundStyle}
+              className="relative overflow-hidden p-4 sm:p-5 transition-all duration-500"
+            >
+              <ChaseLevelPanel
+                char={selectedChar}
+                charState={charState}
+                accountCollections={saveData.accountCollections}
+                updateCharacter={updateCharacter}
+                onUpdateChaseAccount={onUpdateChaseAccount}
+                onApplyChaseToAll={onApplyChaseToAll}
               />
             </div>
           )}

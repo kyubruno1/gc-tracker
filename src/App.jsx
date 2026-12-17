@@ -612,6 +612,27 @@ export default function App() {
               <CharactersTab
                 {...sharedTabProps}
                 focusCharId={focusCharId}
+                onUpdateChaseAccount={(patch) =>
+                  updateAccountCollections((prev) => ({
+                    ...prev,
+                    chase: {
+                      ...(prev.chase || { level: 0, extraPoints: 0 }),
+                      ...patch,
+                    },
+                  }))
+                }
+                onApplyChaseToAll={(allocations) => {
+                  setSaveData((prev) => {
+                    const nextChars = { ...prev.characters };
+                    for (const id of Object.keys(nextChars)) {
+                      nextChars[id] = {
+                        ...nextChars[id],
+                        chasePoints: { ...allocations },
+                      };
+                    }
+                    return { ...prev, characters: nextChars };
+                  });
+                }}
               />
             )}
 

@@ -5,6 +5,10 @@ import {
   getCorePropertyDef,
 } from '../constants/awakeningCatalog';
 import {
+  createDefaultChaseAllocations,
+  sanitizeChaseAllocations,
+} from '../constants/chaseCatalog';
+import {
   ALL_EQUIPMENT_SLOT_KEYS,
   ALL_VISUAL_SLOT_KEYS,
 } from '../constants/equipmentCatalog';
@@ -212,6 +216,7 @@ export function createEmptyCharacterState() {
       d2Checks: D2_STEPS.map(() => false),
       coreProps: {},
     },
+    chasePoints: createDefaultChaseAllocations(),
     milestones,
   };
 }
@@ -229,6 +234,10 @@ export function createDefaultAccountCollections() {
   }
 
   return {
+    chase: {
+      level: 0,
+      extraPoints: 0,
+    },
     monsterCards: {
       totalLevel: 0,
       stats: {
@@ -431,6 +440,7 @@ export function sanitizeImportedData(raw, nowMs = Date.now()) {
           : D2_STEPS.map(() => false),
         coreProps,
       },
+      chasePoints: sanitizeChaseAllocations(saved.chasePoints),
       milestones: { ...base.milestones, ...(saved.milestones || {}) },
     };
   }
@@ -486,6 +496,10 @@ export function sanitizeImportedData(raw, nowMs = Date.now()) {
   }
 
   const accountCollections = {
+    chase: {
+      level: Math.min(999, safeInt(rawCol.chase?.level)),
+      extraPoints: Math.min(500, safeInt(rawCol.chase?.extraPoints)),
+    },
     monsterCards: {
       totalLevel: Math.min(MONSTER_CARD_MAX_LEVEL, safeInt(rawCol.monsterCards?.totalLevel)),
       stats: sanitizeStatBlock(defaultCollections.monsterCards.stats, rawCol.monsterCards?.stats),
