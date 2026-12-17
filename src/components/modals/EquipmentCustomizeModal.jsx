@@ -99,7 +99,7 @@ export function EquipmentCustomizeModal({
         const val =
           inferredRarity === 'ancestral'
             ? Number(existing.value) || 0
-            : getStandardPropertyDefault(existing.key, level);
+            : getStandardPropertyDefault(existing.key, level, item);
         return { key: existing.key, value: val };
       }
       return { key: '', value: 0 };
@@ -210,7 +210,7 @@ export function EquipmentCustomizeModal({
       const next = [...prev];
       next[idx] = {
         key: nextKey,
-        value: def ? (isAncestral ? def.ancestralMax : getStandardPropertyDefault(nextKey, itemLevel)) : 0,
+        value: def ? (isAncestral ? def.ancestralMax : getStandardPropertyDefault(nextKey, itemLevel, item)) : 0,
       };
       return next;
     });
@@ -336,7 +336,7 @@ export function EquipmentCustomizeModal({
         if (!def) return null;
         const value = isAncestral
           ? clampAncestralProp(def, p.value)
-          : getStandardPropertyDefault(p.key, itemLevel);
+          : getStandardPropertyDefault(p.key, itemLevel, item);
         return { key: p.key, value };
       })
       .filter(Boolean);
@@ -492,7 +492,7 @@ export function EquipmentCustomizeModal({
                       .map((p) => p?.key)
                       .filter(Boolean)
                   );
-                  const fixedValue = def ? getStandardPropertyDefault(def.key, itemLevel) : 0;
+                  const fixedValue = def ? getStandardPropertyDefault(def.key, itemLevel, item) : 0;
 
                   return (
                     <div
@@ -509,7 +509,7 @@ export function EquipmentCustomizeModal({
                           {allowedProperties
                             .filter((opt) => opt.key === prop.key || !usedElsewhere.has(opt.key))
                             .map((opt) => {
-                              const optVal = getStandardPropertyDefault(opt.key, itemLevel);
+                              const optVal = getStandardPropertyDefault(opt.key, itemLevel, item);
                               const suffix = isAncestral
                                 ? ` (${opt.isPercent ? `${opt.ancestralMin.toFixed(2)}~${opt.ancestralMax.toFixed(2)}%` : `${opt.ancestralMin}~${opt.ancestralMax}`})`
                                 : ` (+${formatEquipStatValue(opt.key, optVal)})`;

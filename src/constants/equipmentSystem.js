@@ -322,10 +322,97 @@ export const EQUIPMENT_PACKAGE_ALLOWED_PROPERTIES = {
   ],
 };
 
+export const ITEM_PROPERTY_VALUES_BY_ID = {
+  eq_anel_harkyon: {
+    attack: 350,
+    mpRecovery: 4.9,
+    specialAttack: 595,
+    critChance: 2.28,
+    critDamage: 20.3,
+    defense: 176,
+    hp: 176,
+  },
+  eq_anel_dimensao_brilhante_i: {
+    attack: 490,
+    mpRecovery: 5.0,
+    specialAttack: 605,
+    critChance: 2.13,
+    critDamage: 20.8,
+    defense: 486,
+    hp: 216,
+  },
+  eq_anel_dimensao_brilhante_iii: {
+    attack: 610,
+    mpRecovery: 6.2,
+    specialAttack: 725,
+    critChance: 3.33,
+    critDamage: 26.8,
+    defense: 606,
+    hp: 336,
+    hpRecovery: 21.0,
+    gpBonus: 0.4,
+    specialDefense: 600,
+  },
+  eq_anel_infinito_esmaecido_i: {
+    attack: 500,
+    mpRecovery: 5.1,
+    specialAttack: 615,
+    critChance: 2.48,
+    critDamage: 21.3,
+    defense: 496,
+    hp: 226,
+  },
+  eq_anel_infinito_forjado_i: {
+    attack: 520,
+    mpRecovery: 5.3,
+    specialAttack: 635,
+    critChance: 2.68,
+    critDamage: 22.3,
+    defense: 516,
+    hp: 246,
+  },
+  eq_anel_infinito_forjado_iii: {
+    attack: 640,
+    mpRecovery: 6.5,
+    specialAttack: 755,
+    critChance: 3.88,
+    critDamage: 28.3,
+    defense: 636,
+    hp: 366,
+    hpRecovery: 22.5,
+    gpBonus: 0.43,
+    specialDefense: 630,
+  },
+  eq_anel_infinito_brilhante_iii: {
+    attack: 660,
+    mpRecovery: 6.7,
+    specialAttack: 775,
+    critChance: 4.08,
+    critDamage: 29.3,
+    defense: 656,
+    hp: 386,
+    hpRecovery: 23.5,
+    gpBonus: 0.45,
+    specialDefense: 650,
+  },
+};
+
+export function getItemPropertyValuesMap(item) {
+  if (!item || typeof item !== 'object') return null;
+  if (item.propertyValues && typeof item.propertyValues === 'object') {
+    return item.propertyValues;
+  }
+  if (item.id && ITEM_PROPERTY_VALUES_BY_ID[item.id]) {
+    return ITEM_PROPERTY_VALUES_BY_ID[item.id];
+  }
+  return null;
+}
+
 export function inferEquipmentLevel(item, slotKey = null) {
   if (item?.level) return Number(item.level);
   const id = (item?.id || '').toLowerCase();
   const name = (item?.name || '').toLowerCase();
+  if (id === 'eq_anel_harkyon') return 65;
   if (id.includes('_fenix') || name.includes('fênix') || name.includes('fenix')) {
     const isAcc =
       ['diadema', 'mascara', 'asas', 'facas', 'escudos'].includes(slotKey) ||
@@ -341,6 +428,11 @@ export function inferEquipmentLevel(item, slotKey = null) {
 
 export function getAllowedPropertiesForItem(item) {
   if (!item) return EQUIPMENT_PROPERTY_DEFS;
+  const itemPropMap = getItemPropertyValuesMap(item);
+  if (itemPropMap) {
+    const allowed = new Set(Object.keys(itemPropMap));
+    return EQUIPMENT_PROPERTY_DEFS.filter((def) => allowed.has(def.key));
+  }
   const id = (item.id || '').toLowerCase();
   const name = (item.name || '').toLowerCase();
   if (item.setId === 'guardioes' || id.includes('_guardiao') || name.includes('guardi')) {
@@ -362,7 +454,11 @@ export function getAllowedPropertiesForItem(item) {
   return EQUIPMENT_PROPERTY_DEFS;
 }
 
-export function getStandardPropertyDefault(propKey, itemLevel) {
+export function getStandardPropertyDefault(propKey, itemLevel, item = null) {
+  const itemPropMap = getItemPropertyValuesMap(item);
+  if (itemPropMap && itemPropMap[propKey] !== undefined) {
+    return itemPropMap[propKey];
+  }
   const levelTable = itemLevel ? EQUIPMENT_PROPERTY_BY_LEVEL[Number(itemLevel)] : null;
   if (levelTable && levelTable[propKey] !== undefined) {
     return levelTable[propKey];
@@ -498,6 +594,23 @@ export const EQUIPMENT_SETS = {
       },
     ],
   },
+  superador_julgamentos: {
+    id: 'superador_julgamentos',
+    name: 'Conjunto do Superador de Julgamentos',
+    maxPieces: 3,
+    bonuses: [
+      {
+        pieces: 2,
+        label: 'Acerto Crítico +1.20%, Dano Crítico +15.00%',
+        stats: { critChance: 1.2, critDamage: 15 },
+      },
+      {
+        pieces: 3,
+        label: 'Ataque +275',
+        stats: { attack: 275 },
+      },
+    ],
+  },
 };
 
 export function getEquipmentRarityMeta(rarityId) {
@@ -539,6 +652,7 @@ export function inferEquipmentSetId(item) {
   }
   if (name.includes('guardi')) return 'guardioes';
   if (name.includes('dimensão perfeita') || id.includes('_caos')) return 'dimensao_perfeita';
+  if (name.includes('harkyon') || id.includes('harkyon')) return 'superador_julgamentos';
   return null;
 }
 

@@ -142,6 +142,9 @@ export function resolveEquipmentImageSrc(item, slotKey, characterId = 'elesis') 
     if (item.image.startsWith('./') || item.image.startsWith('/')) return item.image;
     return `./equipment/${item.image}`;
   }
+  if (slotKey === 'anel' && item.id === 'eq_anel_harkyon') {
+    return './equipment/anel/anel_de_harkyon.webp';
+  }
 
   const pkg = inferPackageKey(item);
   if (!pkg) return null;
