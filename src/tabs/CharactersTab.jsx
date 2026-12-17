@@ -20,6 +20,10 @@ import {
   isVoidEquipmentItem,
 } from '../constants/equipmentCatalog';
 import {
+  getUiRarityFrameSrc,
+  resolveEquipmentImageSrc,
+} from '../constants/equipmentImages';
+import {
   calculateEquipmentSetEffects,
   canSlotHaveStoneAndCards,
   getEquipmentRarityMeta,
@@ -252,6 +256,7 @@ function EquipmentSlotButton({
   slotKey,
   label,
   item,
+  characterId,
   onClick,
   charAccent,
   disabled = false,
@@ -264,6 +269,14 @@ function EquipmentSlotButton({
   tooltipAlign = 'right',
 }) {
   const [hovered, setHovered] = useState(false);
+  const [imgErr, setImgErr] = useState(false);
+
+  const equipImgSrc =
+    item && enableCustomize ? resolveEquipmentImageSrc(item, slotKey, characterId) : null;
+
+  useEffect(() => {
+    setImgErr(false);
+  }, [equipImgSrc]);
 
   const sizeClass = compact
     ? 'w-[68px] h-[56px] sm:w-[76px] sm:h-[60px]'
@@ -283,8 +296,10 @@ function EquipmentSlotButton({
   }
 
   const equipped = Boolean(item);
-  const rarityMeta =
-    equipped && enableCustomize ? getEquipmentRarityMeta(inferEquipmentRarity(item)) : null;
+  const rarityId = equipped && enableCustomize ? inferEquipmentRarity(item) : null;
+  const rarityMeta = rarityId ? getEquipmentRarityMeta(rarityId) : null;
+  const uiFrameSrc = rarityId ? getUiRarityFrameSrc(rarityId, 'slot') : null;
+  const showEquipImg = Boolean(equipped && equipImgSrc && !imgErr);
   const fortifiable = enableCustomize && canSlotHaveStoneAndCards(slotKey);
   const stoneLevel = Number(item?.stone?.level) || Number(item?.enhancement) || 0;
 
@@ -305,38 +320,70 @@ function EquipmentSlotButton({
         style={
           equipped
             ? rarityMeta
-              ? { boxShadow: `0 0 18px -5px ${rarityMeta.glowHex}99` }
+              ? { boxShadow: `0 0 18px -5px ${rarityMeta.glowHex}aa` }
               : {
                   borderColor: `${charAccent}aa`,
                   boxShadow: `0 0 18px -6px ${charAccent}88`,
                 }
             : undefined
         }
-        className={`group relative ${sizeClass} rounded-xl border-2 backdrop-blur-sm transition-all flex flex-col items-center justify-center px-1.5 py-1 text-center ${
+        className={`group relative ${sizeClass} rounded-xl border-2 backdrop-blur-sm transition-all flex flex-col items-center justify-center ${
+          showEquipImg ? 'p-1' : 'px-1.5 py-1'
+        } text-center ${
           equipped
             ? rarityMeta
-              ? `bg-gradient-to-br ${rarityMeta.bgClass} ${rarityMeta.borderClass} text-zinc-100 hover:brightness-110`
+              ? `${uiFrameSrc ? 'border-white/20' : `bg-gradient-to-br ${rarityMeta.bgClass} ${rarityMeta.borderClass}`} text-zinc-100 hover:brightness-110`
               : 'bg-[#12192b]/90 hover:bg-[#172138]/95 text-zinc-100'
             : 'border-zinc-800/90 bg-[#0b101d]/75 text-zinc-500 hover:border-zinc-600 hover:text-zinc-200 hover:bg-[#111827]/85'
         }`}
       >
+        {/* Textura de raridade de public/ui/ */}
+        {equipped && uiFrameSrc && (
+          <img
+            src={uiFrameSrc}
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 w-full h-full object-cover rounded-[10px] pointer-events-none"
+          />
+        )}
+
         {equipped ? (
-          <>
-            <span className="text-[9px] uppercase tracking-wider text-zinc-300/80 leading-none">
-              {label}
-            </span>
-            <span className="mt-1 text-[11px] font-semibold text-zinc-100 leading-tight line-clamp-2 break-words">
-              {item.name}
-            </span>
-            {stoneLevel > 0 && (
-              <span
-                className="absolute -bottom-1.5 -right-1.5 px-1.5 py-0.5 rounded-md text-[10px] font-mono font-black text-white shadow border border-black/40"
-                style={{ backgroundColor: rarityMeta ? rarityMeta.glowHex : charAccent }}
-              >
-                +{stoneLevel}
+          showEquipImg ? (
+            <>
+              <img
+                src={equipImgSrc}
+                alt={item.name}
+                loading="lazy"
+                onError={() => setImgErr(true)}
+                className="relative z-10 w-[86%] h-[86%] object-contain drop-shadow-[0_2px_5px_rgba(0,0,0,0.85)]"
+              />
+              {stoneLevel > 0 && (
+                <span
+                  className="absolute -bottom-1.5 -right-1.5 z-20 px-1.5 py-0.5 rounded-md text-[10px] font-mono font-black text-white shadow border border-black/40"
+                  style={{ backgroundColor: rarityMeta ? rarityMeta.glowHex : charAccent }}
+                >
+                  +{stoneLevel}
+                </span>
+              )}
+            </>
+          ) : (
+            <>
+              <span className="relative z-10 text-[9px] uppercase tracking-wider text-zinc-200/85 leading-none">
+                {label}
               </span>
-            )}
-          </>
+              <span className="relative z-10 mt-1 text-[11px] font-semibold text-zinc-100 leading-tight line-clamp-2 break-words drop-shadow">
+                {item.name}
+              </span>
+              {stoneLevel > 0 && (
+                <span
+                  className="absolute -bottom-1.5 -right-1.5 z-20 px-1.5 py-0.5 rounded-md text-[10px] font-mono font-black text-white shadow border border-black/40"
+                  style={{ backgroundColor: rarityMeta ? rarityMeta.glowHex : charAccent }}
+                >
+                  +{stoneLevel}
+                </span>
+              )}
+            </>
+          )
         ) : (
           <>
             <SlotIcon
@@ -969,6 +1016,7 @@ export function CharactersTab({
                         slotKey={slot.key}
                         label={slot.label}
                         item={activeSlotMap[slot.key]}
+                        characterId={selectedChar.id}
                         charAccent={selectedChar.bgHex}
                         enableCustomize
                         setCounts={equipmentSetEffects.counts}
@@ -1040,6 +1088,7 @@ export function CharactersTab({
                         slotKey={EQUIPMENT_WEAPON_SLOT.key}
                         label={EQUIPMENT_WEAPON_SLOT.label}
                         item={activeSlotMap[EQUIPMENT_WEAPON_SLOT.key]}
+                        characterId={selectedChar.id}
                         charAccent={selectedChar.bgHex}
                         enableCustomize
                         setCounts={equipmentSetEffects.counts}
@@ -1089,6 +1138,7 @@ export function CharactersTab({
                               slotKey={slot.key}
                               label={slot.label}
                               item={activeSlotMap[slot.key]}
+                              characterId={selectedChar.id}
                               charAccent={selectedChar.bgHex}
                               enableCustomize
                               setCounts={equipmentSetEffects.counts}
@@ -1298,6 +1348,7 @@ export function CharactersTab({
 
       <EquipmentPickerModal
         open={Boolean(pickerState)}
+        characterId={selectedChar.id}
         characterName={selectedChar.name}
         category={pickerState?.category}
         slotKey={pickerState?.slotKey}
