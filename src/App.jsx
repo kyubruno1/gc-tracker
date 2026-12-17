@@ -5,6 +5,7 @@ import { CloudTutorialModal } from './components/modals/CloudTutorialModal';
 import { ConfirmModal } from './components/ui/ConfirmModal';
 import { CHARACTERS, HEADER_POWER_FILTERS } from './constants/characters';
 import {
+  ACCOUNT_SUBTABS,
   D1_STEPS,
   D2_STEPS,
   PROGRESSION_SUBTABS,
@@ -53,7 +54,7 @@ import {
  * Grand Chase Character Progression Tracker
  * - Automatic Wednesday 03:00 BRT (UTC-3) weekly reset
  * - Reliable localStorage persistence + JSON Export/Import + Optional Cloud Sync (JSONBin.io)
- * - Synchronized state across tabs (Milestones, Weekly, Void Calc, Void Set, Void Acc, Awakening, Earrings, Runes, Settings)
+ * - Synchronized state across tabs (Conta, Semanais, Vazio, Progressão, Configuração)
  */
 export default function App() {
   const [saveData, setSaveData] = useState(loadInitialState);
@@ -65,6 +66,7 @@ export default function App() {
   const [showWeeklyResetConfirm, setShowWeeklyResetConfirm] = useState(false);
   const [showBulkClearConfirm, setShowBulkClearConfirm] = useState(false);
   const [activeTab, setActiveTab] = useState('weekly');
+  const [accountSubTab, setAccountSubTab] = useState('characters');
   const [voidSubTab, setVoidSubTab] = useState('voidCalc');
   const [progressionSubTab, setProgressionSubTab] = useState('milestones');
   const [focusCharId, setFocusCharId] = useState(null);
@@ -588,13 +590,75 @@ export default function App() {
             accountSummaryText={accountSummaryText}
             onCopyAccountSummary={handleCopyAccountSummary}
           />
-        ) : activeTab === 'collections' ? (
-          <CollectionsTab
-            orderedCharacters={orderedCharacters}
-            charactersState={saveData.characters}
-            accountCollections={saveData.accountCollections}
-            onUpdateCollections={updateAccountCollections}
-          />
+        ) : activeTab === 'account' ? (
+          <div className="space-y-3">
+            <div className="inline-flex flex-wrap items-center gap-1 bg-[#0d1320] p-1 rounded-xl border border-zinc-800/90">
+              {ACCOUNT_SUBTABS.map((sub) => (
+                <button
+                  key={sub.id}
+                  type="button"
+                  onClick={() => setAccountSubTab(sub.id)}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all border ${
+                    accountSubTab === sub.id
+                      ? 'bg-indigo-600 text-white border-indigo-400/70 shadow-sm shadow-indigo-600/30'
+                      : 'bg-transparent text-zinc-400 border-transparent hover:text-zinc-100 hover:bg-zinc-800/60'
+                  }`}
+                >
+                  {sub.label}
+                </button>
+              ))}
+            </div>
+
+            {accountSubTab === 'characters' || accountSubTab === 'chase' ? (
+              filteredCharacters.length === 0 ? (
+                <div className="rounded-xl border border-zinc-800 bg-[#111827] p-8 text-center text-sm text-zinc-400 space-y-2">
+                  <p>Nenhum personagem corresponde aos filtros selecionados.</p>
+                  <button
+                    type="button"
+                    onClick={clearFilters}
+                    className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600/25 text-indigo-200 border border-indigo-400/50 hover:bg-indigo-600/35"
+                  >
+                    Limpar todos os filtros
+                  </button>
+                </div>
+              ) : (
+                <CharactersTab
+                  {...sharedTabProps}
+                  focusCharId={focusCharId}
+                  forcedSubTab={accountSubTab === 'chase' ? 'chase' : null}
+                  onUpdateChaseAccount={(patch) =>
+                    updateAccountCollections((prev) => ({
+                      ...prev,
+                      chase: {
+                        ...(prev.chase || { level: 0, extraPoints: 0 }),
+                        ...patch,
+                      },
+                    }))
+                  }
+                  onApplyChaseToAll={(allocations) => {
+                    setSaveData((prev) => {
+                      const nextChars = { ...prev.characters };
+                      for (const id of Object.keys(nextChars)) {
+                        nextChars[id] = {
+                          ...nextChars[id],
+                          chasePoints: { ...allocations },
+                        };
+                      }
+                      return { ...prev, characters: nextChars };
+                    });
+                  }}
+                />
+              )
+            ) : (
+              <CollectionsTab
+                orderedCharacters={orderedCharacters}
+                charactersState={saveData.characters}
+                accountCollections={saveData.accountCollections}
+                onUpdateCollections={updateAccountCollections}
+                forcedSubTab={accountSubTab}
+              />
+            )}
+          </div>
         ) : filteredCharacters.length === 0 ? (
           <div className="rounded-xl border border-zinc-800 bg-[#111827] p-8 text-center text-sm text-zinc-400 space-y-2">
             <p>Nenhum personagem corresponde aos filtros selecionados.</p>
@@ -608,34 +672,6 @@ export default function App() {
           </div>
         ) : (
           <>
-            {activeTab === 'characters' && (
-              <CharactersTab
-                {...sharedTabProps}
-                focusCharId={focusCharId}
-                onUpdateChaseAccount={(patch) =>
-                  updateAccountCollections((prev) => ({
-                    ...prev,
-                    chase: {
-                      ...(prev.chase || { level: 0, extraPoints: 0 }),
-                      ...patch,
-                    },
-                  }))
-                }
-                onApplyChaseToAll={(allocations) => {
-                  setSaveData((prev) => {
-                    const nextChars = { ...prev.characters };
-                    for (const id of Object.keys(nextChars)) {
-                      nextChars[id] = {
-                        ...nextChars[id],
-                        chasePoints: { ...allocations },
-                      };
-                    }
-                    return { ...prev, characters: nextChars };
-                  });
-                }}
-              />
-            )}
-
             {activeTab === 'weekly' && (
               <WeeklyTab
                 {...sharedTabProps}
@@ -696,7 +732,8 @@ export default function App() {
                     setCharacterPowerRange={setCharacterPowerRange}
                     onOpenCharactersTab={(charId) => {
                       setFocusCharId(charId);
-                      setActiveTab('characters');
+                      setAccountSubTab('characters');
+                      setActiveTab('account');
                     }}
                   />
                 )}
@@ -711,7 +748,7 @@ export default function App() {
 
       <footer className="border-t border-zinc-800/80 bg-[#0d1320] py-3 px-4 text-center text-xs text-zinc-500">
         Arraste qualquer linha de personagem para reordenar • Atalhos: <span className="font-mono text-zinc-400">/</span> buscar,{' '}
-        <span className="font-mono text-zinc-400">1-6</span> abas, <span className="font-mono text-zinc-400">Esc</span> limpar • Dados salvos automaticamente no navegador
+        <span className="font-mono text-zinc-400">1-5</span> abas, <span className="font-mono text-zinc-400">Esc</span> limpar • Dados salvos automaticamente no navegador
       </footer>
 
       <ConfirmModal

@@ -70,18 +70,25 @@ export const DEFAULT_WEEKLY_CRITERIA = {
 };
 
 export const TABS = [
-  { id: 'characters', label: 'Personagens' },
-  { id: 'collections', label: 'Coleções' },
+  { id: 'account', label: 'Conta' },
   { id: 'weekly', label: 'Semanais' },
-  { id: 'void', label: 'Void' },
+  { id: 'void', label: 'Vazio' },
   { id: 'progression', label: 'Progressão' },
   { id: 'settings', label: 'Configuração' },
 ];
 
+export const ACCOUNT_SUBTABS = [
+  { id: 'characters', label: 'Personagens' },
+  { id: 'chase', label: 'Ponto Chase' },
+  { id: 'monsterCards', label: 'Cartas de Monstro' },
+  { id: 'heroes', label: 'Heróis de Vermécia' },
+  { id: 'visualChase', label: 'Visual Chase' },
+];
+
 export const VOID_SUBTABS = [
-  { id: 'voidCalc', label: 'Calculadora Void' },
-  { id: 'voidSet', label: 'Void Set' },
-  { id: 'voidAcc', label: 'Void Acc' },
+  { id: 'voidCalc', label: 'Calculadora caixa do vazio' },
+  { id: 'voidSet', label: 'Armaduras do Vazio' },
+  { id: 'voidAcc', label: 'Acessórios do Vazio' },
 ];
 
 export const PROGRESSION_SUBTABS = [

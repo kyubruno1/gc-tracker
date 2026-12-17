@@ -175,9 +175,12 @@ export function CollectionsTab({
   charactersState,
   accountCollections,
   onUpdateCollections,
+  forcedSubTab = null,
 }) {
   const orderedCharacters = CHARACTERS;
-  const [activeSubTab, setActiveSubTab] = useState('monsterCards');
+  const [internalSubTab, setInternalSubTab] = useState('monsterCards');
+  const activeSubTab = forcedSubTab || internalSubTab;
+  const setActiveSubTab = setInternalSubTab;
   const [cardFilter, setCardFilter] = useState('all');
   const [heroEffectView, setHeroEffectView] = useState('lv85');
   const [hoveredHeroClass, setHoveredHeroClass] = useState(null);
@@ -272,25 +275,27 @@ export function CollectionsTab({
     <div className="space-y-4">
       {/* SUB-ABAS + RESUMO CONSOLIDADO DE BÔNUS GLOBAIS */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-        <div className="inline-flex flex-wrap items-center gap-1 bg-[#0d1320] p-1 rounded-xl border border-zinc-800/90 self-start">
-          {COLLECTION_SUBTABS.map((sub) => {
-            const active = activeSubTab === sub.id;
-            return (
-              <button
-                key={sub.id}
-                type="button"
-                onClick={() => setActiveSubTab(sub.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all border ${
-                  active
-                    ? 'bg-indigo-600 text-white border-indigo-400/70 shadow-sm shadow-indigo-600/30'
-                    : 'bg-transparent text-zinc-400 border-transparent hover:text-zinc-100 hover:bg-zinc-800/60'
-                }`}
-              >
-                {sub.label}
-              </button>
-            );
-          })}
-        </div>
+        {!forcedSubTab && (
+          <div className="inline-flex flex-wrap items-center gap-1 bg-[#0d1320] p-1 rounded-xl border border-zinc-800/90 self-start">
+            {COLLECTION_SUBTABS.map((sub) => {
+              const active = activeSubTab === sub.id;
+              return (
+                <button
+                  key={sub.id}
+                  type="button"
+                  onClick={() => setActiveSubTab(sub.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all border ${
+                    active
+                      ? 'bg-indigo-600 text-white border-indigo-400/70 shadow-sm shadow-indigo-600/30'
+                      : 'bg-transparent text-zinc-400 border-transparent hover:text-zinc-100 hover:bg-zinc-800/60'
+                  }`}
+                >
+                  {sub.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         <div className="flex flex-wrap items-center gap-2 bg-[#111827] border border-zinc-800/90 rounded-xl px-3.5 py-2 text-[11px] text-zinc-300">
           <span className="text-indigo-300 font-semibold uppercase tracking-wider text-[10px]">
@@ -481,10 +486,11 @@ export function CollectionsTab({
             </div>
 
             <div className="p-2.5 grid grid-cols-1 xl:grid-cols-2 gap-2.5 max-h-[68vh] overflow-y-auto">
-              {orderedCharacters.map((char) => {
+              {orderedCharacters.map((char, charIdx) => {
                 const level = collections.heroes?.levels?.[char.id] ?? 85;
                 const maxClasses = char.classCount || 4;
                 const classesDone = collections.heroes?.classes?.[char.id] ?? maxClasses;
+                const isTopRow = charIdx < 2;
 
                 return (
                   <div
@@ -525,16 +531,19 @@ export function CollectionsTab({
                       </span>
                     </div>
 
-                    {/* 4 retratos verticais lado a lado (classes disponíveis + slots vazios) */}
-                    <div className="grid grid-cols-4 divide-x divide-zinc-900/90 bg-[#05080f]">
+                    {/* 4 retratos verticais lado a lado + rodapé com status de cada classe */}
+                    <div className="grid grid-cols-4 divide-x divide-zinc-900/90 bg-[#05080f] rounded-b-xl">
                       {[1, 2, 3, 4].map((cls) => {
                         const available = cls <= maxClasses;
                         if (!available) {
                           return (
                             <div
                               key={cls}
-                              className="aspect-[3/4.6] bg-[#060910] opacity-60"
-                            />
+                              className="flex flex-col bg-[#060910] opacity-50"
+                            >
+                              <div className="aspect-[3/4.1] bg-[#060910]" />
+                              <div className="min-h-[44px] border-t border-zinc-900/80" />
+                            </div>
                           );
                         }
 
@@ -545,6 +554,12 @@ export function CollectionsTab({
                         const statLines = formatHeroClassLines(classEntry);
                         const isHovered =
                           hoveredHeroClass?.charId === char.id && hoveredHeroClass?.cls === cls;
+                        const horizontalAlign =
+                          cls === 1
+                            ? 'left-0'
+                            : cls === 4
+                              ? 'right-0'
+                              : 'left-1/2 -translate-x-1/2';
 
                         return (
                           <button
@@ -570,32 +585,54 @@ export function CollectionsTab({
                                 ? `${char.name} — ${classEntry.name} (${cls}ª Classe): ${statLines.join(' | ')}`
                                 : `${char.name} — ${cls}ª Classe (${unlocked ? 'Ativa' : 'Bloqueada'})`
                             }
-                            className={`group relative aspect-[3/4.6] focus:outline-none focus:ring-1 focus:ring-inset focus:ring-indigo-400 ${
-                              isHovered ? 'z-20 ring-2 ring-amber-400/90' : 'overflow-hidden'
+                            className={`group relative flex flex-col text-left focus:outline-none focus:ring-1 focus:ring-inset focus:ring-indigo-400 ${
+                              isHovered ? 'z-20 ring-2 ring-amber-400/90' : ''
                             }`}
                           >
-                            <div className="w-full h-full overflow-hidden">
+                            <div className="relative w-full aspect-[3/4.1] overflow-hidden">
                               <ClassPortrait
                                 char={char}
                                 slotKey={String(cls)}
                                 badgeLabel={`${cls}ª`}
                                 active={unlocked}
                               />
+                              <div className="absolute inset-x-0 bottom-0 py-0.5 px-1 bg-gradient-to-t from-black/85 via-black/40 to-transparent flex items-center justify-between">
+                                <span className="text-[9px] font-mono font-bold text-zinc-200">{cls}ª</span>
+                                <span
+                                  className={`text-[9px] font-bold ${
+                                    unlocked ? 'text-emerald-300' : 'text-zinc-500'
+                                  }`}
+                                >
+                                  {unlocked ? '✓' : '—'}
+                                </span>
+                              </div>
                             </div>
-                            <div className="absolute inset-x-0 bottom-0 py-0.5 px-1 bg-gradient-to-t from-black/85 via-black/40 to-transparent flex items-center justify-between opacity-0 group-hover:opacity-100 transition-opacity">
-                              <span className="text-[9px] font-mono font-bold text-zinc-200">{cls}ª</span>
-                              <span
-                                className={`text-[9px] font-bold ${
-                                  unlocked ? 'text-emerald-300' : 'text-zinc-400'
-                                }`}
-                              >
-                                {unlocked ? '✓' : '—'}
-                              </span>
+
+                            {/* Rodapé com status da classe (igual Visual Chase) */}
+                            <div
+                              className={`px-1 py-1.5 border-t min-h-[44px] flex flex-col items-center justify-center text-center gap-0.5 transition-colors ${
+                                unlocked
+                                  ? 'bg-amber-500/10 border-amber-400/35 text-amber-100'
+                                  : 'bg-[#090d16]/95 border-zinc-800/80 text-zinc-500'
+                              }`}
+                            >
+                              {statLines.map((line) => (
+                                <span
+                                  key={line}
+                                  className="text-[10px] font-medium leading-tight block w-full truncate"
+                                >
+                                  {line}
+                                </span>
+                              ))}
                             </div>
 
                             {isHovered && classEntry && (
-                              <div className="pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-full mb-1.5 z-30 w-44 rounded-lg border border-amber-400/70 bg-[#070b16]/95 px-2.5 py-2 shadow-xl text-center">
-                                <div className="text-[11px] font-bold text-amber-300 truncate">
+                              <div
+                                className={`pointer-events-none absolute ${horizontalAlign} ${
+                                  isTopRow ? 'top-full mt-1.5' : 'bottom-full mb-1.5'
+                                } z-30 w-48 rounded-lg border border-amber-400/80 bg-[#070b16]/95 px-2.5 py-2 shadow-2xl text-center`}
+                              >
+                                <div className="text-xs font-bold text-amber-300 truncate">
                                   {classEntry.name}
                                 </div>
                                 <div className="mt-1 space-y-0.5">

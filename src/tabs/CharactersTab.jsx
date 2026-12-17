@@ -541,11 +541,14 @@ export function CharactersTab({
   focusCharId,
   onUpdateChaseAccount,
   onApplyChaseToAll,
+  forcedSubTab = null,
 }) {
   const [selectedCharId, setSelectedCharId] = useState(
     () => focusCharId || filteredCharacters[0]?.id || 'elesis'
   );
-  const [activeSubTab, setActiveSubTab] = useState('equipment');
+  const [internalSubTab, setInternalSubTab] = useState('equipment');
+  const activeSubTab = forcedSubTab || internalSubTab;
+  const setActiveSubTab = setInternalSubTab;
   const [pickerState, setPickerState] = useState(null);
   const [customizeState, setCustomizeState] = useState(null);
 
@@ -815,26 +818,33 @@ export function CharactersTab({
       <section className="space-y-3">
         {/* ABAS SUPERIORES: Equipamento | Visual | Pet | Runas | Despertar */}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex flex-wrap items-center gap-1 bg-[#0d1320] p-1 rounded-xl border border-zinc-800/90">
-            {CHARACTER_SUBTABS.map((sub) => {
-              const active = activeSubTab === sub.id;
-              return (
-                <button
-                  key={sub.id}
-                  type="button"
-                  onClick={() => setActiveSubTab(sub.id)}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all border ${
-                    active
-                      ? 'bg-indigo-600 text-white border-indigo-400/70 shadow-sm shadow-indigo-600/30'
-                      : 'bg-transparent text-zinc-400 border-transparent hover:text-zinc-100 hover:bg-zinc-800/60'
-                  }`}
-                >
-                  <SubTabIcon id={sub.id} />
-                  <span>{sub.label}</span>
-                </button>
-              );
-            })}
-          </div>
+          {!forcedSubTab ? (
+            <div className="inline-flex flex-wrap items-center gap-1 bg-[#0d1320] p-1 rounded-xl border border-zinc-800/90">
+              {CHARACTER_SUBTABS.map((sub) => {
+                const active = activeSubTab === sub.id;
+                return (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    onClick={() => setActiveSubTab(sub.id)}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all border ${
+                      active
+                        ? 'bg-indigo-600 text-white border-indigo-400/70 shadow-sm shadow-indigo-600/30'
+                        : 'bg-transparent text-zinc-400 border-transparent hover:text-zinc-100 hover:bg-zinc-800/60'
+                    }`}
+                  >
+                    <SubTabIcon id={sub.id} />
+                    <span>{sub.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#0d1320] border border-zinc-800/90 text-sm font-bold text-indigo-200">
+              <SubTabIcon id={activeSubTab} />
+              <span>{activeSubTab === 'chase' ? 'Ponto Chase (Chaser Level)' : activeSubTab}</span>
+            </div>
+          )}
 
           <div className="flex items-center gap-2">
             <button
@@ -869,7 +879,10 @@ export function CharactersTab({
               />
               <h2 className="text-base font-bold text-white">{selectedChar.name}</h2>
               <span className="text-xs text-zinc-400">
-                — {CHARACTER_SUBTABS.find((s) => s.id === activeSubTab)?.label}
+                —{' '}
+                {activeSubTab === 'chase'
+                  ? 'Ponto Chase'
+                  : CHARACTER_SUBTABS.find((s) => s.id === activeSubTab)?.label}
               </span>
             </div>
             <span className="text-xs text-zinc-400">
