@@ -5,6 +5,7 @@ import { EquipmentHoverTooltip } from '../components/characters/EquipmentHoverTo
 import { RunesPanel } from '../components/characters/RunesPanel';
 import { EquipmentCustomizeModal } from '../components/modals/EquipmentCustomizeModal';
 import { EquipmentPickerModal } from '../components/modals/EquipmentPickerModal';
+import { TitlePickerModal } from '../components/modals/TitlePickerModal';
 import { CharacterAvatar } from '../components/ui/CharacterAvatar';
 import {
   CHARACTER_SUBTABS,
@@ -24,6 +25,7 @@ import {
   getEquipmentRarityMeta,
   inferEquipmentRarity,
 } from '../constants/equipmentSystem';
+import { getTitleRarityMeta } from '../constants/titlesCatalog';
 import { calculateCharacterStats } from '../utils/calculations';
 
 const SUBTAB_HINTS = {
@@ -407,6 +409,7 @@ function EquipmentSlotButton({
 
 function TitleSlotCard({ item, onClick, charAccent }) {
   const equipped = Boolean(item);
+  const rarityMeta = equipped && item.rarity ? getTitleRarityMeta(item.rarity) : null;
 
   return (
     <button
@@ -420,8 +423,8 @@ function TitleSlotCard({ item, onClick, charAccent }) {
       style={
         equipped
           ? {
-              borderColor: `${charAccent}aa`,
-              boxShadow: `0 0 18px -6px ${charAccent}88`,
+              borderColor: rarityMeta ? `${rarityMeta.glowHex}bb` : `${charAccent}aa`,
+              boxShadow: `0 0 18px -6px ${rarityMeta ? rarityMeta.glowHex : charAccent}88`,
             }
           : undefined
       }
@@ -432,15 +435,23 @@ function TitleSlotCard({ item, onClick, charAccent }) {
       }`}
     >
       <div
-        className="w-12 shrink-0 flex items-center justify-center border-r border-zinc-800/80 bg-[#090d16]/90"
-        style={equipped ? { color: charAccent } : undefined}
+        className="w-12 shrink-0 flex items-center justify-center border-r border-zinc-800/80 bg-[#090d16]/90 p-1"
+        style={equipped ? { color: rarityMeta ? rarityMeta.glowHex : charAccent } : undefined}
       >
-        <SlotIcon
-          slotKey="title"
-          className={`w-5 h-5 transition-opacity ${
-            equipped ? 'opacity-100' : 'opacity-65 group-hover:opacity-100'
-          }`}
-        />
+        {equipped && item.image ? (
+          <img
+            src={`./titles/${item.image}`}
+            alt={item.name}
+            className="w-10 h-10 object-contain drop-shadow"
+          />
+        ) : (
+          <SlotIcon
+            slotKey="title"
+            className={`w-5 h-5 transition-opacity ${
+              equipped ? 'opacity-100' : 'opacity-65 group-hover:opacity-100'
+            }`}
+          />
+        )}
       </div>
       <div className="flex-1 min-w-0 flex flex-col">
         <div className="px-2.5 py-1 bg-[#0a0f1c]/95 border-b border-zinc-800/80 text-xs font-bold tracking-wide text-zinc-300 text-center">
@@ -448,7 +459,9 @@ function TitleSlotCard({ item, onClick, charAccent }) {
         </div>
         <div className="px-2.5 py-1.5 text-xs font-semibold truncate text-center">
           {equipped ? (
-            <span className="text-zinc-100">{item.name}</span>
+            <span className={rarityMeta ? rarityMeta.textClass : 'text-zinc-100'}>
+              {item.name}
+            </span>
           ) : (
             <span className="text-zinc-400 group-hover:text-zinc-200">Sem título</span>
           )}
@@ -551,6 +564,7 @@ export function CharactersTab({
   const setActiveSubTab = setInternalSubTab;
   const [pickerState, setPickerState] = useState(null);
   const [customizeState, setCustomizeState] = useState(null);
+  const [titlePickerOpen, setTitlePickerOpen] = useState(false);
 
   useEffect(() => {
     if (focusCharId && filteredCharacters.some((c) => c.id === focusCharId)) {
@@ -985,9 +999,7 @@ export function CharactersTab({
                     <TitleSlotCard
                       item={charState.title}
                       charAccent={selectedChar.bgHex}
-                      onClick={() =>
-                        openPicker('title', TITLE_SLOT.key, TITLE_SLOT.label, charState.title)
-                      }
+                      onClick={() => setTitlePickerOpen(true)}
                     />
                   </div>
                 </div>
@@ -1305,6 +1317,21 @@ export function CharactersTab({
         initialTab={customizeState?.initialTab || 'properties'}
         onSave={handleSaveCustomization}
         onClose={() => setCustomizeState(null)}
+      />
+
+      <TitlePickerModal
+        open={titlePickerOpen}
+        characterName={selectedChar.name}
+        currentItem={charState.title}
+        onSelect={(titleItem) => {
+          updateCharacter(selectedChar.id, (prev) => ({ ...prev, title: titleItem }));
+          setTitlePickerOpen(false);
+        }}
+        onClear={() => {
+          updateCharacter(selectedChar.id, (prev) => ({ ...prev, title: null }));
+          setTitlePickerOpen(false);
+        }}
+        onClose={() => setTitlePickerOpen(false)}
       />
     </div>
   );

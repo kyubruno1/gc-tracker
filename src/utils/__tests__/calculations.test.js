@@ -18,6 +18,7 @@ import {
   MONSTER_CARDS_CATALOG,
   isCardCompatibleWithSlot,
 } from '../../constants/monsterCardsCatalog';
+import { TITLES_BY_ID, TITLES_CATALOG } from '../../constants/titlesCatalog';
 import { D1_STEPS, D2_STEPS, DEFAULT_WEEKLY_CRITERIA } from '../../constants/gameData';
 import {
   calculateDarkStonesCost,
@@ -541,20 +542,23 @@ describe('calculations utilities', () => {
   });
 
   it('loads the full Monster Cards catalog with slot compatibility, stats, and Taint Resistance', () => {
-    expect(MONSTER_CARDS_CATALOG.length).toBeGreaterThanOrEqual(773);
+    expect(MONSTER_CARDS_CATALOG).toHaveLength(820);
 
     const cardsWithStats = MONSTER_CARDS_CATALOG.filter((c) => c.stats.length > 0);
+    const cardsWithImages = MONSTER_CARDS_CATALOG.filter((c) => Boolean(c.image));
     const taintCards = MONSTER_CARDS_CATALOG.filter((c) =>
       c.stats.some((s) => s.key === 'contaminationResist')
     );
-    expect(cardsWithStats.length).toBeGreaterThan(600);
-    expect(taintCards.length).toBeGreaterThan(100);
+    expect(cardsWithStats).toHaveLength(820);
+    expect(cardsWithImages).toHaveLength(820);
+    expect(taintCards.length).toBeGreaterThanOrEqual(200);
 
     // Corrupted Saint Gaian (#586): Weapon/Gloves Crit Damage +31.50% + Taint Resistance +0.47%
     const gaian = MONSTER_CARDS_BY_ID['586'];
     expect(gaian).toBeDefined();
     expect(gaian.name).toBe('A Divindade Corrompida Gaian');
     expect(gaian.slotGroup).toBe('arma_luva');
+    expect(gaian.image).toBe('sbta168005.webp');
     expect(isCardCompatibleWithSlot(gaian, 'arma')).toBe(true);
     expect(isCardCompatibleWithSlot(gaian, 'luva')).toBe(true);
     expect(isCardCompatibleWithSlot(gaian, 'elmo')).toBe(false);
@@ -627,6 +631,38 @@ describe('calculations utilities', () => {
     expect(stats.mpCostReduction).toBe(20);
     expect(stats.generalCD).toBe(20);
     expect(stats.expBonus).toBe(100);
+    expect(stats.totalAttack).toBeGreaterThan(0);
+  });
+
+  it('loads all 175 official titles with images and integrates equipped title stats', () => {
+    expect(TITLES_CATALOG).toHaveLength(175);
+    const apocalipse = TITLES_BY_ID.title_134;
+    expect(apocalipse).toBeDefined();
+    expect(apocalipse.name).toBe('(Verdadeiro) Apocalipse do Mundo');
+    expect(apocalipse.rarity).toBe('ancestral');
+    expect(apocalipse.image).toBe('title_134.webp');
+    expect(apocalipse.stats).toEqual({
+      attack: 200,
+      defense: 260,
+      hp: 260,
+      critChance: 1.0,
+      critDamage: 10.0,
+      mpRecovery: 5.5,
+      contaminationResist: 5.0,
+    });
+
+    const initial = createInitialData(Date.UTC(2026, 11, 17, 7, 0, 0));
+    const elesis = initial.characters.elesis;
+    elesis.title = apocalipse;
+
+    const stats = calculateCharacterStats(elesis, 'MP');
+    expect(stats.attack).toBe(200);
+    expect(stats.defense).toBe(260);
+    expect(stats.hp).toBe(260);
+    expect(stats.critChance).toBe(1);
+    expect(stats.critDamage).toBe(10);
+    expect(stats.mpRecovery).toBe(5.5);
+    expect(stats.contaminationResist).toBe(5);
     expect(stats.totalAttack).toBeGreaterThan(0);
   });
 });
