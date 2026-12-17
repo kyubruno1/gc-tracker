@@ -557,6 +557,54 @@ export const ITEM_PROPERTY_VALUES_BY_ID = {
     gpBonus: 0.31,
     specialDefense: 486,
   },
+  eq_brinco_outro_mundo_ordem: {
+    attack: 474,
+    mpRecovery: 6.63,
+    specialAttack: 806,
+    critChance: 3.08,
+    critDamage: 27.48,
+    defense: 273,
+    hp: 273,
+    hpRecovery: 15.0,
+    gpBonus: 0.31,
+    specialDefense: 486,
+  },
+  eq_piercing_outro_mundo_ordem: {
+    attack: 474,
+    mpRecovery: 6.63,
+    specialAttack: 806,
+    critChance: 3.08,
+    critDamage: 27.48,
+    defense: 273,
+    hp: 273,
+    hpRecovery: 15.0,
+    gpBonus: 0.31,
+    specialDefense: 486,
+  },
+  eq_brinco_outro_mundo_caos: {
+    attack: 490,
+    mpRecovery: 6.86,
+    specialAttack: 833,
+    critChance: 3.19,
+    critDamage: 28.42,
+    defense: 287,
+    hp: 287,
+    hpRecovery: 15.5,
+    gpBonus: 0.32,
+    specialDefense: 502,
+  },
+  eq_piercing_outro_mundo_caos: {
+    attack: 490,
+    mpRecovery: 6.86,
+    specialAttack: 833,
+    critChance: 3.19,
+    critDamage: 28.42,
+    defense: 287,
+    hp: 287,
+    hpRecovery: 15.5,
+    gpBonus: 0.32,
+    specialDefense: 502,
+  },
 };
 
 export function getItemPropertyValuesMap(item) {
@@ -768,6 +816,18 @@ export const EQUIPMENT_SETS = {
       },
     ],
   },
+  caos_desordem: {
+    id: 'caos_desordem',
+    name: 'Caos e Desordem',
+    maxPieces: 2,
+    bonuses: [
+      {
+        pieces: 2,
+        label: 'Acerto Crítico +3.00%, Dano Crítico +30.00%',
+        stats: { critChance: 3.0, critDamage: 30 },
+      },
+    ],
+  },
   superador_julgamentos: {
     id: 'superador_julgamentos',
     name: 'Conjunto do Superador de Julgamentos',
@@ -824,6 +884,7 @@ export function inferEquipmentSetId(item) {
   if (id.includes('_tid') || id.includes('_berkas') || name.includes('dragão de ferro') || name.includes('berkas') || name.includes('tid')) {
     return 'tid';
   }
+  if (name.includes('outro mundo do caos') || id.includes('outro_mundo_caos')) return 'caos_desordem';
   if (name.includes('dimensão perfeita') || id.includes('dimensao_perfeita')) return 'dimensao_perfeita';
   if (name.includes('dimensão completa') || id.includes('dimensao_completa')) return 'dimensao_completa';
   if (name.includes('harkyon') || id.includes('harkyon')) return 'superador_julgamentos';
