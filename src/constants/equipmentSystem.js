@@ -816,6 +816,12 @@ export const EQUIPMENT_SETS = {
       },
     ],
   },
+  dimensao_enfraquecida: {
+    id: 'dimensao_enfraquecida',
+    name: 'Conjunto da Dimensão Enfraquecida',
+    maxPieces: 2,
+    bonuses: [],
+  },
   caos_desordem: {
     id: 'caos_desordem',
     name: 'Caos e Desordem',
@@ -846,6 +852,13 @@ export const EQUIPMENT_SETS = {
     ],
   },
 };
+
+// Ordem de grade dos brincos/piercings da família Dimensão (da menor para a maior)
+export const DIMENSAO_EARRING_SET_RANK = [
+  'dimensao_enfraquecida',
+  'dimensao_completa',
+  'dimensao_perfeita',
+];
 
 export function getEquipmentRarityMeta(rarityId) {
   return EQUIPMENT_RARITIES[rarityId] || EQUIPMENT_RARITIES.lendario;
@@ -887,6 +900,7 @@ export function inferEquipmentSetId(item) {
   if (name.includes('outro mundo do caos') || id.includes('outro_mundo_caos')) return 'caos_desordem';
   if (name.includes('dimensão perfeita') || id.includes('dimensao_perfeita')) return 'dimensao_perfeita';
   if (name.includes('dimensão completa') || id.includes('dimensao_completa')) return 'dimensao_completa';
+  if (name.includes('dimensão enfraquecida') || id.includes('guardioes_raro')) return 'dimensao_enfraquecida';
   if (name.includes('harkyon') || id.includes('harkyon')) return 'superador_julgamentos';
   if (name.includes('guardi') && !id.includes('_brinco_') && !id.includes('_piercing_')) return 'guardioes';
   return null;
@@ -983,15 +997,31 @@ export function extractEquipmentItemStats(item, slotKey = null) {
 
 /**
  * Calcula todos os Efeitos de Conjunto ativos nos equipamentos equipados do personagem.
+ * Regra de Brincos/Piercings da Dimensão: 2 peças da mesma família mas de grades diferentes
+ * ativam o efeito de conjunto da grade menor (ex: Lendário + Épico -> ativa conjunto Épico).
  */
 export function calculateEquipmentSetEffects(equipmentMap) {
   const counts = {};
+  const crossGradeOverrides = {};
+
   if (equipmentMap && typeof equipmentMap === 'object') {
     for (const item of Object.values(equipmentMap)) {
       if (!item || typeof item !== 'object') continue;
       const setId = inferEquipmentSetId(item);
       if (!setId) continue;
       counts[setId] = (counts[setId] || 0) + 1;
+    }
+
+    // Cross-grade entre Brinco e Piercing da família Dimensão
+    const brincoSetId = equipmentMap.brinco ? inferEquipmentSetId(equipmentMap.brinco) : null;
+    const piercingSetId = equipmentMap.piercing ? inferEquipmentSetId(equipmentMap.piercing) : null;
+    const brincoRank = DIMENSAO_EARRING_SET_RANK.indexOf(brincoSetId);
+    const piercingRank = DIMENSAO_EARRING_SET_RANK.indexOf(piercingSetId);
+    if (brincoRank >= 0 && piercingRank >= 0 && brincoRank !== piercingRank) {
+      const lowerSetId = DIMENSAO_EARRING_SET_RANK[Math.min(brincoRank, piercingRank)];
+      const higherSetId = DIMENSAO_EARRING_SET_RANK[Math.max(brincoRank, piercingRank)];
+      counts[lowerSetId] = Math.max(counts[lowerSetId] || 0, 2);
+      crossGradeOverrides[higherSetId] = lowerSetId;
     }
   }
 
@@ -1014,5 +1044,5 @@ export function calculateEquipmentSetEffects(equipmentMap) {
     }
   }
 
-  return { counts, activeSets, statusBonuses };
+  return { counts, crossGradeOverrides, activeSets, statusBonuses };
 }

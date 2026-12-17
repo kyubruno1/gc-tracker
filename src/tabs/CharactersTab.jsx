@@ -253,12 +253,34 @@ function SlotIcon({ slotKey, className = 'w-5 h-5' }) {
   }
 }
 
+function TrashIcon({ className = 'w-3.5 h-3.5' }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.1"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M3 6h18" />
+      <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+      <path d="M10 11v6" />
+      <path d="M14 11v6" />
+    </svg>
+  );
+}
+
 function EquipmentSlotButton({
   slotKey,
   label,
   item,
   characterId,
   onClick,
+  onClear,
   charAccent,
   disabled = false,
   compact = false,
@@ -267,6 +289,7 @@ function EquipmentSlotButton({
   onOpenStone,
   onOpenProperties,
   setCounts,
+  crossGradeOverrides,
   tooltipAlign = 'right',
 }) {
   const [hovered, setHovered] = useState(false);
@@ -360,7 +383,7 @@ function EquipmentSlotButton({
               />
               {stoneLevel > 0 && (
                 <span
-                  className="absolute -bottom-1.5 -right-1.5 z-20 px-1.5 py-0.5 rounded-md text-[10px] font-mono font-black text-white shadow border border-black/40"
+                  className="absolute -bottom-1.5 -left-1.5 z-20 px-1.5 py-0.5 rounded-md text-[10px] font-mono font-black text-white shadow border border-black/40"
                   style={{ backgroundColor: rarityMeta ? rarityMeta.glowHex : charAccent }}
                 >
                   +{stoneLevel}
@@ -377,7 +400,7 @@ function EquipmentSlotButton({
               </span>
               {stoneLevel > 0 && (
                 <span
-                  className="absolute -bottom-1.5 -right-1.5 z-20 px-1.5 py-0.5 rounded-md text-[10px] font-mono font-black text-white shadow border border-black/40"
+                  className="absolute -bottom-1.5 -left-1.5 z-20 px-1.5 py-0.5 rounded-md text-[10px] font-mono font-black text-white shadow border border-black/40"
                   style={{ backgroundColor: rarityMeta ? rarityMeta.glowHex : charAccent }}
                 >
                   +{stoneLevel}
@@ -443,6 +466,22 @@ function EquipmentSlotButton({
         </div>
       )}
 
+      {/* BOTÃO RÁPIDO PARA DESEQUIPAR (lixeira no canto inferior direito) */}
+      {equipped && hovered && onClear && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onClear();
+          }}
+          title={`Desequipar ${label}`}
+          aria-label={`Desequipar ${label}`}
+          className="absolute -bottom-2 -right-2 z-30 w-6 h-6 rounded-lg bg-rose-600/95 hover:bg-rose-500 text-white flex items-center justify-center shadow-md border border-rose-300/60 transition-colors"
+        >
+          <TrashIcon className="w-3.5 h-3.5" />
+        </button>
+      )}
+
       {/* POPUP DE HOVER (igual ao jogo) */}
       {equipped && enableCustomize && hovered && (
         <EquipmentHoverTooltip
@@ -450,6 +489,7 @@ function EquipmentSlotButton({
           slotKey={slotKey}
           slotLabel={label}
           setCounts={setCounts}
+          crossGradeOverrides={crossGradeOverrides}
           align={tooltipAlign}
         />
       )}
@@ -457,67 +497,89 @@ function EquipmentSlotButton({
   );
 }
 
-function TitleSlotCard({ item, onClick, charAccent }) {
+function TitleSlotCard({ item, onClick, onClear, charAccent }) {
+  const [hovered, setHovered] = useState(false);
   const equipped = Boolean(item);
   const rarityMeta = equipped && item.rarity ? getTitleRarityMeta(item.rarity) : null;
 
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      title={
-        equipped
-          ? `Título: ${item.name} (clique para alterar)`
-          : 'Clique para selecionar um Título'
-      }
-      style={
-        equipped
-          ? {
-              borderColor: rarityMeta ? `${rarityMeta.glowHex}bb` : `${charAccent}aa`,
-              boxShadow: `0 0 18px -6px ${rarityMeta ? rarityMeta.glowHex : charAccent}88`,
-            }
-          : undefined
-      }
-      className={`group flex items-stretch rounded-xl border backdrop-blur-sm overflow-hidden transition-all text-left w-[220px] sm:w-[244px] ${
-        equipped
-          ? 'bg-[#12192b]/95 hover:bg-[#172138]/95 text-zinc-100'
-          : 'border-zinc-800/90 bg-[#0b101d]/80 hover:border-zinc-600 hover:bg-[#111827]/90 text-zinc-400'
-      }`}
+    <div
+      className="relative"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
     >
-      <div
-        className="w-12 shrink-0 flex items-center justify-center border-r border-zinc-800/80 bg-[#090d16]/90 p-1"
-        style={equipped ? { color: rarityMeta ? rarityMeta.glowHex : charAccent } : undefined}
+      <button
+        type="button"
+        onClick={onClick}
+        title={
+          equipped
+            ? `Título: ${item.name} (clique para alterar)`
+            : 'Clique para selecionar um Título'
+        }
+        style={
+          equipped
+            ? {
+                borderColor: rarityMeta ? `${rarityMeta.glowHex}bb` : `${charAccent}aa`,
+                boxShadow: `0 0 18px -6px ${rarityMeta ? rarityMeta.glowHex : charAccent}88`,
+              }
+            : undefined
+        }
+        className={`group flex items-stretch rounded-xl border backdrop-blur-sm overflow-hidden transition-all text-left w-[220px] sm:w-[244px] ${
+          equipped
+            ? 'bg-[#12192b]/95 hover:bg-[#172138]/95 text-zinc-100'
+            : 'border-zinc-800/90 bg-[#0b101d]/80 hover:border-zinc-600 hover:bg-[#111827]/90 text-zinc-400'
+        }`}
       >
-        {equipped && item.image ? (
-          <img
-            src={`./titles/${item.image}`}
-            alt={item.name}
-            className="w-10 h-10 object-contain drop-shadow"
-          />
-        ) : (
-          <SlotIcon
-            slotKey="title"
-            className={`w-5 h-5 transition-opacity ${
-              equipped ? 'opacity-100' : 'opacity-65 group-hover:opacity-100'
-            }`}
-          />
-        )}
-      </div>
-      <div className="flex-1 min-w-0 flex flex-col">
-        <div className="px-2.5 py-1 bg-[#0a0f1c]/95 border-b border-zinc-800/80 text-xs font-bold tracking-wide text-zinc-300 text-center">
-          Título
-        </div>
-        <div className="px-2.5 py-1.5 text-xs font-semibold truncate text-center">
-          {equipped ? (
-            <span className={rarityMeta ? rarityMeta.textClass : 'text-zinc-100'}>
-              {item.name}
-            </span>
+        <div
+          className="w-12 shrink-0 flex items-center justify-center border-r border-zinc-800/80 bg-[#090d16]/90 p-1"
+          style={equipped ? { color: rarityMeta ? rarityMeta.glowHex : charAccent } : undefined}
+        >
+          {equipped && item.image ? (
+            <img
+              src={`./titles/${item.image}`}
+              alt={item.name}
+              className="w-10 h-10 object-contain drop-shadow"
+            />
           ) : (
-            <span className="text-zinc-400 group-hover:text-zinc-200">Sem título</span>
+            <SlotIcon
+              slotKey="title"
+              className={`w-5 h-5 transition-opacity ${
+                equipped ? 'opacity-100' : 'opacity-65 group-hover:opacity-100'
+              }`}
+            />
           )}
         </div>
-      </div>
-    </button>
+        <div className="flex-1 min-w-0 flex flex-col">
+          <div className="px-2.5 py-1 bg-[#0a0f1c]/95 border-b border-zinc-800/80 text-xs font-bold tracking-wide text-zinc-300 text-center">
+            Título
+          </div>
+          <div className="px-2.5 py-1.5 text-xs font-semibold truncate text-center">
+            {equipped ? (
+              <span className={rarityMeta ? rarityMeta.textClass : 'text-zinc-100'}>
+                {item.name}
+              </span>
+            ) : (
+              <span className="text-zinc-400 group-hover:text-zinc-200">Sem título</span>
+            )}
+          </div>
+        </div>
+      </button>
+
+      {equipped && hovered && onClear && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onClear();
+          }}
+          title="Remover Título"
+          aria-label="Remover Título"
+          className="absolute -bottom-2 -right-2 z-30 w-6 h-6 rounded-lg bg-rose-600/95 hover:bg-rose-500 text-white flex items-center justify-center shadow-md border border-rose-300/60 transition-colors"
+        >
+          <TrashIcon className="w-3.5 h-3.5" />
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -742,10 +804,7 @@ export function CharactersTab({
     setPickerState(null);
   };
 
-  const handleClearItem = () => {
-    if (!pickerState) return;
-    const { category, slotKey, runeIndex } = pickerState;
-
+  const clearSlotDirect = (category, slotKey, runeIndex = null) => {
     updateCharacter(selectedChar.id, (prev) => {
       if (category === 'equipment') {
         const prevItem = prev.equipment?.[slotKey];
@@ -781,7 +840,12 @@ export function CharactersTab({
       }
       return prev;
     });
+  };
 
+  const handleClearItem = () => {
+    if (!pickerState) return;
+    const { category, slotKey, runeIndex } = pickerState;
+    clearSlotDirect(category, slotKey, runeIndex);
     setPickerState(null);
   };
 
@@ -972,6 +1036,7 @@ export function CharactersTab({
                         item={activeSlotMap[EQUIPMENT_LEFT_SLOTS[0].key]}
                         charAccent={selectedChar.bgHex}
                         compact
+                        onClear={() => clearSlotDirect('visual', EQUIPMENT_LEFT_SLOTS[0].key)}
                         onClick={() =>
                           openPicker(
                             'visual',
@@ -987,6 +1052,7 @@ export function CharactersTab({
                         item={activeSlotMap[VISUAL_TRAJE_SLOT.key]}
                         charAccent={selectedChar.bgHex}
                         compact
+                        onClear={() => clearSlotDirect('visual', VISUAL_TRAJE_SLOT.key)}
                         onClick={() =>
                           openPicker(
                             'visual',
@@ -1005,6 +1071,7 @@ export function CharactersTab({
                         item={activeSlotMap[slot.key]}
                         charAccent={selectedChar.bgHex}
                         compact
+                        onClear={() => clearSlotDirect('visual', slot.key)}
                         onClick={() =>
                           openPicker('visual', slot.key, slot.label, activeSlotMap[slot.key])
                         }
@@ -1023,7 +1090,9 @@ export function CharactersTab({
                         charAccent={selectedChar.bgHex}
                         enableCustomize
                         setCounts={equipmentSetEffects.counts}
+                        crossGradeOverrides={equipmentSetEffects.crossGradeOverrides}
                         tooltipAlign="right"
+                        onClear={() => clearSlotDirect('equipment', slot.key)}
                         onOpenCards={() =>
                           openCustomize(slot.key, slot.label, activeSlotMap[slot.key], 'cards')
                         }
@@ -1050,6 +1119,7 @@ export function CharactersTab({
                     <TitleSlotCard
                       item={charState.title}
                       charAccent={selectedChar.bgHex}
+                      onClear={() => clearSlotDirect('title', 'title')}
                       onClick={() => setTitlePickerOpen(true)}
                     />
                   </div>
@@ -1069,6 +1139,7 @@ export function CharactersTab({
                               item={activeSlotMap[slot.key]}
                               charAccent={selectedChar.bgHex}
                               compact
+                              onClear={() => clearSlotDirect('visual', slot.key)}
                               onClick={() =>
                                 openPicker('visual', slot.key, slot.label, activeSlotMap[slot.key])
                               }
@@ -1095,7 +1166,9 @@ export function CharactersTab({
                         charAccent={selectedChar.bgHex}
                         enableCustomize
                         setCounts={equipmentSetEffects.counts}
+                        crossGradeOverrides={equipmentSetEffects.crossGradeOverrides}
                         tooltipAlign="left"
+                        onClear={() => clearSlotDirect('equipment', EQUIPMENT_WEAPON_SLOT.key)}
                         onOpenCards={() =>
                           openCustomize(
                             EQUIPMENT_WEAPON_SLOT.key,
@@ -1145,7 +1218,9 @@ export function CharactersTab({
                               charAccent={selectedChar.bgHex}
                               enableCustomize
                               setCounts={equipmentSetEffects.counts}
+                              crossGradeOverrides={equipmentSetEffects.crossGradeOverrides}
                               tooltipAlign="left"
+                              onClear={() => clearSlotDirect('equipment', slot.key)}
                               onOpenCards={() =>
                                 openCustomize(
                                   slot.key,
@@ -1194,31 +1269,47 @@ export function CharactersTab({
                   <span className="text-sm uppercase tracking-wider font-semibold text-amber-300">
                     Mascote Equipado
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => openPicker('pet', PET_SLOT.key, PET_SLOT.label, charState.pet)}
-                    style={
-                      charState.pet
-                        ? {
-                            borderColor: `${selectedChar.bgHex}aa`,
-                            boxShadow: `0 0 24px -6px ${selectedChar.bgHex}88`,
-                          }
-                        : undefined
-                    }
-                    className={`w-40 h-40 rounded-2xl border-2 backdrop-blur-sm transition-all flex flex-col items-center justify-center p-3 text-center gap-2 ${
-                      charState.pet
-                        ? 'bg-[#12192b]/90 text-white hover:bg-[#172138]/95'
-                        : 'border-zinc-800/90 bg-[#0b101d]/75 hover:border-zinc-600 text-zinc-400'
-                    }`}
-                  >
-                    <SubTabIcon id="pet" />
-                    <span className="text-sm font-bold">
-                      {charState.pet ? charState.pet.name : 'Selecionar Pet'}
-                    </span>
-                    <span className="text-xs text-zinc-400">
-                      {charState.pet ? 'Clique para trocar' : '1 slot de mascote'}
-                    </span>
-                  </button>
+                  <div className="relative group">
+                    <button
+                      type="button"
+                      onClick={() => openPicker('pet', PET_SLOT.key, PET_SLOT.label, charState.pet)}
+                      style={
+                        charState.pet
+                          ? {
+                              borderColor: `${selectedChar.bgHex}aa`,
+                              boxShadow: `0 0 24px -6px ${selectedChar.bgHex}88`,
+                            }
+                          : undefined
+                      }
+                      className={`w-40 h-40 rounded-2xl border-2 backdrop-blur-sm transition-all flex flex-col items-center justify-center p-3 text-center gap-2 ${
+                        charState.pet
+                          ? 'bg-[#12192b]/90 text-white hover:bg-[#172138]/95'
+                          : 'border-zinc-800/90 bg-[#0b101d]/75 hover:border-zinc-600 text-zinc-400'
+                      }`}
+                    >
+                      <SubTabIcon id="pet" />
+                      <span className="text-sm font-bold">
+                        {charState.pet ? charState.pet.name : 'Selecionar Pet'}
+                      </span>
+                      <span className="text-xs text-zinc-400">
+                        {charState.pet ? 'Clique para trocar' : '1 slot de mascote'}
+                      </span>
+                    </button>
+                    {charState.pet && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          clearSlotDirect('pet', PET_SLOT.key);
+                        }}
+                        title="Desequipar Mascote"
+                        aria-label="Desequipar Mascote"
+                        className="absolute -bottom-2 -right-2 z-30 w-7 h-7 rounded-lg bg-rose-600/95 hover:bg-rose-500 text-white flex items-center justify-center shadow-md border border-rose-300/60 opacity-0 group-hover:opacity-100 transition-opacity"
+                      >
+                        <TrashIcon className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>

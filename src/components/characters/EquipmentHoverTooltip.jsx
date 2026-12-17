@@ -11,12 +11,20 @@ import {
   inferEquipmentSetId,
 } from '../../constants/equipmentSystem';
 
-export function EquipmentHoverTooltip({ item, slotKey, slotLabel, setCounts, align = 'right' }) {
+export function EquipmentHoverTooltip({
+  item,
+  slotKey,
+  slotLabel,
+  setCounts,
+  crossGradeOverrides,
+  align = 'right',
+}) {
   if (!item) return null;
 
   const rarityId = inferEquipmentRarity(item);
   const rarityMeta = getEquipmentRarityMeta(rarityId);
-  const setId = inferEquipmentSetId(item);
+  const rawSetId = inferEquipmentSetId(item);
+  const setId = (rawSetId && crossGradeOverrides?.[rawSetId]) || rawSetId;
   const setDef = setId ? EQUIPMENT_SETS[setId] : null;
   const setEquippedCount = setId ? setCounts?.[setId] || 0 : 0;
 
