@@ -134,28 +134,32 @@ export function EquipmentHoverTooltip({ item, slotKey, slotLabel, setCounts, ali
           )}
 
           {/* Propriedades */}
-          <div className="space-y-1">
-            <div className="text-[11px] font-bold text-zinc-300">
-              [Propriedade] ({activeProps.length}/{rarityMeta.propertySlots})
-            </div>
-            {activeProps.length === 0 ? (
-              <div className="text-zinc-500 italic">Nenhuma propriedade configurada</div>
-            ) : (
-              <div className="space-y-0.5">
-                {activeProps.map((prop, idx) => {
-                  const def = EQUIPMENT_PROPERTY_MAP[prop.key];
-                  return (
-                    <div
-                      key={`${prop.key}_${idx}`}
-                      className={rarityId === 'ancestral' ? 'text-amber-300 font-medium' : 'text-sky-300 font-medium'}
-                    >
-                      {def?.label || prop.key} + {formatEquipStatValue(prop.key, prop.value)}
-                    </div>
-                  );
-                })}
+          {!(item.noProperties || ((slotKey === 'colar' || slotKey === 'tornozeleira') && activeProps.length === 0)) && (
+            <div className="space-y-1">
+              <div className="text-[11px] font-bold text-zinc-300">
+                {item.fixedProperties
+                  ? '[Propriedade] (Fixa)'
+                  : `[Propriedade] (${activeProps.length}/${rarityMeta.propertySlots})`}
               </div>
-            )}
-          </div>
+              {activeProps.length === 0 ? (
+                <div className="text-zinc-500 italic">Nenhuma propriedade configurada</div>
+              ) : (
+                <div className="space-y-0.5">
+                  {activeProps.map((prop, idx) => {
+                    const def = EQUIPMENT_PROPERTY_MAP[prop.key];
+                    return (
+                      <div
+                        key={`${prop.key}_${idx}`}
+                        className={rarityId === 'ancestral' ? 'text-amber-300 font-medium' : 'text-sky-300 font-medium'}
+                      >
+                        {def?.label || prop.key} + {formatEquipStatValue(prop.key, prop.value)}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Propriedade de Fortificação */}
           {fortifiable && (stoneProp || hasAncestral18) && (

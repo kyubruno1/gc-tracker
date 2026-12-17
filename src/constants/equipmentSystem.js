@@ -62,6 +62,13 @@ export function canSlotHaveStoneAndCards(slotKey) {
   return FORTIFIABLE_SLOT_KEYS.includes(slotKey);
 }
 
+export function canItemEditProperties(slotKey, item) {
+  if (!item) return false;
+  if (item.fixedProperties || item.noProperties) return false;
+  if (slotKey === 'colar' || slotKey === 'tornozeleira') return false;
+  return true;
+}
+
 /**
  * Tabela oficial KOG (ItemRateTable?tableUID=510) — "Mudanças de atributo de acordo com Nível de Fortificação"
  * Valores acumulados de +0 até +18 por slot.
