@@ -53,12 +53,48 @@ function sanitizeEquippedItem(item) {
   if (!item || typeof item !== 'object') return null;
   const name = typeof item.name === 'string' ? item.name.trim() : '';
   if (!name) return null;
-  return {
+
+  const out = {
     id: typeof item.id === 'string' && item.id ? item.id : `custom_${name.toLowerCase().replace(/\s+/g, '_')}`,
     name,
     tier: typeof item.tier === 'string' ? item.tier : '',
     stats: item.stats && typeof item.stats === 'object' ? { ...item.stats } : {},
   };
+
+  if (typeof item.rarity === 'string' && item.rarity) {
+    out.rarity = item.rarity;
+  }
+  if (typeof item.setId === 'string' && item.setId) {
+    out.setId = item.setId;
+  }
+  if (Number.isFinite(Number(item.enhancement)) && Number(item.enhancement) > 0) {
+    out.enhancement = Math.floor(Number(item.enhancement));
+  }
+  if (Array.isArray(item.properties)) {
+    out.properties = item.properties
+      .filter((p) => p && typeof p === 'object' && typeof p.key === 'string' && p.key)
+      .slice(0, 5)
+      .map((p) => ({ key: p.key, value: Math.max(0, Number(p.value) || 0) }));
+  }
+  if (Array.isArray(item.cards)) {
+    out.cards = item.cards.slice(0, 4).map((c) => {
+      if (!c || typeof c !== 'object' || !Array.isArray(c.stats)) return null;
+      const stats = c.stats
+        .filter((s) => s && typeof s === 'object' && typeof s.key === 'string' && s.key)
+        .slice(0, 2)
+        .map((s) => ({ key: s.key, value: Math.max(0, Number(s.value) || 0) }));
+      return stats.length > 0 ? { name: typeof c.name === 'string' ? c.name : 'Carta', stats } : null;
+    });
+  }
+  if (item.stone && typeof item.stone === 'object') {
+    const lvl = Math.max(0, Math.min(18, Math.floor(Number(item.stone.level) || 0)));
+    out.stone = {
+      level: lvl,
+      propertyId: typeof item.stone.propertyId === 'string' ? item.stone.propertyId : '',
+    };
+  }
+
+  return out;
 }
 
 function sanitizeRuneItem(item, slotIndex) {

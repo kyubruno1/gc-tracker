@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AwakeningTreePanel } from '../components/characters/AwakeningTreePanel';
+import { EquipmentHoverTooltip } from '../components/characters/EquipmentHoverTooltip';
 import { RunesPanel } from '../components/characters/RunesPanel';
+import { EquipmentCustomizeModal } from '../components/modals/EquipmentCustomizeModal';
 import { EquipmentPickerModal } from '../components/modals/EquipmentPickerModal';
 import { CharacterAvatar } from '../components/ui/CharacterAvatar';
 import {
@@ -15,10 +17,16 @@ import {
   VISUAL_TRAJE_SLOT,
   isVoidEquipmentItem,
 } from '../constants/equipmentCatalog';
+import {
+  calculateEquipmentSetEffects,
+  canSlotHaveStoneAndCards,
+  getEquipmentRarityMeta,
+  inferEquipmentRarity,
+} from '../constants/equipmentSystem';
 import { calculateCharacterStats } from '../utils/calculations';
 
 const SUBTAB_HINTS = {
-  equipment: 'Clique em um slot para escolher o equipamento ou título',
+  equipment: 'Clique no slot para trocar • Passe o mouse para ver detalhes, Cartas (azul) e Propriedades/Pedra (roxo)',
   visual: 'Clique em um slot para escolher o visual ou título',
   pet: 'Clique no slot para selecionar o mascote do personagem',
   runes: 'Clique em um dos 5 formatos de runa para configurar conjunto, raridade, nível e atributos',
@@ -237,7 +245,14 @@ function EquipmentSlotButton({
   charAccent,
   disabled = false,
   compact = false,
+  enableCustomize = false,
+  onOpenCards,
+  onOpenProperties,
+  setCounts,
+  tooltipAlign = 'right',
 }) {
+  const [hovered, setHovered] = useState(false);
+
   const sizeClass = compact
     ? 'w-[68px] h-[56px] sm:w-[76px] sm:h-[60px]'
     : 'w-[74px] h-[68px] sm:w-[82px] sm:h-[72px]';
@@ -256,55 +271,114 @@ function EquipmentSlotButton({
   }
 
   const equipped = Boolean(item);
+  const rarityMeta =
+    equipped && enableCustomize ? getEquipmentRarityMeta(inferEquipmentRarity(item)) : null;
+  const fortifiable = enableCustomize && canSlotHaveStoneAndCards(slotKey);
+  const stoneLevel = Number(item?.stone?.level) || Number(item?.enhancement) || 0;
 
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      title={equipped ? `${label}: ${item.name} (clique para alterar)` : `Clique para equipar ${label}`}
-      style={
-        equipped
-          ? {
-              borderColor: `${charAccent}aa`,
-              boxShadow: `0 0 18px -6px ${charAccent}88`,
-            }
-          : undefined
-      }
-      className={`group relative ${sizeClass} rounded-xl border backdrop-blur-sm transition-all flex flex-col items-center justify-center px-1.5 py-1 text-center ${
-        equipped
-          ? 'bg-[#12192b]/90 hover:bg-[#172138]/95 text-zinc-100'
-          : 'border-zinc-800/90 bg-[#0b101d]/75 text-zinc-500 hover:border-zinc-600 hover:text-zinc-200 hover:bg-[#111827]/85'
-      }`}
+    <div
+      className="relative"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
     >
-      {equipped ? (
-        <>
-          <span className="text-[9px] uppercase tracking-wider text-zinc-400 leading-none">
-            {label}
-          </span>
-          <span className="mt-1 text-[11px] font-semibold text-zinc-100 leading-tight line-clamp-2 break-words">
-            {item.name}
-          </span>
-          {item.enhancement && (
-            <span
-              className="absolute -bottom-1.5 -right-1.5 px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold text-white shadow"
-              style={{ backgroundColor: charAccent }}
-            >
-              +{item.enhancement}
+      <button
+        type="button"
+        onClick={onClick}
+        title={
+          equipped
+            ? `${label}: ${item.name} (clique para trocar)`
+            : `Clique para equipar ${label}`
+        }
+        style={
+          equipped
+            ? rarityMeta
+              ? { boxShadow: `0 0 18px -5px ${rarityMeta.glowHex}99` }
+              : {
+                  borderColor: `${charAccent}aa`,
+                  boxShadow: `0 0 18px -6px ${charAccent}88`,
+                }
+            : undefined
+        }
+        className={`group relative ${sizeClass} rounded-xl border-2 backdrop-blur-sm transition-all flex flex-col items-center justify-center px-1.5 py-1 text-center ${
+          equipped
+            ? rarityMeta
+              ? `bg-gradient-to-br ${rarityMeta.bgClass} ${rarityMeta.borderClass} text-zinc-100 hover:brightness-110`
+              : 'bg-[#12192b]/90 hover:bg-[#172138]/95 text-zinc-100'
+            : 'border-zinc-800/90 bg-[#0b101d]/75 text-zinc-500 hover:border-zinc-600 hover:text-zinc-200 hover:bg-[#111827]/85'
+        }`}
+      >
+        {equipped ? (
+          <>
+            <span className="text-[9px] uppercase tracking-wider text-zinc-300/80 leading-none">
+              {label}
             </span>
+            <span className="mt-1 text-[11px] font-semibold text-zinc-100 leading-tight line-clamp-2 break-words">
+              {item.name}
+            </span>
+            {stoneLevel > 0 && (
+              <span
+                className="absolute -bottom-1.5 -right-1.5 px-1.5 py-0.5 rounded-md text-[10px] font-mono font-black text-white shadow border border-black/40"
+                style={{ backgroundColor: rarityMeta ? rarityMeta.glowHex : charAccent }}
+              >
+                +{stoneLevel}
+              </span>
+            )}
+          </>
+        ) : (
+          <>
+            <SlotIcon
+              slotKey={slotKey}
+              className={`${compact ? 'w-4 h-4' : 'w-5 h-5'} opacity-75 group-hover:opacity-100 transition-opacity`}
+            />
+            <span className="mt-1 text-[11px] font-medium text-zinc-400 group-hover:text-zinc-200 leading-none truncate max-w-full">
+              {label}
+            </span>
+          </>
+        )}
+      </button>
+
+      {/* BOTÕES DE HOVER (Azul: Encaixe/Cartas | Roxo: Propriedades & Pedra) */}
+      {equipped && enableCustomize && hovered && (
+        <div className="absolute -top-2.5 -right-2 z-30 flex items-center gap-1">
+          {fortifiable && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenCards?.();
+              }}
+              title="Encaixe de Cartas"
+              className="px-1.5 py-0.5 rounded-md bg-sky-600 hover:bg-sky-500 text-white text-[10px] font-bold shadow-md border border-sky-300/60 leading-none transition-colors"
+            >
+              Cartas
+            </button>
           )}
-        </>
-      ) : (
-        <>
-          <SlotIcon
-            slotKey={slotKey}
-            className={`${compact ? 'w-4 h-4' : 'w-5 h-5'} opacity-75 group-hover:opacity-100 transition-opacity`}
-          />
-          <span className="mt-1 text-[11px] font-medium text-zinc-400 group-hover:text-zinc-200 leading-none truncate max-w-full">
-            {label}
-          </span>
-        </>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpenProperties?.();
+            }}
+            title="Propriedades e Pedra de Fortificação"
+            className="px-1.5 py-0.5 rounded-md bg-purple-600 hover:bg-purple-500 text-white text-[10px] font-bold shadow-md border border-purple-300/60 leading-none transition-colors"
+          >
+            ⇄
+          </button>
+        </div>
       )}
-    </button>
+
+      {/* POPUP DE HOVER (igual ao jogo) */}
+      {equipped && enableCustomize && hovered && (
+        <EquipmentHoverTooltip
+          item={item}
+          slotKey={slotKey}
+          slotLabel={label}
+          setCounts={setCounts}
+          align={tooltipAlign}
+        />
+      )}
+    </div>
   );
 }
 
@@ -448,6 +522,7 @@ export function CharactersTab({
   );
   const [activeSubTab, setActiveSubTab] = useState('equipment');
   const [pickerState, setPickerState] = useState(null);
+  const [customizeState, setCustomizeState] = useState(null);
 
   useEffect(() => {
     if (focusCharId && filteredCharacters.some((c) => c.id === focusCharId)) {
@@ -479,6 +554,11 @@ export function CharactersTab({
     [charState, selectedChar?.resourceType, saveData.accountCollections, saveData.characters]
   );
 
+  const equipmentSetEffects = useMemo(
+    () => calculateEquipmentSetEffects(charState?.equipment),
+    [charState?.equipment]
+  );
+
   if (!selectedChar || !charState) return null;
 
   const isVisual = activeSubTab === 'visual';
@@ -492,6 +572,24 @@ export function CharactersTab({
 
   const openPicker = (category, slotKey, slotLabel, currentItem, runeIndex = null) => {
     setPickerState({ category, slotKey, slotLabel, currentItem, runeIndex });
+  };
+
+  const openCustomize = (slotKey, slotLabel, item, initialTab = 'properties') => {
+    if (!item) return;
+    setCustomizeState({ slotKey, slotLabel, item, initialTab });
+  };
+
+  const handleSaveCustomization = (updatedItem) => {
+    if (!customizeState) return;
+    const { slotKey } = customizeState;
+    updateCharacter(selectedChar.id, (prev) => ({
+      ...prev,
+      equipment: {
+        ...(prev.equipment || {}),
+        [slotKey]: updatedItem,
+      },
+    }));
+    setCustomizeState(null);
   };
 
   const handleSelectItem = (item) => {
@@ -730,8 +828,12 @@ export function CharactersTab({
         </div>
 
         {/* ÁREA DE EQUIPAMENTOS + SHOWCASE COM GLOW DO PERSONAGEM */}
-        <div className="rounded-2xl border border-zinc-800/90 bg-[#0b0f1b] shadow-xl shadow-black/30 overflow-hidden">
-          <div className="px-4 py-3 bg-[#0d1320]/95 border-b border-zinc-800 flex flex-wrap items-center justify-between gap-2">
+        <div
+          className={`rounded-2xl border border-zinc-800/90 bg-[#0b0f1b] shadow-xl shadow-black/30 ${
+            activeSubTab === 'equipment' ? 'overflow-visible' : 'overflow-hidden'
+          }`}
+        >
+          <div className="rounded-t-2xl px-4 py-3 bg-[#0d1320]/95 border-b border-zinc-800 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <span
                 className="w-2.5 h-2.5 rounded-full shrink-0"
@@ -753,7 +855,9 @@ export function CharactersTab({
           {(activeSubTab === 'equipment' || activeSubTab === 'visual') && (
             <div
               style={stageBackgroundStyle}
-              className="relative overflow-hidden px-4 py-6 sm:px-7 sm:py-6 transition-all duration-500"
+              className={`relative px-4 py-6 sm:px-7 sm:py-6 transition-all duration-500 ${
+                isVisual ? 'overflow-hidden' : 'overflow-visible'
+              }`}
             >
               <div className="relative z-10 grid grid-cols-1 md:grid-cols-[auto_1fr_auto] gap-5 items-stretch justify-items-center md:min-h-[492px]">
                 {/* COLUNA ESQUERDA */}
@@ -814,6 +918,15 @@ export function CharactersTab({
                         label={slot.label}
                         item={activeSlotMap[slot.key]}
                         charAccent={selectedChar.bgHex}
+                        enableCustomize
+                        setCounts={equipmentSetEffects.counts}
+                        tooltipAlign="right"
+                        onOpenCards={() =>
+                          openCustomize(slot.key, slot.label, activeSlotMap[slot.key], 'cards')
+                        }
+                        onOpenProperties={() =>
+                          openCustomize(slot.key, slot.label, activeSlotMap[slot.key], 'properties')
+                        }
                         onClick={() =>
                           openPicker('equipment', slot.key, slot.label, activeSlotMap[slot.key])
                         }
@@ -875,6 +988,25 @@ export function CharactersTab({
                         label={EQUIPMENT_WEAPON_SLOT.label}
                         item={activeSlotMap[EQUIPMENT_WEAPON_SLOT.key]}
                         charAccent={selectedChar.bgHex}
+                        enableCustomize
+                        setCounts={equipmentSetEffects.counts}
+                        tooltipAlign="left"
+                        onOpenCards={() =>
+                          openCustomize(
+                            EQUIPMENT_WEAPON_SLOT.key,
+                            EQUIPMENT_WEAPON_SLOT.label,
+                            activeSlotMap[EQUIPMENT_WEAPON_SLOT.key],
+                            'cards'
+                          )
+                        }
+                        onOpenProperties={() =>
+                          openCustomize(
+                            EQUIPMENT_WEAPON_SLOT.key,
+                            EQUIPMENT_WEAPON_SLOT.label,
+                            activeSlotMap[EQUIPMENT_WEAPON_SLOT.key],
+                            'properties'
+                          )
+                        }
                         onClick={() =>
                           openPicker(
                             'equipment',
@@ -897,6 +1029,25 @@ export function CharactersTab({
                               label={slot.label}
                               item={activeSlotMap[slot.key]}
                               charAccent={selectedChar.bgHex}
+                              enableCustomize
+                              setCounts={equipmentSetEffects.counts}
+                              tooltipAlign="left"
+                              onOpenCards={() =>
+                                openCustomize(
+                                  slot.key,
+                                  slot.label,
+                                  activeSlotMap[slot.key],
+                                  'cards'
+                                )
+                              }
+                              onOpenProperties={() =>
+                                openCustomize(
+                                  slot.key,
+                                  slot.label,
+                                  activeSlotMap[slot.key],
+                                  'properties'
+                                )
+                              }
                               onClick={() =>
                                 openPicker(
                                   'equipment',
@@ -986,7 +1137,7 @@ export function CharactersTab({
           )}
 
           {/* PAINEL DE STATUS INFERIOR */}
-          <div className="border-t border-zinc-800/90 bg-[#0d1320]/95">
+          <div className="rounded-b-2xl border-t border-zinc-800/90 bg-[#0d1320]/95">
             <div className="px-4 py-2.5 border-b border-zinc-800/90 flex items-center justify-between gap-2 bg-[#0a0f1a]">
               <div className="flex items-center gap-2.5">
                 <span className="text-sm font-bold uppercase tracking-wider text-zinc-200">
@@ -996,6 +1147,20 @@ export function CharactersTab({
                   {stats.rank}
                 </span>
               </div>
+              {equipmentSetEffects.activeSets.some((s) => s.activeTiers.length > 0) && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {equipmentSetEffects.activeSets
+                    .filter((s) => s.activeTiers.length > 0)
+                    .map((s) => (
+                      <span
+                        key={s.id}
+                        className="text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-400/40 text-emerald-300"
+                      >
+                        {s.name} ({s.equippedCount}/{s.maxPieces})
+                      </span>
+                    ))}
+                </div>
+              )}
             </div>
 
             <div className="p-4 space-y-2.5">
@@ -1064,6 +1229,17 @@ export function CharactersTab({
         onSelect={handleSelectItem}
         onClear={handleClearItem}
         onClose={() => setPickerState(null)}
+      />
+
+      <EquipmentCustomizeModal
+        open={Boolean(customizeState)}
+        characterName={selectedChar.name}
+        slotKey={customizeState?.slotKey}
+        slotLabel={customizeState?.slotLabel || ''}
+        item={customizeState?.item}
+        initialTab={customizeState?.initialTab || 'properties'}
+        onSave={handleSaveCustomization}
+        onClose={() => setCustomizeState(null)}
       />
     </div>
   );

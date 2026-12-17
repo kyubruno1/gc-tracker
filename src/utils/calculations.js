@@ -15,6 +15,10 @@ import {
   clampCoreValue,
   getCorePropertyDef,
 } from '../constants/awakeningCatalog';
+import {
+  calculateEquipmentSetEffects,
+  extractEquipmentItemStats,
+} from '../constants/equipmentSystem';
 import { calculateRuneSetEffects, extractRuneStats } from '../constants/runeCatalog';
 import { VISUAL_CHASE_CATALOG } from '../constants/visualChaseCatalog';
 import { createEmptyCharacterState } from './storage';
@@ -526,7 +530,22 @@ export function calculateCharacterStats(
   };
 
   if (charState.equipment && typeof charState.equipment === 'object') {
-    Object.values(charState.equipment).forEach(collectStats);
+    for (const [slotKey, item] of Object.entries(charState.equipment)) {
+      if (!item || typeof item !== 'object') continue;
+      equippedCount += 1;
+      const itemStats = extractEquipmentItemStats(item, slotKey);
+      for (const [key, val] of Object.entries(itemStats)) {
+        if (key in base && Number.isFinite(val)) {
+          base[key] += val;
+        }
+      }
+    }
+    const eqSetEffects = calculateEquipmentSetEffects(charState.equipment);
+    for (const [key, val] of Object.entries(eqSetEffects.statusBonuses)) {
+      if (key in base && Number.isFinite(val)) {
+        base[key] += val;
+      }
+    }
   }
   if (charState.visual && typeof charState.visual === 'object') {
     Object.values(charState.visual).forEach(collectStats);
