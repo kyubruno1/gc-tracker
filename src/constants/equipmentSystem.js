@@ -235,6 +235,43 @@ export const EQUIPMENT_PROPERTY_MAP = Object.fromEntries(
 );
 
 /**
+ * Valores fixos oficiais de propriedades padrão por nível do equipamento (LV 80 / LV 82 / LV 85).
+ */
+export const EQUIPMENT_PROPERTY_BY_LEVEL = {
+  80: {
+    attack: 431,
+    mpRecovery: 6.03,
+    specialAttack: 732,
+    critChance: 2.8,
+    critDamage: 24.98,
+    defense: 231,
+    hp: 231,
+    hpRecovery: 13.5,
+    gpBonus: 0.3,
+    specialDefense: 431,
+  },
+  82: {
+    attack: 442,
+    mpRecovery: 6.18,
+    specialAttack: 751,
+    critChance: 2.87,
+    critDamage: 25.61,
+    defense: 248,
+    hp: 248,
+    specialDefense: 455,
+  },
+};
+
+export function getStandardPropertyDefault(propKey, itemLevel) {
+  const levelTable = itemLevel ? EQUIPMENT_PROPERTY_BY_LEVEL[Number(itemLevel)] : null;
+  if (levelTable && levelTable[propKey] !== undefined) {
+    return levelTable[propKey];
+  }
+  const def = EQUIPMENT_PROPERTY_MAP[propKey];
+  return def ? def.defaultStandard : 0;
+}
+
+/**
  * Presets de Cartas de Monstro comuns para agilizar o encaixe (além de edição livre)
  */
 export const MONSTER_CARD_PRESETS = [
