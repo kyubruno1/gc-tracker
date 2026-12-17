@@ -388,9 +388,7 @@ export function EquipmentCustomizeModal({
         role="dialog"
         aria-modal="true"
         aria-label={`Customizar ${item.name}`}
-        className={`w-full ${
-          activeTab === 'cards' ? 'max-w-4xl' : 'max-w-2xl'
-        } rounded-2xl border border-indigo-500/35 bg-[#0e1424] text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[92vh] transition-all`}
+        className="w-full max-w-4xl rounded-2xl border border-indigo-500/35 bg-[#0e1424] text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[92vh] transition-all"
         onClick={(e) => e.stopPropagation()}
       >
         {/* CABEÇALHO */}
@@ -946,7 +944,6 @@ export function EquipmentCustomizeModal({
                     </div>
                     {stoneBonus && (
                       <div className="text-sm text-zinc-300 mt-0.5">
-                        Bônus oficial KOG:{' '}
                         <strong className="font-mono text-emerald-300">
                           {stoneBonus.statLabel} +{stoneBonus.value.toLocaleString('pt-BR')}
                         </strong>
@@ -1006,7 +1003,7 @@ export function EquipmentCustomizeModal({
                 )}
               </div>
 
-              {/* Propriedade Única da Pedra Épica (KOG tableUID=510) */}
+              {/* Propriedade Única da Pedra Épica */}
               <div className="rounded-xl border border-zinc-800 bg-[#090e1b] p-4 space-y-2">
                 <div className="text-xs font-bold uppercase tracking-wider text-sky-300">
                   Propriedade da Pedra Épica (limitada a 1 por equipamento)
@@ -1019,7 +1016,7 @@ export function EquipmentCustomizeModal({
                   <option value="">— Sem propriedade especial de pedra —</option>
                   {stonePool.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.label}{p.statKey ? ' ★ Status' : ' (efeito in-game)'}
+                      {p.label}
                     </option>
                   ))}
                 </select>

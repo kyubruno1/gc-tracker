@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { calculateTotalAttack, normalizeCritRate } from '../totalAttack';
+import { calculateEquipmentSetEffects } from '../../constants/equipmentSystem';
 
 describe('totalAttack (TheAresius/Total-Attack-BR formula)', () => {
   it('normalizes crit rate accurately across 0-100%, 100-120%, and >120% ranges', () => {
@@ -50,5 +51,51 @@ describe('totalAttack (TheAresius/Total-Attack-BR formula)', () => {
     const apRes = calculateTotalAttack(stats, 'AP');
     expect(apRes.totalAttack).toBeGreaterThan(mpRes.totalAttack);
     expect(apRes.support).toBeCloseTo(mpRes.support * 1.4, 6);
+  });
+});
+
+describe('calculateEquipmentSetEffects (cross-grade Dimensão earrings/piercings)', () => {
+  it('activates the lower-grade (Épico) set when pairing Lendário brinco + Épico piercing', () => {
+    const res = calculateEquipmentSetEffects({
+      brinco: {
+        id: 'eq_brinco_dimensao_perfeita',
+        name: 'Brincos da Dimensão Perfeita',
+        rarity: 'lendario',
+        setId: 'dimensao_perfeita',
+      },
+      piercing: {
+        id: 'eq_piercing_dimensao_completa',
+        name: 'Piercing da Dimensão Completa',
+        rarity: 'epico',
+        setId: 'dimensao_completa',
+      },
+    });
+
+    expect(res.counts.dimensao_completa).toBe(2);
+    expect(res.crossGradeOverrides.dimensao_perfeita).toBe('dimensao_completa');
+    expect(res.statusBonuses.critChance).toBeCloseTo(1.98, 6);
+    expect(res.statusBonuses.critDamage).toBeCloseTo(20.8, 6);
+  });
+
+  it('activates the Lendário set when both brinco and piercing are Dimensão Perfeita', () => {
+    const res = calculateEquipmentSetEffects({
+      brinco: {
+        id: 'eq_brinco_dimensao_perfeita',
+        name: 'Brincos da Dimensão Perfeita',
+        rarity: 'lendario',
+        setId: 'dimensao_perfeita',
+      },
+      piercing: {
+        id: 'eq_piercing_dimensao_perfeita',
+        name: 'Piercing da Dimensão Perfeita',
+        rarity: 'lendario',
+        setId: 'dimensao_perfeita',
+      },
+    });
+
+    expect(res.counts.dimensao_perfeita).toBe(2);
+    expect(res.crossGradeOverrides.dimensao_perfeita).toBeUndefined();
+    expect(res.statusBonuses.critChance).toBeCloseTo(2.5, 6);
+    expect(res.statusBonuses.critDamage).toBeCloseTo(25, 6);
   });
 });
