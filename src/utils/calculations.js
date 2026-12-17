@@ -19,6 +19,7 @@ import {
   calculateEquipmentSetEffects,
   extractEquipmentItemStats,
 } from '../constants/equipmentSystem';
+import { calculateHeroCollectionBonuses } from '../constants/heroCollectionCatalog';
 import { calculateRuneSetEffects, extractRuneStats } from '../constants/runeCatalog';
 import { VISUAL_CHASE_CATALOG } from '../constants/visualChaseCatalog';
 import { createEmptyCharacterState } from './storage';
@@ -365,6 +366,7 @@ export function computeAccountCollectionBonuses(accountCollections, charactersSt
     critChance: 0,
     critDamage: 0,
     critDamageReduction: 0,
+    backAttackDmg: 0,
     expBonus: 0,
     gpBonus: 0,
     hellSpearDamage: 0,
@@ -386,7 +388,7 @@ export function computeAccountCollectionBonuses(accountCollections, charactersSt
   };
 
   addStats(calculateMonsterCardBonuses(accountCollections.monsterCards?.totalLevel));
-  addStats(accountCollections.heroes?.stats);
+  addStats(calculateHeroCollectionBonuses(accountCollections.heroes?.classes));
   addStats(calculateHeroEffectBonuses(accountCollections, charactersState));
   addStats(calculateVisualChaseBonuses(accountCollections.visualChase?.slotProgress));
 
@@ -395,6 +397,7 @@ export function computeAccountCollectionBonuses(accountCollections, charactersSt
   totals.critChance = Math.round(totals.critChance * 100) / 100;
   totals.critDamage = Math.round(totals.critDamage * 100) / 100;
   totals.critDamageReduction = Math.round(totals.critDamageReduction * 100) / 100;
+  totals.backAttackDmg = Math.round(totals.backAttackDmg * 100) / 100;
   totals.expBonus = Math.round(totals.expBonus * 100) / 100;
   totals.gpBonus = Math.round(totals.gpBonus * 100) / 100;
   totals.awakeningSkillDmg = Math.round(totals.awakeningSkillDmg * 100) / 100;

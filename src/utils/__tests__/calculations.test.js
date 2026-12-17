@@ -10,6 +10,9 @@ import {
   getFortificationStatBonus,
 } from '../../constants/equipmentSystem';
 import {
+  calculateHeroCollectionBonuses,
+} from '../../constants/heroCollectionCatalog';
+import {
   MONSTER_CARDS_BY_ID,
   MONSTER_CARDS_CATALOG,
   isCardCompatibleWithSlot,
@@ -115,9 +118,9 @@ describe('calculations utilities', () => {
 
     // Global account collection bonuses apply to every character's stats
     // Nv. 50 gives 1 full Tier 1 cycle (+45 attack, +0.60% critDamage, etc.)
+    // Default 25 heroes unlocked give full Hero Collection (+1140 attack, +52.5% critDamage, etc.)
     // Default 25 heroes at Lv.85 also unlock Efeito de Nv. 85 (+10% critDamage, +5% critChance, +100 HP)
     initial.accountCollections.monsterCards.totalLevel = 50;
-    initial.accountCollections.heroes.stats.critDamage = 52.5;
     initial.accountCollections.visualChase.slotProgress.elesis.awk = 1; // +50 attack
     const withCollections = calculateCharacterStats(
       initial.characters.lire,
@@ -125,7 +128,7 @@ describe('calculations utilities', () => {
       initial.accountCollections,
       initial.characters
     );
-    expect(withCollections.attack).toBe(95);
+    expect(withCollections.attack).toBe(45 + 1140 + 50);
     expect(withCollections.critDamage).toBe(63.1);
     expect(withCollections.totalAttack).toBeGreaterThan(0);
   });
@@ -558,5 +561,33 @@ describe('calculations utilities', () => {
       { key: 'critDamage', value: 31.5 },
       { key: 'contaminationResist', value: 0.47 },
     ]);
+  });
+
+  it('calculates exact Vermécia Hero Collection bonuses matching full in-game totals', () => {
+    const fullClasses = Object.fromEntries(CHARACTERS.map((c) => [c.id, c.classCount]));
+    expect(calculateHeroCollectionBonuses(fullClasses)).toEqual({
+      attack: 1140,
+      defense: 500,
+      hp: 660,
+      specialAttack: 820,
+      specialDefense: 360,
+      critChance: 20,
+      critDamageReduction: 30,
+      critDamage: 52.5,
+      backAttackDmg: 37.5,
+    });
+
+    // Partial unlock: Elesis 2 classes (attack +50, hp +50) + Lass 1 class (critChance +1%, critDamage +2.5%)
+    expect(calculateHeroCollectionBonuses({ elesis: 2, lass: 1 })).toEqual({
+      attack: 50,
+      defense: 0,
+      hp: 50,
+      specialAttack: 0,
+      specialDefense: 0,
+      critChance: 1,
+      critDamageReduction: 0,
+      critDamage: 2.5,
+      backAttackDmg: 0,
+    });
   });
 });

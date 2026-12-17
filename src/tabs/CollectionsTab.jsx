@@ -15,6 +15,11 @@ import {
   countAccountAwakeningProgress,
 } from '../utils/calculations';
 import {
+  HERO_COLLECTION_CATALOG,
+  calculateHeroCollectionBonuses,
+  formatHeroClassLines,
+} from '../constants/heroCollectionCatalog';
+import {
   VISUAL_CHASE_CATALOG,
   VISUAL_CHASE_STAT_META,
   formatVisualChaseReward,
@@ -37,12 +42,13 @@ const MONSTER_CARD_FIELDS = [
 const HERO_COLLECTION_FIELDS = [
   { key: 'attack', label: 'Ataque', isPercent: false },
   { key: 'defense', label: 'Defesa', isPercent: false },
-  { key: 'hp', label: 'Vitalidade (HP)', isPercent: false },
+  { key: 'hp', label: 'Vitalidade', isPercent: false },
   { key: 'specialAttack', label: 'Ataque Especial', isPercent: false },
   { key: 'specialDefense', label: 'Defesa Especial', isPercent: false },
   { key: 'critChance', label: 'Acerto Crítico', isPercent: true },
-  { key: 'critDamageReduction', label: 'Dano Crítico Recebido', isPercent: true },
+  { key: 'critDamageReduction', label: 'Dano Crítico Recebido', isPercent: true, negative: true },
   { key: 'critDamage', label: 'Dano Crítico', isPercent: true },
+  { key: 'backAttackDmg', label: 'Ataques pelas Costas', isPercent: true },
 ];
 
 const VISUAL_CHASE_FIELDS = [
@@ -60,32 +66,7 @@ const VISUAL_CHASE_FIELDS = [
   { key: 'hellSpearDamage', label: 'Dano da Lança Infernal', isPercent: false },
 ];
 
-function StatInputRow({ label, value, isPercent, onChange }) {
-  return (
-    <div className="flex items-center justify-between gap-2 py-1.5 px-2.5 rounded-lg bg-[#090d16]/75 border border-zinc-800/70">
-      <span className="text-xs text-zinc-300 truncate min-w-0">{label}</span>
-      <div className="inline-flex items-center gap-1 shrink-0">
-        <span className="text-[10px] font-mono text-zinc-500">+</span>
-        <input
-          type="number"
-          min={0}
-          step={isPercent ? '0.1' : '1'}
-          value={value ?? 0}
-          onChange={(e) => {
-            const parsed = Number(e.target.value);
-            onChange(Number.isFinite(parsed) && parsed >= 0 ? parsed : 0);
-          }}
-          className="w-[72px] bg-zinc-950 border border-zinc-700/80 rounded-md px-2 py-1 text-right font-mono text-xs text-indigo-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
-        />
-        <span className="text-[11px] font-mono text-zinc-400 w-3.5 text-left shrink-0">
-          {isPercent ? '%' : ''}
-        </span>
-      </div>
-    </div>
-  );
-}
-
-function StatDisplayRow({ label, value, isPercent, highlight, negative = false }) {
+function StatDisplayRow({ label, value, isPercent, highlight, negative = false, activeRing = false }) {
   const num = Number(value) || 0;
   const sign = negative && num > 0 ? '-' : '+';
   const formatted = isPercent
@@ -93,17 +74,33 @@ function StatDisplayRow({ label, value, isPercent, highlight, negative = false }
     : `${sign}${num.toLocaleString('pt-BR')}`;
 
   return (
-    <div className="flex items-center justify-between gap-2 py-1.5 px-3 rounded-lg bg-[#090d16]/75 border border-zinc-800/70">
-      <span className={`text-xs truncate ${highlight ? 'text-fuchsia-300 font-semibold' : 'text-zinc-300'}`}>
+    <div
+      className={`flex items-center justify-between gap-2 py-1.5 px-3 rounded-lg border transition-all ${
+        activeRing
+          ? 'bg-amber-500/15 border-amber-400/90 ring-1 ring-amber-300/70'
+          : 'bg-[#090d16]/75 border-zinc-800/70'
+      }`}
+    >
+      <span
+        className={`text-xs truncate ${
+          activeRing
+            ? 'text-amber-200 font-bold'
+            : highlight
+              ? 'text-fuchsia-300 font-semibold'
+              : 'text-zinc-300'
+        }`}
+      >
         {label}
       </span>
       <span
         className={`font-mono text-xs font-bold shrink-0 ${
-          num === 0
-            ? 'text-zinc-500'
-            : highlight
-              ? 'text-fuchsia-300'
-              : 'text-indigo-200'
+          activeRing
+            ? 'text-amber-300'
+            : num === 0
+              ? 'text-zinc-500'
+              : highlight
+                ? 'text-fuchsia-300'
+                : 'text-indigo-200'
         }`}
       >
         {formatted}
@@ -183,6 +180,7 @@ export function CollectionsTab({
   const [activeSubTab, setActiveSubTab] = useState('monsterCards');
   const [cardFilter, setCardFilter] = useState('all');
   const [heroEffectView, setHeroEffectView] = useState('lv85');
+  const [hoveredHeroClass, setHoveredHeroClass] = useState(null);
   const [visualCharFilter, setVisualCharFilter] = useState('all');
   const [visualStatusFilter, setVisualStatusFilter] = useState('all');
   const [visualStatFilter, setVisualStatFilter] = useState('all');
@@ -197,6 +195,11 @@ export function CollectionsTab({
   const monsterCardBonuses = useMemo(
     () => calculateMonsterCardBonuses(monsterCardLevel),
     [monsterCardLevel]
+  );
+
+  const heroCollectionBonuses = useMemo(
+    () => calculateHeroCollectionBonuses(collections.heroes?.classes),
+    [collections.heroes?.classes]
   );
 
   const filteredCardMilestones = useMemo(() => {
@@ -486,11 +489,11 @@ export function CollectionsTab({
                 return (
                   <div
                     key={char.id}
-                    className="rounded-xl border border-zinc-800/90 bg-[#080c14] overflow-hidden shadow-md shadow-black/30"
+                    className="rounded-xl border border-zinc-800/90 bg-[#080c14] overflow-visible shadow-md shadow-black/30"
                   >
                     {/* Barra superior com Nível e Nome na cor do personagem */}
                     <div
-                      className="px-2.5 py-1.5 flex items-center justify-between gap-2 border-b border-zinc-800/80"
+                      className="rounded-t-xl px-2.5 py-1.5 flex items-center justify-between gap-2 border-b border-zinc-800/80"
                       style={{
                         background: `linear-gradient(90deg, ${char.bgHex}40 0%, rgba(13,19,32,0.95) 70%)`,
                       }}
@@ -536,10 +539,23 @@ export function CollectionsTab({
                         }
 
                         const unlocked = classesDone >= cls;
+                        const classEntry = HERO_COLLECTION_CATALOG[char.id]?.find(
+                          (e) => e.cls === cls
+                        );
+                        const statLines = formatHeroClassLines(classEntry);
+                        const isHovered =
+                          hoveredHeroClass?.charId === char.id && hoveredHeroClass?.cls === cls;
+
                         return (
                           <button
                             key={cls}
                             type="button"
+                            onMouseEnter={() =>
+                              setHoveredHeroClass(
+                                classEntry ? { charId: char.id, cls, entry: classEntry } : null
+                              )
+                            }
+                            onMouseLeave={() => setHoveredHeroClass(null)}
                             onClick={() =>
                               updateHeroes((prev) => ({
                                 ...prev,
@@ -549,15 +565,23 @@ export function CollectionsTab({
                                 },
                               }))
                             }
-                            title={`${char.name} — ${cls}ª Classe (${unlocked ? 'Ativa' : 'Bloqueada'})`}
-                            className="group relative aspect-[3/4.6] overflow-hidden focus:outline-none focus:ring-1 focus:ring-inset focus:ring-indigo-400"
+                            title={
+                              classEntry
+                                ? `${char.name} — ${classEntry.name} (${cls}ª Classe): ${statLines.join(' | ')}`
+                                : `${char.name} — ${cls}ª Classe (${unlocked ? 'Ativa' : 'Bloqueada'})`
+                            }
+                            className={`group relative aspect-[3/4.6] focus:outline-none focus:ring-1 focus:ring-inset focus:ring-indigo-400 ${
+                              isHovered ? 'z-20 ring-2 ring-amber-400/90' : 'overflow-hidden'
+                            }`}
                           >
-                            <ClassPortrait
-                              char={char}
-                              slotKey={String(cls)}
-                              badgeLabel={`${cls}ª`}
-                              active={unlocked}
-                            />
+                            <div className="w-full h-full overflow-hidden">
+                              <ClassPortrait
+                                char={char}
+                                slotKey={String(cls)}
+                                badgeLabel={`${cls}ª`}
+                                active={unlocked}
+                              />
+                            </div>
                             <div className="absolute inset-x-0 bottom-0 py-0.5 px-1 bg-gradient-to-t from-black/85 via-black/40 to-transparent flex items-center justify-between opacity-0 group-hover:opacity-100 transition-opacity">
                               <span className="text-[9px] font-mono font-bold text-zinc-200">{cls}ª</span>
                               <span
@@ -568,6 +592,24 @@ export function CollectionsTab({
                                 {unlocked ? '✓' : '—'}
                               </span>
                             </div>
+
+                            {isHovered && classEntry && (
+                              <div className="pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-full mb-1.5 z-30 w-44 rounded-lg border border-amber-400/70 bg-[#070b16]/95 px-2.5 py-2 shadow-xl text-center">
+                                <div className="text-[11px] font-bold text-amber-300 truncate">
+                                  {classEntry.name}
+                                </div>
+                                <div className="mt-1 space-y-0.5">
+                                  {statLines.map((line) => (
+                                    <div
+                                      key={line}
+                                      className="text-[11px] font-mono text-zinc-100 leading-tight"
+                                    >
+                                      {line}
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
                           </button>
                         );
                       })}
@@ -585,21 +627,22 @@ export function CollectionsTab({
                   Efeito de Coleção
                 </h3>
               </div>
-              <div className="p-3.5 space-y-2">
-                {HERO_COLLECTION_FIELDS.map((field) => (
-                  <StatInputRow
-                    key={field.key}
-                    label={field.label}
-                    isPercent={field.isPercent}
-                    value={collections.heroes?.stats?.[field.key] ?? 0}
-                    onChange={(val) =>
-                      updateHeroes((prev) => ({
-                        ...prev,
-                        stats: { ...prev.stats, [field.key]: val },
-                      }))
-                    }
-                  />
-                ))}
+              <div className="p-3.5 space-y-1.5">
+                {HERO_COLLECTION_FIELDS.map((field) => {
+                  const isHighlighted = Boolean(
+                    hoveredHeroClass?.entry?.stats && field.key in hoveredHeroClass.entry.stats
+                  );
+                  return (
+                    <StatDisplayRow
+                      key={field.key}
+                      label={field.label}
+                      isPercent={field.isPercent}
+                      negative={field.negative}
+                      activeRing={isHighlighted}
+                      value={heroCollectionBonuses[field.key] ?? 0}
+                    />
+                  );
+                })}
               </div>
             </div>
 
