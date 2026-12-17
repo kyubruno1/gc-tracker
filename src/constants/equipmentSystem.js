@@ -219,11 +219,11 @@ export const EQUIPMENT_PROPERTY_DEFS = [
   { key: 'critChance', label: 'Acerto Crítico', isPercent: true, step: 0.01, recommended: true, ancestralMin: 1.61, ancestralMax: 3.6, defaultStandard: 2.98 },
   { key: 'critDamage', label: 'Dano Crítico', isPercent: true, step: 0.01, recommended: true, ancestralMin: 16.08, ancestralMax: 32.0, defaultStandard: 26.55 },
   { key: 'backAttackDmg', label: 'Dano de Ataque pelas Costas', isPercent: true, step: 0.01, recommended: true, ancestralMin: 1.02, ancestralMax: 5.0, defaultStandard: 3.0 },
-  { key: 'defense', label: 'Defesa', isPercent: false, step: 1, recommended: false, ancestralMin: 131, ancestralMax: 330, defaultStandard: 230 },
-  { key: 'hp', label: 'Vitalidade (HP)', isPercent: false, step: 1, recommended: false, ancestralMin: 131, ancestralMax: 330, defaultStandard: 230 },
+  { key: 'defense', label: 'Defesa', isPercent: false, step: 1, recommended: false, ancestralMin: 131, ancestralMax: 330, defaultStandard: 259 },
+  { key: 'hp', label: 'Vitalidade (HP)', isPercent: false, step: 1, recommended: false, ancestralMin: 131, ancestralMax: 330, defaultStandard: 259 },
   { key: 'hpRecovery', label: 'Recuperação de HP', isPercent: true, step: 0.01, recommended: false, ancestralMin: 10.05, ancestralMax: 20.0, defaultStandard: 14.5 },
-  { key: 'gpBonus', label: 'Ganho de GP', isPercent: true, step: 0.01, recommended: false, ancestralMin: 0.19, ancestralMax: 2.18, defaultStandard: 1.5 },
-  { key: 'specialDefense', label: 'Defesa Especial', isPercent: false, step: 1, recommended: false, ancestralMin: 202, ancestralMax: 600, defaultStandard: 400 },
+  { key: 'gpBonus', label: 'Ganho de GP', isPercent: true, step: 0.01, recommended: false, ancestralMin: 0.19, ancestralMax: 2.18, defaultStandard: 0.31 },
+  { key: 'specialDefense', label: 'Defesa Especial', isPercent: false, step: 1, recommended: false, ancestralMin: 202, ancestralMax: 600, defaultStandard: 470 },
   { key: 'contaminationResist', label: 'Resistência a Contaminação', isPercent: true, step: 0.01, recommended: false, ancestralMin: 1.1, ancestralMax: 3.09, defaultStandard: 2.1 },
   { key: 'expBonus', label: 'Ganho de EXP', isPercent: true, step: 0.01, recommended: false, ancestralMin: 0.1, ancestralMax: 2.09, defaultStandard: 1.5 },
   { key: 'hellSpearChance', label: 'Chance de Lança Infernal', isPercent: true, step: 0.01, recommended: false, ancestralMin: 0.02, ancestralMax: 4.0, defaultStandard: 2.0 },
@@ -235,7 +235,7 @@ export const EQUIPMENT_PROPERTY_MAP = Object.fromEntries(
 );
 
 /**
- * Valores fixos oficiais de propriedades padrão por nível do equipamento (LV 80 / LV 82 / LV 85).
+ * Valores fixos oficiais de propriedades padrão por nível do equipamento (LV 80 / LV 82 / LV 83 / LV 85).
  */
 export const EQUIPMENT_PROPERTY_BY_LEVEL = {
   80: {
@@ -307,6 +307,19 @@ export const EQUIPMENT_PACKAGE_ALLOWED_PROPERTIES = {
     'gpBonus',
     'specialDefense',
   ],
+  tid: [
+    'attack',
+    'mpRecovery',
+    'specialAttack',
+    'critChance',
+    'critDamage',
+    'defense',
+    'hp',
+    'hpRecovery',
+    'gpBonus',
+    'specialDefense',
+    'contaminationResist',
+  ],
 };
 
 export function inferEquipmentLevel(item, slotKey = null) {
@@ -340,6 +353,10 @@ export function getAllowedPropertiesForItem(item) {
   }
   if (item.setId === 'dragao_ferro' || id.includes('_berkas_epico')) {
     const allowed = new Set(EQUIPMENT_PACKAGE_ALLOWED_PROPERTIES.dragao_ferro);
+    return EQUIPMENT_PROPERTY_DEFS.filter((def) => allowed.has(def.key));
+  }
+  if (item.setId === 'tid' || (id.includes('_berkas') && !id.includes('_raro'))) {
+    const allowed = new Set(EQUIPMENT_PACKAGE_ALLOWED_PROPERTIES.tid);
     return EQUIPMENT_PROPERTY_DEFS.filter((def) => allowed.has(def.key));
   }
   return EQUIPMENT_PROPERTY_DEFS;
