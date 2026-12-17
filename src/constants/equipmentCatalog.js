@@ -108,7 +108,6 @@ export const CHARACTER_SUBTABS = [
   { id: 'pet', label: 'Pet' },
   { id: 'runes', label: 'Runas' },
   { id: 'awakening', label: 'Despertar' },
-  { id: 'chase', label: 'Ponto Chase' },
 ];
 
 /**
