@@ -249,24 +249,24 @@ export const DEFAULT_SLOT_ITEMS = {
       { id: 'eq_tornozeleira_magica', name: 'Tornozeleira Mágica +9', tier: 'Épico', stats: { defense: 900, hp: 800, attack: 750, critChance: 1.5 } },
     ],
     brinco: [
+      { id: 'eq_brinco_outro_mundo_caos', name: 'Brincos do Outro Mundo do Caos', level: 85, tier: 'Lendário', rarity: 'lendario', setId: 'caos_desordem', image: 'brinco/brincos_do_outro_mundo_do_caos.webp', stats: { attack: 177, defense: 177, hp: 236 } },
       { id: 'eq_brinco_dimensao_perfeita', name: 'Brincos da Dimensão Perfeita', level: 85, tier: 'Lendário', rarity: 'lendario', setId: 'dimensao_perfeita', image: 'brinco/brinco_dos_guardioes_dimensionais_lendario.webp', stats: { attack: 177, defense: 177, hp: 236 } },
+      { id: 'eq_brinco_outro_mundo_ordem', name: 'Brincos do Outro Mundo da Ordem', level: 85, tier: 'Lendário', rarity: 'lendario', image: 'brinco/brincos_do_outro_mundo_da_ordem.webp', stats: { attack: 177, defense: 177, hp: 236 } },
       { id: 'eq_brinco_dimensao_completa', name: 'Brincos da Dimensão Completa', level: 85, tier: 'Épico', rarity: 'epico', setId: 'dimensao_completa', image: 'brinco/brinco_dos_guardioes_dimensionais_epico.webp', stats: { attack: 172, defense: 172, hp: 229 } },
-      // TODO: aguardando prints oficiais dos demais brincos
-      { id: 'eq_brinco_guardioes_raro', name: 'Brincos dos Guardiões Dimensionais (Raro)', level: 85, tier: 'Raro', rarity: 'raro', image: 'brinco/brinco_dos_guardioes_dimensionais_raro.webp', stats: {} },
+      { id: 'eq_brinco_fenix', name: 'Brincos da Fênix Fantasma', level: 80, tier: 'Lendário', rarity: 'lendario', image: 'brinco/brincos_da_fenix_fantasma.webp', stats: { attack: 167, defense: 167, hp: 223 } },
+      { id: 'eq_brinco_chamas', name: 'Brincos das Chamas', level: 55, tier: 'Épico', rarity: 'epico', image: 'brinco/brinco_das_chamas.webp', stats: { attack: 128, defense: 128, hp: 130, expBonus: 5 } },
+      { id: 'eq_brinco_gnosis', name: 'Brinco de Gnosis', level: 50, tier: 'Épico', rarity: 'epico', image: 'brinco/brinco_de_gnosis.webp', stats: { attack: 113, defense: 113, hp: 114, expBonus: 5 } },
+      // TODO: aguardando prints oficiais (Dimensão Enfraquecida Raro e Harkyon)
+      { id: 'eq_brinco_guardioes_raro', name: 'Brincos da Dimensão Enfraquecida', level: 85, tier: 'Raro', rarity: 'raro', image: 'brinco/brinco_dos_guardioes_dimensionais_raro.webp', stats: {} },
       { id: 'eq_brinco_harkyon', name: 'Brincos Gloriosos do Harkyon', level: 65, tier: 'Lendário', rarity: 'lendario', setId: 'superador_julgamentos', image: 'brinco/brincos_do_harkyon.webp', stats: {} },
-      { id: 'eq_brinco_outro_mundo_caos', name: 'Brincos do Outro Mundo do Caos', level: 85, tier: 'Épico', rarity: 'epico', image: 'brinco/brincos_do_outro_mundo_do_caos.webp', stats: {} },
-      { id: 'eq_brinco_outro_mundo_ordem', name: 'Brincos do Outro Mundo da Ordem', level: 85, tier: 'Épico', rarity: 'epico', image: 'brinco/brincos_do_outro_mundo_da_ordem.webp', stats: {} },
-      { id: 'eq_brinco_fenix', name: 'Brincos da Fênix Fantasma', level: 80, tier: 'Épico', rarity: 'epico', image: 'brinco/brincos_da_fenix_fantasma.webp', stats: {} },
-      { id: 'eq_brinco_chamas', name: 'Brinco das Chamas', level: 80, tier: 'Épico', rarity: 'epico', image: 'brinco/brinco_das_chamas.webp', stats: {} },
-      { id: 'eq_brinco_gnosis', name: 'Brinco de Gnosis', level: 80, tier: 'Épico', rarity: 'epico', image: 'brinco/brinco_de_gnosis.webp', stats: {} },
     ],
     piercing: [
+      { id: 'eq_piercing_outro_mundo_caos', name: 'Piercing do Outro Mundo do Caos', level: 85, tier: 'Lendário', rarity: 'lendario', setId: 'caos_desordem', image: 'brinco/piercing_do_outro_mundo_do_caos.webp', stats: { attack: 177, defense: 177, hp: 236 } },
       { id: 'eq_piercing_dimensao_perfeita', name: 'Piercing da Dimensão Perfeita', level: 85, tier: 'Lendário', rarity: 'lendario', setId: 'dimensao_perfeita', image: 'brinco/piercing_dos_guardioes_dimensionais_lendario.webp', stats: { attack: 177, defense: 177, hp: 236 } },
+      { id: 'eq_piercing_outro_mundo_ordem', name: 'Piercing do Outro Mundo da Ordem', level: 85, tier: 'Lendário', rarity: 'lendario', image: 'brinco/piercing_do_outro_mundo_da_ordem.webp', stats: { attack: 177, defense: 177, hp: 236 } },
       { id: 'eq_piercing_dimensao_completa', name: 'Piercing da Dimensão Completa', level: 85, tier: 'Épico', rarity: 'epico', setId: 'dimensao_completa', image: 'brinco/piercing_dos_guardioes_dimensionais_epico.webp', stats: { attack: 172, defense: 172, hp: 229 } },
-      // TODO: aguardando prints oficiais dos demais piercings
-      { id: 'eq_piercing_guardioes_raro', name: 'Piercing dos Guardiões Dimensionais (Raro)', level: 85, tier: 'Raro', rarity: 'raro', image: 'brinco/piercing_dos_guardioes_dimensionais_raro.webp', stats: {} },
-      { id: 'eq_piercing_outro_mundo_caos', name: 'Piercing do Outro Mundo do Caos', level: 85, tier: 'Épico', rarity: 'epico', image: 'brinco/piercing_do_outro_mundo_do_caos.webp', stats: {} },
-      { id: 'eq_piercing_outro_mundo_ordem', name: 'Piercing do Outro Mundo da Ordem', level: 85, tier: 'Épico', rarity: 'epico', image: 'brinco/piercing_do_outro_mundo_da_ordem.webp', stats: {} },
+      // TODO: aguardando print oficial (Piercing da Dimensão Enfraquecida)
+      { id: 'eq_piercing_guardioes_raro', name: 'Piercing da Dimensão Enfraquecida', level: 85, tier: 'Raro', rarity: 'raro', image: 'brinco/piercing_dos_guardioes_dimensionais_raro.webp', stats: {} },
     ],
   },
   visual: {
