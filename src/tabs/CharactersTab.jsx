@@ -247,6 +247,7 @@ function EquipmentSlotButton({
   compact = false,
   enableCustomize = false,
   onOpenCards,
+  onOpenStone,
   onOpenProperties,
   setCounts,
   tooltipAlign = 'right',
@@ -338,7 +339,7 @@ function EquipmentSlotButton({
         )}
       </button>
 
-      {/* BOTÕES DE HOVER (Azul: Encaixe/Cartas | Roxo: Propriedades & Pedra) */}
+      {/* BOTÕES DE HOVER (Azul: Cartas | Âmbar: Pedra | Roxo: Propriedades) */}
       {equipped && enableCustomize && hovered && (
         <div className="absolute -top-2.5 -right-2 z-30 flex items-center gap-1">
           {fortifiable && (
@@ -354,13 +355,26 @@ function EquipmentSlotButton({
               Cartas
             </button>
           )}
+          {fortifiable && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenStone?.();
+              }}
+              title="Pedra de Fortificação"
+              className="px-1.5 py-0.5 rounded-md bg-amber-600 hover:bg-amber-500 text-white text-[10px] font-bold shadow-md border border-amber-300/60 leading-none transition-colors"
+            >
+              Pedra
+            </button>
+          )}
           <button
             type="button"
             onClick={(e) => {
               e.stopPropagation();
               onOpenProperties?.();
             }}
-            title="Propriedades e Pedra de Fortificação"
+            title="Mudança de Propriedades"
             className="px-1.5 py-0.5 rounded-md bg-purple-600 hover:bg-purple-500 text-white text-[10px] font-bold shadow-md border border-purple-300/60 leading-none transition-colors"
           >
             ⇄
@@ -924,6 +938,9 @@ export function CharactersTab({
                         onOpenCards={() =>
                           openCustomize(slot.key, slot.label, activeSlotMap[slot.key], 'cards')
                         }
+                        onOpenStone={() =>
+                          openCustomize(slot.key, slot.label, activeSlotMap[slot.key], 'stone')
+                        }
                         onOpenProperties={() =>
                           openCustomize(slot.key, slot.label, activeSlotMap[slot.key], 'properties')
                         }
@@ -997,6 +1014,14 @@ export function CharactersTab({
                             EQUIPMENT_WEAPON_SLOT.label,
                             activeSlotMap[EQUIPMENT_WEAPON_SLOT.key],
                             'cards'
+                          )
+                        }
+                        onOpenStone={() =>
+                          openCustomize(
+                            EQUIPMENT_WEAPON_SLOT.key,
+                            EQUIPMENT_WEAPON_SLOT.label,
+                            activeSlotMap[EQUIPMENT_WEAPON_SLOT.key],
+                            'stone'
                           )
                         }
                         onOpenProperties={() =>

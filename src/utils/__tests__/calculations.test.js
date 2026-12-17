@@ -9,6 +9,11 @@ import {
   extractEquipmentItemStats,
   getFortificationStatBonus,
 } from '../../constants/equipmentSystem';
+import {
+  MONSTER_CARDS_BY_ID,
+  MONSTER_CARDS_CATALOG,
+  isCardCompatibleWithSlot,
+} from '../../constants/monsterCardsCatalog';
 import { D1_STEPS, D2_STEPS, DEFAULT_WEEKLY_CRITERIA } from '../../constants/gameData';
 import {
   calculateDarkStonesCost,
@@ -529,5 +534,29 @@ describe('calculations utilities', () => {
     // 18 (prop) + 17.4 (2pc Void set) = 35.4
     expect(charStats.mpRecovery).toBeCloseTo(35.4, 2);
     expect(charStats.totalAttack).toBeGreaterThan(0);
+  });
+
+  it('loads the full Monster Cards catalog with slot compatibility, stats, and Taint Resistance', () => {
+    expect(MONSTER_CARDS_CATALOG.length).toBeGreaterThanOrEqual(773);
+
+    const cardsWithStats = MONSTER_CARDS_CATALOG.filter((c) => c.stats.length > 0);
+    const taintCards = MONSTER_CARDS_CATALOG.filter((c) =>
+      c.stats.some((s) => s.key === 'contaminationResist')
+    );
+    expect(cardsWithStats.length).toBeGreaterThan(600);
+    expect(taintCards.length).toBeGreaterThan(100);
+
+    // Corrupted Saint Gaian (#586): Weapon/Gloves Crit Damage +31.50% + Taint Resistance +0.47%
+    const gaian = MONSTER_CARDS_BY_ID['586'];
+    expect(gaian).toBeDefined();
+    expect(gaian.name).toBe('A Divindade Corrompida Gaian');
+    expect(gaian.slotGroup).toBe('arma_luva');
+    expect(isCardCompatibleWithSlot(gaian, 'arma')).toBe(true);
+    expect(isCardCompatibleWithSlot(gaian, 'luva')).toBe(true);
+    expect(isCardCompatibleWithSlot(gaian, 'elmo')).toBe(false);
+    expect(gaian.stats).toEqual([
+      { key: 'critDamage', value: 31.5 },
+      { key: 'contaminationResist', value: 0.47 },
+    ]);
   });
 });
