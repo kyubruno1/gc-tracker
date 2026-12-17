@@ -77,6 +77,12 @@ function sanitizeEquippedItem(item) {
   if (Number.isFinite(Number(item.level)) && Number(item.level) > 0) {
     out.level = Math.floor(Number(item.level));
   }
+  if (item.fixedProperties) {
+    out.fixedProperties = true;
+  }
+  if (item.noProperties) {
+    out.noProperties = true;
+  }
   if (Number.isFinite(Number(item.enhancement)) && Number(item.enhancement) > 0) {
     out.enhancement = Math.floor(Number(item.enhancement));
   }

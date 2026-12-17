@@ -211,16 +211,25 @@ export function EquipmentPickerModal({
                               {item.tier}
                             </span>
                           )}
-                          {item.stats && Object.keys(item.stats).length > 0 && (
+                          {((item.stats && Object.keys(item.stats).length > 0) ||
+                            (Array.isArray(item.properties) && item.properties.length > 0)) && (
                             <span className="text-xs font-mono text-zinc-400">
                               {[
-                                item.stats.attack ? `ATQ +${item.stats.attack.toLocaleString('pt-BR')}` : null,
-                                item.stats.defense ? `DEF +${item.stats.defense.toLocaleString('pt-BR')}` : null,
-                                item.stats.hp ? `HP +${item.stats.hp.toLocaleString('pt-BR')}` : null,
-                                item.stats.specialAttack ? `Esp +${item.stats.specialAttack.toLocaleString('pt-BR')}` : null,
-                                item.stats.critChance ? `Crít +${item.stats.critChance}%` : null,
-                                item.stats.critDamage ? `DC +${item.stats.critDamage}%` : null,
-                                item.stats.mpRecovery ? `MP +${item.stats.mpRecovery}%` : null,
+                                item.stats?.attack ? `ATQ +${item.stats.attack.toLocaleString('pt-BR')}` : null,
+                                item.stats?.defense ? `DEF +${item.stats.defense.toLocaleString('pt-BR')}` : null,
+                                item.stats?.hp ? `HP +${item.stats.hp.toLocaleString('pt-BR')}` : null,
+                                item.stats?.specialAttack ? `Esp +${item.stats.specialAttack.toLocaleString('pt-BR')}` : null,
+                                item.stats?.critChance ? `Crít +${item.stats.critChance}%` : null,
+                                item.stats?.critDamage ? `DC +${item.stats.critDamage}%` : null,
+                                item.stats?.mpRecovery ? `MP +${item.stats.mpRecovery}%` : null,
+                                ...(Array.isArray(item.properties)
+                                  ? item.properties.map((p) => {
+                                      if (p.key === 'critChance') return `Crít +${p.value.toFixed(2)}%`;
+                                      if (p.key === 'critDamage') return `DC +${p.value.toFixed(2)}%`;
+                                      if (p.key === 'contaminationResist') return `Contam +${p.value.toFixed(2)}%`;
+                                      return null;
+                                    })
+                                  : []),
                               ]
                                 .filter(Boolean)
                                 .join(' • ')}

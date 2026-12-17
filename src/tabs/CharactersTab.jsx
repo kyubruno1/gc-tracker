@@ -25,6 +25,7 @@ import {
 } from '../constants/equipmentImages';
 import {
   calculateEquipmentSetEffects,
+  canItemEditProperties,
   canSlotHaveStoneAndCards,
   getEquipmentRarityMeta,
   inferEquipmentRarity,
@@ -426,17 +427,19 @@ function EquipmentSlotButton({
               Pedra
             </button>
           )}
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onOpenProperties?.();
-            }}
-            title="Mudança de Propriedades"
-            className="px-1.5 py-0.5 rounded-md bg-purple-600 hover:bg-purple-500 text-white text-[10px] font-bold shadow-md border border-purple-300/60 leading-none transition-colors"
-          >
-            ⇄
-          </button>
+          {canItemEditProperties(slotKey, item) && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenProperties?.();
+              }}
+              title="Mudança de Propriedades"
+              className="px-1.5 py-0.5 rounded-md bg-purple-600 hover:bg-purple-500 text-white text-[10px] font-bold shadow-md border border-purple-300/60 leading-none transition-colors"
+            >
+              ⇄
+            </button>
+          )}
         </div>
       )}
 
