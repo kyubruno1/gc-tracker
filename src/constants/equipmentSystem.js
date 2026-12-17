@@ -262,6 +262,58 @@ export const EQUIPMENT_PROPERTY_BY_LEVEL = {
   },
 };
 
+export const EQUIPMENT_PACKAGE_ALLOWED_PROPERTIES = {
+  guardioes: [
+    'attack',
+    'mpRecovery',
+    'specialAttack',
+    'critChance',
+    'critDamage',
+    'contaminationResist',
+  ],
+  fenix: [
+    'attack',
+    'mpRecovery',
+    'specialAttack',
+    'critChance',
+    'critDamage',
+    'defense',
+    'hp',
+    'hpRecovery',
+    'gpBonus',
+    'specialDefense',
+  ],
+};
+
+export function inferEquipmentLevel(item, slotKey = null) {
+  if (item?.level) return Number(item.level);
+  const id = (item?.id || '').toLowerCase();
+  const name = (item?.name || '').toLowerCase();
+  if (id.includes('_fenix') || name.includes('fênix') || name.includes('fenix')) {
+    const isAcc =
+      ['diadema', 'mascara', 'asas', 'facas', 'escudos'].includes(slotKey) ||
+      /(diadema|asas|facas|escudos)/.test(id) ||
+      /(diadema|asas|facas|escudos)/.test(name);
+    return isAcc ? 82 : 80;
+  }
+  return 85;
+}
+
+export function getAllowedPropertiesForItem(item) {
+  if (!item) return EQUIPMENT_PROPERTY_DEFS;
+  const id = (item.id || '').toLowerCase();
+  const name = (item.name || '').toLowerCase();
+  if (item.setId === 'guardioes' || id.includes('_guardiao') || name.includes('guardi')) {
+    const allowed = new Set(EQUIPMENT_PACKAGE_ALLOWED_PROPERTIES.guardioes);
+    return EQUIPMENT_PROPERTY_DEFS.filter((def) => allowed.has(def.key));
+  }
+  if (id.includes('_fenix') || name.includes('fênix') || name.includes('fenix')) {
+    const allowed = new Set(EQUIPMENT_PACKAGE_ALLOWED_PROPERTIES.fenix);
+    return EQUIPMENT_PROPERTY_DEFS.filter((def) => allowed.has(def.key));
+  }
+  return EQUIPMENT_PROPERTY_DEFS;
+}
+
 export function getStandardPropertyDefault(propKey, itemLevel) {
   const levelTable = itemLevel ? EQUIPMENT_PROPERTY_BY_LEVEL[Number(itemLevel)] : null;
   if (levelTable && levelTable[propKey] !== undefined) {

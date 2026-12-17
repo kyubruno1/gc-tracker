@@ -1,17 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { MonsterCardVisual } from '../characters/MonsterCardVisual';
 import {
-  EQUIPMENT_PROPERTY_DEFS,
   EQUIPMENT_PROPERTY_MAP,
-  EQUIPMENT_RARITIES,
-  EQUIPMENT_RARITY_LIST,
   canSlotHaveStoneAndCards,
   findStonePropertyById,
   formatEquipStatValue,
+  getAllowedPropertiesForItem,
   getEquipmentRarityMeta,
   getFortificationStatBonus,
   getStandardPropertyDefault,
   getStonePropertyPool,
+  inferEquipmentLevel,
   inferEquipmentRarity,
 } from '../../constants/equipmentSystem';
 import {
@@ -69,7 +68,6 @@ export function EquipmentCustomizeModal({
 }) {
   const fortifiable = canSlotHaveStoneAndCards(slotKey);
   const [activeTab, setActiveTab] = useState(initialTab);
-  const [rarity, setRarity] = useState('lendario');
   const [properties, setProperties] = useState([]);
   const [cards, setCards] = useState([]);
   const [selectedCardIdx, setSelectedCardIdx] = useState(0);
@@ -86,18 +84,23 @@ export function EquipmentCustomizeModal({
     if (!open || !item) return;
     const inferredRarity = inferEquipmentRarity(item);
     const meta = getEquipmentRarityMeta(inferredRarity);
+    const level = inferEquipmentLevel(item, slotKey);
+    const allowedSet = new Set(getAllowedPropertiesForItem(item).map((p) => p.key));
 
     setActiveTab(
       (initialTab === 'cards' || initialTab === 'stone') && !fortifiable
         ? 'properties'
         : initialTab
     );
-    setRarity(inferredRarity);
 
     const initProps = Array.from({ length: 5 }, (_, i) => {
       const existing = item.properties?.[i];
-      if (existing && EQUIPMENT_PROPERTY_MAP[existing.key]) {
-        return { key: existing.key, value: Number(existing.value) || 0 };
+      if (existing && EQUIPMENT_PROPERTY_MAP[existing.key] && allowedSet.has(existing.key)) {
+        const val =
+          inferredRarity === 'ancestral'
+            ? Number(existing.value) || 0
+            : getStandardPropertyDefault(existing.key, level);
+        return { key: existing.key, value: val };
       }
       return { key: '', value: 0 };
     });
@@ -192,34 +195,14 @@ export function EquipmentCustomizeModal({
 
   if (!open || !item) return null;
 
+  const rarity = inferEquipmentRarity(item);
   const rarityMeta = getEquipmentRarityMeta(rarity);
+  const itemLevel = inferEquipmentLevel(item, slotKey);
+  const allowedProperties = getAllowedPropertiesForItem(item);
   const isAncestral = rarity === 'ancestral';
   const stonePool = fortifiable ? getStonePropertyPool(slotKey, rarity) : [];
   const stoneBonus = fortifiable ? getFortificationStatBonus(slotKey, stoneLevel, rarity) : null;
   const currentSlotGroupLabel = getCardSlotGroupLabel(getCardSlotGroupForEquipmentSlot(slotKey));
-
-  const handleRarityChange = (nextRarity) => {
-    const nextMeta = getEquipmentRarityMeta(nextRarity);
-    setRarity(nextRarity);
-    if (stoneLevel > nextMeta.maxStoneLevel) {
-      setStoneLevel(nextMeta.maxStoneLevel);
-    }
-    if (selectedCardIdx >= nextMeta.cardSlots) {
-      setSelectedCardIdx(0);
-    }
-    if (!findStonePropertyById(slotKey, nextRarity, stonePropertyId)) {
-      setStonePropertyId('');
-    }
-    if (nextRarity === 'ancestral') {
-      setProperties((prev) =>
-        prev.map((p) => {
-          if (!p.key) return p;
-          const def = EQUIPMENT_PROPERTY_MAP[p.key];
-          return def ? { ...p, value: clampAncestralProp(def, p.value) } : p;
-        })
-      );
-    }
-  };
 
   const handlePropKeyChange = (idx, nextKey) => {
     const def = EQUIPMENT_PROPERTY_MAP[nextKey];
@@ -227,7 +210,7 @@ export function EquipmentCustomizeModal({
       const next = [...prev];
       next[idx] = {
         key: nextKey,
-        value: def ? (isAncestral ? def.ancestralMax : getStandardPropertyDefault(nextKey, item.level)) : 0,
+        value: def ? (isAncestral ? def.ancestralMax : getStandardPropertyDefault(nextKey, itemLevel)) : 0,
       };
       return next;
     });
@@ -344,15 +327,16 @@ export function EquipmentCustomizeModal({
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    const allowedSet = new Set(allowedProperties.map((p) => p.key));
     const cleanedProps = properties
       .slice(0, rarityMeta.propertySlots)
       .map((p) => {
-        if (!p.key) return null;
+        if (!p.key || !allowedSet.has(p.key)) return null;
         const def = EQUIPMENT_PROPERTY_MAP[p.key];
         if (!def) return null;
         const value = isAncestral
           ? clampAncestralProp(def, p.value)
-          : Math.max(0, Number(p.value) || 0);
+          : getStandardPropertyDefault(p.key, itemLevel);
         return { key: p.key, value };
       })
       .filter(Boolean);
@@ -472,22 +456,16 @@ export function EquipmentCustomizeModal({
             )}
           </div>
 
-          {/* Seletor rápido de Raridade */}
-          <div className="inline-flex items-center gap-1">
-            {EQUIPMENT_RARITY_LIST.map((r) => (
-              <button
-                key={r.id}
-                type="button"
-                onClick={() => handleRarityChange(r.id)}
-                className={`px-2 py-1 rounded-lg text-xs font-bold border transition-all ${
-                  rarity === r.id
-                    ? r.badgeClass
-                    : 'bg-zinc-950 border-zinc-800 text-zinc-500 hover:text-zinc-200'
-                }`}
-              >
-                {r.label}
-              </button>
-            ))}
+          {/* Badge fixa de Raridade e Nível */}
+          <div className="inline-flex items-center gap-1.5">
+            {itemLevel && (
+              <span className="px-2 py-1 rounded-lg text-xs font-mono font-semibold bg-zinc-900 border border-zinc-800 text-zinc-300">
+                LV {itemLevel}
+              </span>
+            )}
+            <span className={`px-2.5 py-1 rounded-lg text-xs font-bold border ${rarityMeta.badgeClass}`}>
+              {rarityMeta.label}
+            </span>
           </div>
         </div>
 
@@ -499,7 +477,7 @@ export function EquipmentCustomizeModal({
                 <span>
                   Raridade <strong className={rarityMeta.textClass}>{rarityMeta.label}</strong>:{' '}
                   até <strong className="text-zinc-100">{rarityMeta.propertySlots} propriedades</strong>
-                  {isAncestral ? ' (valores em range min ~ máx do Vazio)' : ''}
+                  {isAncestral ? ' (valores em range mín ~ máx do Vazio)' : ''}
                 </span>
               </div>
 
@@ -514,58 +492,68 @@ export function EquipmentCustomizeModal({
                       .map((p) => p?.key)
                       .filter(Boolean)
                   );
+                  const fixedValue = def ? getStandardPropertyDefault(def.key, itemLevel) : 0;
 
                   return (
                     <div
                       key={idx}
                       className="rounded-xl border border-zinc-800 bg-[#090e1b] p-3 space-y-2"
                     >
-                      <div className="grid grid-cols-1 sm:grid-cols-[1fr_130px] gap-2 items-center">
+                      <div className="grid grid-cols-1 sm:grid-cols-[1fr_140px] gap-2 items-center">
                         <select
                           value={prop.key}
                           onChange={(e) => handlePropKeyChange(idx, e.target.value)}
                           className="bg-zinc-950 border border-zinc-700/80 rounded-lg px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:ring-2 focus:ring-purple-500/60"
                         >
                           <option value="">— Propriedade {idx + 1} —</option>
-                          {EQUIPMENT_PROPERTY_DEFS.filter(
-                            (opt) => opt.key === prop.key || !usedElsewhere.has(opt.key)
-                          ).map((opt) => (
-                            <option key={opt.key} value={opt.key}>
-                              {opt.recommended ? '★ ' : ''}
-                              {opt.label}
-                              {isAncestral
+                          {allowedProperties
+                            .filter((opt) => opt.key === prop.key || !usedElsewhere.has(opt.key))
+                            .map((opt) => {
+                              const optVal = getStandardPropertyDefault(opt.key, itemLevel);
+                              const suffix = isAncestral
                                 ? ` (${opt.isPercent ? `${opt.ancestralMin.toFixed(2)}~${opt.ancestralMax.toFixed(2)}%` : `${opt.ancestralMin}~${opt.ancestralMax}`})`
-                                : ''}
-                            </option>
-                          ))}
+                                : ` (+${formatEquipStatValue(opt.key, optVal)})`;
+                              return (
+                                <option key={opt.key} value={opt.key}>
+                                  {opt.label}
+                                  {suffix}
+                                </option>
+                              );
+                            })}
                         </select>
 
-                        <div className="flex items-center gap-1.5">
-                          <input
-                            type="number"
-                            disabled={!def}
-                            min={isAncestral && def ? def.ancestralMin : 0}
-                            max={isAncestral && def ? def.ancestralMax : undefined}
-                            step={def?.step || 0.01}
-                            value={def ? prop.value : ''}
-                            placeholder="0"
-                            onChange={(e) =>
-                              handlePropValueChange(
-                                idx,
-                                e.target.value === '' ? '' : Number(e.target.value)
-                              )
-                            }
-                            onBlur={() => {
-                              if (isAncestral && def) {
-                                handlePropValueChange(idx, clampAncestralProp(def, prop.value));
+                        {isAncestral ? (
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="number"
+                              disabled={!def}
+                              min={def ? def.ancestralMin : 0}
+                              max={def ? def.ancestralMax : undefined}
+                              step={def?.step || 0.01}
+                              value={def ? prop.value : ''}
+                              placeholder="0"
+                              onChange={(e) =>
+                                handlePropValueChange(
+                                  idx,
+                                  e.target.value === '' ? '' : Number(e.target.value)
+                                )
                               }
-                            }}
-                            className="w-full bg-zinc-950 border border-zinc-700/80 disabled:opacity-40 rounded-lg px-3 py-2 text-right font-mono text-sm font-bold text-amber-200 focus:outline-none focus:ring-2 focus:ring-purple-500/60"
-                          />
-                          {def?.isPercent && (
-                            <span className="text-sm font-mono text-zinc-400">%</span>
-                          )}
-                        </div>
+                              onBlur={() => {
+                                if (def) {
+                                  handlePropValueChange(idx, clampAncestralProp(def, prop.value));
+                                }
+                              }}
+                              className="w-full bg-zinc-950 border border-zinc-700/80 disabled:opacity-40 rounded-lg px-3 py-2 text-right font-mono text-sm font-bold text-amber-200 focus:outline-none focus:ring-2 focus:ring-purple-500/60"
+                            />
+                            {def?.isPercent && (
+                              <span className="text-sm font-mono text-zinc-400">%</span>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="w-full bg-zinc-950/70 border border-zinc-800/90 rounded-lg px-3 py-2 text-right font-mono text-sm font-bold text-sky-300 select-none">
+                            {def ? `+${formatEquipStatValue(def.key, fixedValue)}` : '—'}
+                          </div>
+                        )}
                       </div>
 
                       {isAncestral && def && (

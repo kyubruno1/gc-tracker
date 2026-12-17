@@ -212,17 +212,17 @@ export function EquipmentPickerModal({
                             </span>
                           )}
                           {item.stats && Object.keys(item.stats).length > 0 && (
-                            <span className="text-xs font-mono text-zinc-400 truncate">
+                            <span className="text-xs font-mono text-zinc-400">
                               {[
                                 item.stats.attack ? `ATQ +${item.stats.attack.toLocaleString('pt-BR')}` : null,
+                                item.stats.defense ? `DEF +${item.stats.defense.toLocaleString('pt-BR')}` : null,
+                                item.stats.hp ? `HP +${item.stats.hp.toLocaleString('pt-BR')}` : null,
                                 item.stats.specialAttack ? `Esp +${item.stats.specialAttack.toLocaleString('pt-BR')}` : null,
                                 item.stats.critChance ? `Crít +${item.stats.critChance}%` : null,
                                 item.stats.critDamage ? `DC +${item.stats.critDamage}%` : null,
                                 item.stats.mpRecovery ? `MP +${item.stats.mpRecovery}%` : null,
-                                item.stats.defense && !item.stats.attack ? `DEF +${item.stats.defense.toLocaleString('pt-BR')}` : null,
                               ]
                                 .filter(Boolean)
-                                .slice(0, 4)
                                 .join(' • ')}
                             </span>
                           )}
