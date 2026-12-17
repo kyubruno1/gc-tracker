@@ -74,6 +74,9 @@ function sanitizeEquippedItem(item) {
   if (typeof item.setId === 'string' && item.setId) {
     out.setId = item.setId;
   }
+  if (Number.isFinite(Number(item.level)) && Number(item.level) > 0) {
+    out.level = Math.floor(Number(item.level));
+  }
   if (Number.isFinite(Number(item.enhancement)) && Number(item.enhancement) > 0) {
     out.enhancement = Math.floor(Number(item.enhancement));
   }

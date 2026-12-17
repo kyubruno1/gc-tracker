@@ -219,11 +219,11 @@ export const EQUIPMENT_PROPERTY_DEFS = [
   { key: 'critChance', label: 'Acerto Crítico', isPercent: true, step: 0.01, recommended: true, ancestralMin: 1.61, ancestralMax: 3.6, defaultStandard: 2.98 },
   { key: 'critDamage', label: 'Dano Crítico', isPercent: true, step: 0.01, recommended: true, ancestralMin: 16.08, ancestralMax: 32.0, defaultStandard: 26.55 },
   { key: 'backAttackDmg', label: 'Dano de Ataque pelas Costas', isPercent: true, step: 0.01, recommended: true, ancestralMin: 1.02, ancestralMax: 5.0, defaultStandard: 3.0 },
-  { key: 'defense', label: 'Defesa', isPercent: false, step: 1, recommended: false, ancestralMin: 131, ancestralMax: 330, defaultStandard: 230 },
-  { key: 'hp', label: 'Vitalidade (HP)', isPercent: false, step: 1, recommended: false, ancestralMin: 131, ancestralMax: 330, defaultStandard: 230 },
+  { key: 'defense', label: 'Defesa', isPercent: false, step: 1, recommended: false, ancestralMin: 131, ancestralMax: 330, defaultStandard: 259 },
+  { key: 'hp', label: 'Vitalidade (HP)', isPercent: false, step: 1, recommended: false, ancestralMin: 131, ancestralMax: 330, defaultStandard: 259 },
   { key: 'hpRecovery', label: 'Recuperação de HP', isPercent: true, step: 0.01, recommended: false, ancestralMin: 10.05, ancestralMax: 20.0, defaultStandard: 14.5 },
-  { key: 'gpBonus', label: 'Ganho de GP', isPercent: true, step: 0.01, recommended: false, ancestralMin: 0.19, ancestralMax: 2.18, defaultStandard: 1.5 },
-  { key: 'specialDefense', label: 'Defesa Especial', isPercent: false, step: 1, recommended: false, ancestralMin: 202, ancestralMax: 600, defaultStandard: 400 },
+  { key: 'gpBonus', label: 'Ganho de GP', isPercent: true, step: 0.01, recommended: false, ancestralMin: 0.19, ancestralMax: 2.18, defaultStandard: 0.31 },
+  { key: 'specialDefense', label: 'Defesa Especial', isPercent: false, step: 1, recommended: false, ancestralMin: 202, ancestralMax: 600, defaultStandard: 470 },
   { key: 'contaminationResist', label: 'Resistência a Contaminação', isPercent: true, step: 0.01, recommended: false, ancestralMin: 1.1, ancestralMax: 3.09, defaultStandard: 2.1 },
   { key: 'expBonus', label: 'Ganho de EXP', isPercent: true, step: 0.01, recommended: false, ancestralMin: 0.1, ancestralMax: 2.09, defaultStandard: 1.5 },
   { key: 'hellSpearChance', label: 'Chance de Lança Infernal', isPercent: true, step: 0.01, recommended: false, ancestralMin: 0.02, ancestralMax: 4.0, defaultStandard: 2.0 },
@@ -233,6 +233,143 @@ export const EQUIPMENT_PROPERTY_DEFS = [
 export const EQUIPMENT_PROPERTY_MAP = Object.fromEntries(
   EQUIPMENT_PROPERTY_DEFS.map((p) => [p.key, p])
 );
+
+/**
+ * Valores fixos oficiais de propriedades padrão por nível do equipamento (LV 80 / LV 82 / LV 83 / LV 85).
+ */
+export const EQUIPMENT_PROPERTY_BY_LEVEL = {
+  80: {
+    attack: 431,
+    mpRecovery: 6.03,
+    specialAttack: 732,
+    critChance: 2.8,
+    critDamage: 24.98,
+    defense: 231,
+    hp: 231,
+    hpRecovery: 13.5,
+    gpBonus: 0.3,
+    specialDefense: 431,
+  },
+  82: {
+    attack: 442,
+    mpRecovery: 6.18,
+    specialAttack: 751,
+    critChance: 2.87,
+    critDamage: 25.61,
+    defense: 248,
+    hp: 248,
+    specialDefense: 455,
+  },
+  83: {
+    attack: 447,
+    mpRecovery: 6.26,
+    specialAttack: 760,
+    critChance: 2.91,
+    critDamage: 25.92,
+    defense: 248,
+    hp: 248,
+    hpRecovery: 14.0,
+    gpBonus: 0.3,
+    specialDefense: 455,
+  },
+};
+
+export const EQUIPMENT_PACKAGE_ALLOWED_PROPERTIES = {
+  guardioes: [
+    'attack',
+    'mpRecovery',
+    'specialAttack',
+    'critChance',
+    'critDamage',
+    'contaminationResist',
+  ],
+  fenix: [
+    'attack',
+    'mpRecovery',
+    'specialAttack',
+    'critChance',
+    'critDamage',
+    'defense',
+    'hp',
+    'hpRecovery',
+    'gpBonus',
+    'specialDefense',
+  ],
+  dragao_ferro: [
+    'attack',
+    'mpRecovery',
+    'specialAttack',
+    'critChance',
+    'critDamage',
+    'defense',
+    'hp',
+    'hpRecovery',
+    'gpBonus',
+    'specialDefense',
+  ],
+  tid: [
+    'attack',
+    'mpRecovery',
+    'specialAttack',
+    'critChance',
+    'critDamage',
+    'defense',
+    'hp',
+    'hpRecovery',
+    'gpBonus',
+    'specialDefense',
+    'contaminationResist',
+  ],
+};
+
+export function inferEquipmentLevel(item, slotKey = null) {
+  if (item?.level) return Number(item.level);
+  const id = (item?.id || '').toLowerCase();
+  const name = (item?.name || '').toLowerCase();
+  if (id.includes('_fenix') || name.includes('fênix') || name.includes('fenix')) {
+    const isAcc =
+      ['diadema', 'mascara', 'asas', 'facas', 'escudos'].includes(slotKey) ||
+      /(diadema|asas|facas|escudos)/.test(id) ||
+      /(diadema|asas|facas|escudos)/.test(name);
+    return isAcc ? 82 : 80;
+  }
+  if (item?.setId === 'dragao_ferro' || id.includes('_berkas_epico')) {
+    return 83;
+  }
+  return 85;
+}
+
+export function getAllowedPropertiesForItem(item) {
+  if (!item) return EQUIPMENT_PROPERTY_DEFS;
+  const id = (item.id || '').toLowerCase();
+  const name = (item.name || '').toLowerCase();
+  if (item.setId === 'guardioes' || id.includes('_guardiao') || name.includes('guardi')) {
+    const allowed = new Set(EQUIPMENT_PACKAGE_ALLOWED_PROPERTIES.guardioes);
+    return EQUIPMENT_PROPERTY_DEFS.filter((def) => allowed.has(def.key));
+  }
+  if (id.includes('_fenix') || name.includes('fênix') || name.includes('fenix')) {
+    const allowed = new Set(EQUIPMENT_PACKAGE_ALLOWED_PROPERTIES.fenix);
+    return EQUIPMENT_PROPERTY_DEFS.filter((def) => allowed.has(def.key));
+  }
+  if (item.setId === 'dragao_ferro' || id.includes('_berkas_epico')) {
+    const allowed = new Set(EQUIPMENT_PACKAGE_ALLOWED_PROPERTIES.dragao_ferro);
+    return EQUIPMENT_PROPERTY_DEFS.filter((def) => allowed.has(def.key));
+  }
+  if (item.setId === 'tid' || (id.includes('_berkas') && !id.includes('_raro'))) {
+    const allowed = new Set(EQUIPMENT_PACKAGE_ALLOWED_PROPERTIES.tid);
+    return EQUIPMENT_PROPERTY_DEFS.filter((def) => allowed.has(def.key));
+  }
+  return EQUIPMENT_PROPERTY_DEFS;
+}
+
+export function getStandardPropertyDefault(propKey, itemLevel) {
+  const levelTable = itemLevel ? EQUIPMENT_PROPERTY_BY_LEVEL[Number(itemLevel)] : null;
+  if (levelTable && levelTable[propKey] !== undefined) {
+    return levelTable[propKey];
+  }
+  const def = EQUIPMENT_PROPERTY_MAP[propKey];
+  return def ? def.defaultStandard : 0;
+}
 
 /**
  * Presets de Cartas de Monstro comuns para agilizar o encaixe (além de edição livre)
@@ -322,6 +459,23 @@ export const EQUIPMENT_SETS = {
       { pieces: 12, label: 'Acerto Crítico +3.68%, Ataque Especial +282', stats: { critChance: 3.68, specialAttack: 282 } },
     ],
   },
+  dragao_ferro: {
+    id: 'dragao_ferro',
+    name: 'Conjunto do Dragão de Ferro',
+    maxPieces: 12,
+    bonuses: [
+      { pieces: 2, label: 'Defesa +137', stats: { defense: 137 } },
+      { pieces: 3, label: 'Ataque +83', stats: { attack: 83 } },
+      { pieces: 4, label: 'Vitalidade +137', stats: { hp: 137 } },
+      { pieces: 5, label: 'Defesa Especial +455', stats: { specialDefense: 455 } },
+      { pieces: 6, label: 'Absorção de MP/AP +1.783', stats: { mpDrain: 1783 } },
+      { pieces: 7, label: 'Recuperação de HP +14.00%', stats: { hpRecovery: 14 } },
+      { pieces: 8, label: 'Red. Custo MP/AP Contra-Ataque -20.60%', stats: { counterMpCostReduction: 20.6 } },
+      { pieces: 10, label: 'Recuperação de MP/AP +14.00%', stats: { mpRecovery: 14 } },
+      { pieces: 11, label: 'Absorção de HP +1.783', stats: { hpDrain: 1783 } },
+      { pieces: 12, label: 'Acerto Crítico +3.64%, Ataque Especial +272', stats: { critChance: 3.64, specialAttack: 272 } },
+    ],
+  },
   guardioes: {
     id: 'guardioes',
     name: 'Conjunto dos Guardiões Dimensionais',
@@ -359,7 +513,17 @@ export function inferEquipmentRarity(item) {
     return 'ancestral';
   }
   if (tier.includes('lend')) return 'lendario';
-  if (tier.includes('épic') || tier.includes('epic')) return 'epico';
+  if (
+    tier.includes('épic') ||
+    tier.includes('epic') ||
+    id.includes('_guardiao') ||
+    id.includes('_fenix') ||
+    name.includes('guardi') ||
+    name.includes('fênix') ||
+    name.includes('fenix')
+  ) {
+    return 'epico';
+  }
   if (tier.includes('raro') || tier.includes('comum')) return 'raro';
   return 'lendario';
 }
@@ -369,6 +533,7 @@ export function inferEquipmentSetId(item) {
   const id = (item?.id || '').toLowerCase();
   const name = (item?.name || '').toLowerCase();
   if (id.includes('_void') || name.includes('vazio') || name.includes('void')) return 'void';
+  if (id.includes('_berkas_epico')) return 'dragao_ferro';
   if (id.includes('_tid') || id.includes('_berkas') || name.includes('dragão de ferro') || name.includes('berkas') || name.includes('tid')) {
     return 'tid';
   }

@@ -1,5 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { getCatalogItemsForSlot } from '../../constants/equipmentCatalog';
+import {
+  getUiRarityFrameSrc,
+  resolveEquipmentImageSrc,
+} from '../../constants/equipmentImages';
+import {
+  getEquipmentRarityMeta,
+  inferEquipmentRarity,
+} from '../../constants/equipmentSystem';
 
 const CATEGORY_LABELS = {
   equipment: 'Equipamento',
@@ -9,8 +17,49 @@ const CATEGORY_LABELS = {
   title: 'Título',
 };
 
+function PickerItemThumb({ item, category, slotKey, characterId }) {
+  const [imgErr, setImgErr] = useState(false);
+  const imgSrc =
+    category === 'equipment' ? resolveEquipmentImageSrc(item, slotKey, characterId) : null;
+  const rarityId = inferEquipmentRarity(item);
+  const rarityMeta = getEquipmentRarityMeta(rarityId);
+  const uiFrameSrc = category === 'equipment' ? getUiRarityFrameSrc(rarityId, 'inv') : null;
+
+  useEffect(() => {
+    setImgErr(false);
+  }, [imgSrc]);
+
+  if (!imgSrc || imgErr) return null;
+
+  return (
+    <div
+      className={`relative w-12 h-12 rounded-xl shrink-0 overflow-hidden border flex items-center justify-center ${
+        uiFrameSrc ? 'border-white/15' : `bg-gradient-to-br ${rarityMeta.bgClass} ${rarityMeta.borderClass}`
+      }`}
+      style={{ boxShadow: `0 0 14px -5px ${rarityMeta.glowHex}aa` }}
+    >
+      {uiFrameSrc && (
+        <img
+          src={uiFrameSrc}
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 w-full h-full object-cover"
+        />
+      )}
+      <img
+        src={imgSrc}
+        alt={item.name}
+        loading="lazy"
+        onError={() => setImgErr(true)}
+        className="relative z-10 w-10 h-10 object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.75)]"
+      />
+    </div>
+  );
+}
+
 export function EquipmentPickerModal({
   open,
+  characterId,
   characterName,
   category,
   slotKey,
@@ -120,40 +169,64 @@ export function EquipmentPickerModal({
             ) : (
               filteredItems.map((item) => {
                 const isSelected = currentItem?.id === item.id || currentItem?.name === item.name;
+                const rarityMeta =
+                  category === 'equipment'
+                    ? getEquipmentRarityMeta(inferEquipmentRarity(item))
+                    : null;
                 return (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => onSelect(item)}
-                    className={`w-full text-left px-3.5 py-2.5 rounded-xl border transition-all flex items-center justify-between gap-3 ${
+                    className={`w-full text-left px-3 py-2.5 rounded-xl border transition-all flex items-center justify-between gap-3 ${
                       isSelected
                         ? 'bg-indigo-600/25 border-indigo-400/70 text-white shadow-sm'
                         : 'bg-zinc-950/75 border-zinc-800/90 text-zinc-200 hover:bg-zinc-900 hover:border-indigo-500/45'
                     }`}
                   >
-                    <div className="min-w-0">
-                      <div className="text-sm sm:text-base font-semibold truncate">{item.name}</div>
-                      <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
-                        {item.tier && (
-                          <span className="inline-block text-xs font-mono px-1.5 py-0.5 rounded bg-zinc-900 text-zinc-300 border border-zinc-800">
-                            {item.tier}
-                          </span>
-                        )}
-                        {item.stats && Object.keys(item.stats).length > 0 && (
-                          <span className="text-xs font-mono text-zinc-400 truncate">
-                            {[
-                              item.stats.attack ? `ATQ +${item.stats.attack.toLocaleString('pt-BR')}` : null,
-                              item.stats.specialAttack ? `Esp +${item.stats.specialAttack.toLocaleString('pt-BR')}` : null,
-                              item.stats.critChance ? `Crít +${item.stats.critChance}%` : null,
-                              item.stats.critDamage ? `DC +${item.stats.critDamage}%` : null,
-                              item.stats.mpRecovery ? `MP +${item.stats.mpRecovery}%` : null,
-                              item.stats.defense && !item.stats.attack ? `DEF +${item.stats.defense.toLocaleString('pt-BR')}` : null,
-                            ]
-                              .filter(Boolean)
-                              .slice(0, 4)
-                              .join(' • ')}
-                          </span>
-                        )}
+                    <div className="flex items-center gap-3 min-w-0">
+                      <PickerItemThumb
+                        item={item}
+                        category={category}
+                        slotKey={slotKey}
+                        characterId={characterId}
+                      />
+                      <div className="min-w-0">
+                        <div
+                          className={`text-sm sm:text-base font-semibold truncate ${
+                            rarityMeta ? rarityMeta.textClass : 'text-zinc-100'
+                          }`}
+                        >
+                          {item.name}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                          {item.tier && (
+                            <span
+                              className={`inline-block text-xs font-mono px-1.5 py-0.5 rounded border ${
+                                rarityMeta
+                                  ? rarityMeta.badgeClass
+                                  : 'bg-zinc-900 text-zinc-300 border-zinc-800'
+                              }`}
+                            >
+                              {item.tier}
+                            </span>
+                          )}
+                          {item.stats && Object.keys(item.stats).length > 0 && (
+                            <span className="text-xs font-mono text-zinc-400">
+                              {[
+                                item.stats.attack ? `ATQ +${item.stats.attack.toLocaleString('pt-BR')}` : null,
+                                item.stats.defense ? `DEF +${item.stats.defense.toLocaleString('pt-BR')}` : null,
+                                item.stats.hp ? `HP +${item.stats.hp.toLocaleString('pt-BR')}` : null,
+                                item.stats.specialAttack ? `Esp +${item.stats.specialAttack.toLocaleString('pt-BR')}` : null,
+                                item.stats.critChance ? `Crít +${item.stats.critChance}%` : null,
+                                item.stats.critDamage ? `DC +${item.stats.critDamage}%` : null,
+                                item.stats.mpRecovery ? `MP +${item.stats.mpRecovery}%` : null,
+                              ]
+                                .filter(Boolean)
+                                .join(' • ')}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
                     {isSelected ? (
