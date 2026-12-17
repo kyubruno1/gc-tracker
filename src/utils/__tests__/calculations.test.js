@@ -9,6 +9,7 @@ import {
   extractEquipmentItemStats,
   getFortificationStatBonus,
 } from '../../constants/equipmentSystem';
+import { calculateChaseBonuses } from '../../constants/chaseCatalog';
 import {
   calculateHeroCollectionBonuses,
 } from '../../constants/heroCollectionCatalog';
@@ -589,5 +590,43 @@ describe('calculations utilities', () => {
       critDamage: 2.5,
       backAttackDmg: 0,
     });
+  });
+
+  it('calculates Chaser Level (Ponto Chase) bonuses and integrates them into character stats', () => {
+    // Exact 506-point build from user screenshot (C-Lv. 408 + 98 bonus points)
+    const chaseAlloc = {
+      attack: 6, // +60
+      allSkillDmg: 100, // +20%
+      polarize: 50, // +7.5%
+      bossDmg: 50, // +12.5%
+      mpCostReduction: 100, // +20%
+      generalCD: 100, // +20%
+      expBonus: 100, // +100%
+    };
+    const chase = calculateChaseBonuses(chaseAlloc);
+    expect(chase.spentPoints).toBe(506);
+    expect(chase.stats).toEqual({
+      attack: 60,
+      allSkillDmg: 20,
+      polarize: 7.5,
+      bossDmg: 12.5,
+      mpCostReduction: 20,
+      generalCD: 20,
+      expBonus: 100,
+    });
+
+    const initial = createInitialData(Date.UTC(2026, 11, 17, 6, 0, 0));
+    const elesis = initial.characters.elesis;
+    elesis.chasePoints = chaseAlloc;
+
+    const stats = calculateCharacterStats(elesis, 'MP');
+    expect(stats.attack).toBe(60);
+    expect(stats.allSkillDmg).toBe(20);
+    expect(stats.polarize).toBe(7.5);
+    expect(stats.bossDmg).toBe(12.5);
+    expect(stats.mpCostReduction).toBe(20);
+    expect(stats.generalCD).toBe(20);
+    expect(stats.expBonus).toBe(100);
+    expect(stats.totalAttack).toBeGreaterThan(0);
   });
 });
