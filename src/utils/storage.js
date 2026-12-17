@@ -68,6 +68,9 @@ function sanitizeEquippedItem(item) {
   if (typeof item.rarity === 'string' && item.rarity) {
     out.rarity = item.rarity;
   }
+  if (typeof item.image === 'string' && item.image) {
+    out.image = item.image;
+  }
   if (typeof item.setId === 'string' && item.setId) {
     out.setId = item.setId;
   }
