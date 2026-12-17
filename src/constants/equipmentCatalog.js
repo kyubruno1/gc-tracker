@@ -215,11 +215,10 @@ export const DEFAULT_SLOT_ITEMS = {
       { id: 'eq_escudos_fenix', name: 'Escudos da Fênix Fantasma', level: 82, tier: 'Épico', rarity: 'epico', stats: { attack: 324, hp: 139 } },
     ],
     anel: [
-      // TODO: aguardando prints oficiais (Promessa Incumprível I/II/III e Ciclo Infinito)
-      { id: 'eq_anel_promessa_iii', name: 'Promessa Incumprível (III)', level: 85, tier: 'Lendário', rarity: 'lendario', image: 'anel/promessa_incumprivel_iii.webp', stats: {} },
-      { id: 'eq_anel_promessa_ii', name: 'Promessa Incumprível (II)', level: 85, tier: 'Lendário', rarity: 'lendario', image: 'anel/promessa_incumprivel_ii.webp', stats: {} },
+      { id: 'eq_anel_ciclo_infinito', name: 'Anel do Ciclo Infinito', level: 85, tier: 'Lendário', rarity: 'lendario', image: 'anel/anel_do_ciclo%20infinito.webp', stats: { attack: 370, defense: 540, hp: 270 } },
+      { id: 'eq_anel_promessa_iii', name: 'Promessa Incumprível (III)', level: 85, tier: 'Lendário', rarity: 'lendario', image: 'anel/promessa_incumprivel_iii.webp', stats: { attack: 340, defense: 510, hp: 240 } },
+      { id: 'eq_anel_promessa_ii', name: 'Promessa Incumprível (II)', level: 85, tier: 'Lendário', rarity: 'lendario', image: 'anel/promessa_incumprivel_ii.webp', stats: { attack: 280, defense: 450, hp: 180 } },
       { id: 'eq_anel_promessa_i', name: 'Promessa Incumprível (I)', level: 85, tier: 'Lendário', rarity: 'lendario', image: 'anel/promessa_incumprivel_i.webp', stats: { attack: 220, defense: 390, hp: 120 } },
-      { id: 'eq_anel_ciclo_infinito', name: 'Anel do Ciclo Infinito', level: 85, tier: 'Lendário', rarity: 'lendario', image: 'anel/anel_do_ciclo%20infinito.webp', stats: {} },
       { id: 'eq_anel_infinito_brilhante_iii', name: 'Anel do Infinito Brilhante (III)', level: 85, tier: 'Lendário', rarity: 'lendario', image: 'anel/anel_do_infinito_brilhante_iii.webp', stats: { attack: 310, defense: 480, hp: 210 } },
       { id: 'eq_anel_infinito_brilhante_ii', name: 'Anel do Infinito Brilhante (II)', level: 85, tier: 'Lendário', rarity: 'lendario', image: 'anel/anel_do_infinito_brilhante_ii.webp', stats: { attack: 250, defense: 420, hp: 150 } },
       { id: 'eq_anel_infinito_brilhante_i', name: 'Anel do Infinito Brilhante (I)', level: 85, tier: 'Lendário', rarity: 'lendario', image: 'anel/anel_do_infinito_brilhante_i.webp', stats: { attack: 190, defense: 360, hp: 90 } },
