@@ -78,12 +78,25 @@ function sanitizeEquippedItem(item) {
   }
   if (Array.isArray(item.cards)) {
     out.cards = item.cards.slice(0, 4).map((c) => {
-      if (!c || typeof c !== 'object' || !Array.isArray(c.stats)) return null;
-      const stats = c.stats
-        .filter((s) => s && typeof s === 'object' && typeof s.key === 'string' && s.key)
-        .slice(0, 2)
-        .map((s) => ({ key: s.key, value: Math.max(0, Number(s.value) || 0) }));
-      return stats.length > 0 ? { name: typeof c.name === 'string' ? c.name : 'Carta', stats } : null;
+      if (!c || typeof c !== 'object') return null;
+      const stats = Array.isArray(c.stats)
+        ? c.stats
+            .filter((s) => s && typeof s === 'object' && typeof s.key === 'string' && s.key)
+            .slice(0, 2)
+            .map((s) => ({ key: s.key, value: Math.max(0, Number(s.value) || 0) }))
+            .filter((s) => s.value > 0)
+        : [];
+      const cardName = typeof c.name === 'string' ? c.name.trim() : '';
+      const cardId = typeof c.cardId === 'string' ? c.cardId : '';
+      if (stats.length === 0 && !cardName && !cardId) return null;
+      const cleanCard = {
+        name: cardName || 'Carta',
+        stats,
+      };
+      if (cardId) cleanCard.cardId = cardId;
+      if (typeof c.origin === 'string' && c.origin.trim()) cleanCard.origin = c.origin.trim();
+      if (c.isCustom) cleanCard.isCustom = true;
+      return cleanCard;
     });
   }
   if (item.stone && typeof item.stone === 'object') {
