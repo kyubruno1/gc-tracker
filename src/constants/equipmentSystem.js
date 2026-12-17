@@ -362,6 +362,30 @@ export const ITEM_PROPERTY_VALUES_BY_ID = {
     defense: 496,
     hp: 226,
   },
+  eq_anel_infinito_esmaecido_ii: {
+    attack: 560,
+    mpRecovery: 5.7,
+    specialAttack: 675,
+    critChance: 3.08,
+    critDamage: 24.3,
+    defense: 556,
+    hp: 286,
+    hpRecovery: 18.5,
+    gpBonus: 0.35,
+    specialDefense: 550,
+  },
+  eq_anel_infinito_esmaecido_iii: {
+    attack: 620,
+    mpRecovery: 6.3,
+    specialAttack: 735,
+    critChance: 3.68,
+    critDamage: 27.3,
+    defense: 616,
+    hp: 346,
+    hpRecovery: 21.5,
+    gpBonus: 0.41,
+    specialDefense: 610,
+  },
   eq_anel_infinito_forjado_i: {
     attack: 520,
     mpRecovery: 5.3,
@@ -439,6 +463,56 @@ export const ITEM_PROPERTY_VALUES_BY_ID = {
     hpRecovery: 19.0,
     gpBonus: 0.36,
     specialDefense: 560,
+  },
+  eq_brinco_dimensao_completa: {
+    attack: 458,
+    mpRecovery: 6.41,
+    specialAttack: 778,
+    critChance: 2.98,
+    critDamage: 26.55,
+    defense: 259,
+    hp: 259,
+    hpRecovery: 14.5,
+    gpBonus: 0.31,
+    specialDefense: 470,
+    contaminationResist: 2.1,
+  },
+  eq_piercing_dimensao_completa: {
+    attack: 458,
+    mpRecovery: 6.41,
+    specialAttack: 778,
+    critChance: 2.98,
+    critDamage: 26.55,
+    defense: 259,
+    hp: 259,
+    hpRecovery: 14.5,
+    gpBonus: 0.31,
+    specialDefense: 470,
+    contaminationResist: 2.1,
+  },
+  eq_brinco_dimensao_perfeita: {
+    attack: 474,
+    mpRecovery: 6.63,
+    specialAttack: 806,
+    critChance: 3.08,
+    critDamage: 27.48,
+    defense: 273,
+    hp: 273,
+    hpRecovery: 15.0,
+    gpBonus: 0.31,
+    specialDefense: 486,
+  },
+  eq_piercing_dimensao_perfeita: {
+    attack: 474,
+    mpRecovery: 6.63,
+    specialAttack: 806,
+    critChance: 3.08,
+    critDamage: 27.48,
+    defense: 273,
+    hp: 273,
+    hpRecovery: 15.0,
+    gpBonus: 0.31,
+    specialDefense: 486,
   },
 };
 
@@ -639,6 +713,18 @@ export const EQUIPMENT_SETS = {
       },
     ],
   },
+  dimensao_completa: {
+    id: 'dimensao_completa',
+    name: 'Conjunto da Dimensão Completa',
+    maxPieces: 2,
+    bonuses: [
+      {
+        pieces: 2,
+        label: 'Acerto Crítico +1.98%, Dano Crítico +20.80%',
+        stats: { critChance: 1.98, critDamage: 20.8 },
+      },
+    ],
+  },
   superador_julgamentos: {
     id: 'superador_julgamentos',
     name: 'Conjunto do Superador de Julgamentos',
@@ -695,9 +781,10 @@ export function inferEquipmentSetId(item) {
   if (id.includes('_tid') || id.includes('_berkas') || name.includes('dragão de ferro') || name.includes('berkas') || name.includes('tid')) {
     return 'tid';
   }
-  if (name.includes('guardi')) return 'guardioes';
-  if (name.includes('dimensão perfeita') || id.includes('_caos')) return 'dimensao_perfeita';
+  if (name.includes('dimensão perfeita') || id.includes('dimensao_perfeita')) return 'dimensao_perfeita';
+  if (name.includes('dimensão completa') || id.includes('dimensao_completa')) return 'dimensao_completa';
   if (name.includes('harkyon') || id.includes('harkyon')) return 'superador_julgamentos';
+  if (name.includes('guardi') && !id.includes('_brinco_') && !id.includes('_piercing_')) return 'guardioes';
   return null;
 }
 
