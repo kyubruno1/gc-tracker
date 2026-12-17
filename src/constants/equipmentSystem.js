@@ -260,6 +260,18 @@ export const EQUIPMENT_PROPERTY_BY_LEVEL = {
     hp: 248,
     specialDefense: 455,
   },
+  83: {
+    attack: 447,
+    mpRecovery: 6.26,
+    specialAttack: 760,
+    critChance: 2.91,
+    critDamage: 25.92,
+    defense: 248,
+    hp: 248,
+    hpRecovery: 14.0,
+    gpBonus: 0.3,
+    specialDefense: 455,
+  },
 };
 
 export const EQUIPMENT_PACKAGE_ALLOWED_PROPERTIES = {
@@ -272,6 +284,18 @@ export const EQUIPMENT_PACKAGE_ALLOWED_PROPERTIES = {
     'contaminationResist',
   ],
   fenix: [
+    'attack',
+    'mpRecovery',
+    'specialAttack',
+    'critChance',
+    'critDamage',
+    'defense',
+    'hp',
+    'hpRecovery',
+    'gpBonus',
+    'specialDefense',
+  ],
+  dragao_ferro: [
     'attack',
     'mpRecovery',
     'specialAttack',
@@ -296,6 +320,9 @@ export function inferEquipmentLevel(item, slotKey = null) {
       /(diadema|asas|facas|escudos)/.test(name);
     return isAcc ? 82 : 80;
   }
+  if (item?.setId === 'dragao_ferro' || id.includes('_berkas_epico')) {
+    return 83;
+  }
   return 85;
 }
 
@@ -309,6 +336,10 @@ export function getAllowedPropertiesForItem(item) {
   }
   if (id.includes('_fenix') || name.includes('fênix') || name.includes('fenix')) {
     const allowed = new Set(EQUIPMENT_PACKAGE_ALLOWED_PROPERTIES.fenix);
+    return EQUIPMENT_PROPERTY_DEFS.filter((def) => allowed.has(def.key));
+  }
+  if (item.setId === 'dragao_ferro' || id.includes('_berkas_epico')) {
+    const allowed = new Set(EQUIPMENT_PACKAGE_ALLOWED_PROPERTIES.dragao_ferro);
     return EQUIPMENT_PROPERTY_DEFS.filter((def) => allowed.has(def.key));
   }
   return EQUIPMENT_PROPERTY_DEFS;
@@ -411,6 +442,23 @@ export const EQUIPMENT_SETS = {
       { pieces: 12, label: 'Acerto Crítico +3.68%, Ataque Especial +282', stats: { critChance: 3.68, specialAttack: 282 } },
     ],
   },
+  dragao_ferro: {
+    id: 'dragao_ferro',
+    name: 'Conjunto do Dragão de Ferro',
+    maxPieces: 12,
+    bonuses: [
+      { pieces: 2, label: 'Defesa +137', stats: { defense: 137 } },
+      { pieces: 3, label: 'Ataque +83', stats: { attack: 83 } },
+      { pieces: 4, label: 'Vitalidade +137', stats: { hp: 137 } },
+      { pieces: 5, label: 'Defesa Especial +455', stats: { specialDefense: 455 } },
+      { pieces: 6, label: 'Absorção de MP/AP +1.783', stats: { mpDrain: 1783 } },
+      { pieces: 7, label: 'Recuperação de HP +14.00%', stats: { hpRecovery: 14 } },
+      { pieces: 8, label: 'Red. Custo MP/AP Contra-Ataque -20.60%', stats: { counterMpCostReduction: 20.6 } },
+      { pieces: 10, label: 'Recuperação de MP/AP +14.00%', stats: { mpRecovery: 14 } },
+      { pieces: 11, label: 'Absorção de HP +1.783', stats: { hpDrain: 1783 } },
+      { pieces: 12, label: 'Acerto Crítico +3.64%, Ataque Especial +272', stats: { critChance: 3.64, specialAttack: 272 } },
+    ],
+  },
   guardioes: {
     id: 'guardioes',
     name: 'Conjunto dos Guardiões Dimensionais',
@@ -468,6 +516,7 @@ export function inferEquipmentSetId(item) {
   const id = (item?.id || '').toLowerCase();
   const name = (item?.name || '').toLowerCase();
   if (id.includes('_void') || name.includes('vazio') || name.includes('void')) return 'void';
+  if (id.includes('_berkas_epico')) return 'dragao_ferro';
   if (id.includes('_tid') || id.includes('_berkas') || name.includes('dragão de ferro') || name.includes('berkas') || name.includes('tid')) {
     return 'tid';
   }
