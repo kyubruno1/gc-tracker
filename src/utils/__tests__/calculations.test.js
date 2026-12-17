@@ -18,6 +18,7 @@ import {
   MONSTER_CARDS_CATALOG,
   isCardCompatibleWithSlot,
 } from '../../constants/monsterCardsCatalog';
+import { TITLES_BY_ID, TITLES_CATALOG } from '../../constants/titlesCatalog';
 import { D1_STEPS, D2_STEPS, DEFAULT_WEEKLY_CRITERIA } from '../../constants/gameData';
 import {
   calculateDarkStonesCost,
@@ -627,6 +628,38 @@ describe('calculations utilities', () => {
     expect(stats.mpCostReduction).toBe(20);
     expect(stats.generalCD).toBe(20);
     expect(stats.expBonus).toBe(100);
+    expect(stats.totalAttack).toBeGreaterThan(0);
+  });
+
+  it('loads all 175 official titles with images and integrates equipped title stats', () => {
+    expect(TITLES_CATALOG).toHaveLength(175);
+    const apocalipse = TITLES_BY_ID.title_134;
+    expect(apocalipse).toBeDefined();
+    expect(apocalipse.name).toBe('(Verdadeiro) Apocalipse do Mundo');
+    expect(apocalipse.rarity).toBe('ancestral');
+    expect(apocalipse.image).toBe('title_134.webp');
+    expect(apocalipse.stats).toEqual({
+      attack: 200,
+      defense: 260,
+      hp: 260,
+      critChance: 1.0,
+      critDamage: 10.0,
+      mpRecovery: 5.5,
+      contaminationResist: 5.0,
+    });
+
+    const initial = createInitialData(Date.UTC(2026, 11, 17, 7, 0, 0));
+    const elesis = initial.characters.elesis;
+    elesis.title = apocalipse;
+
+    const stats = calculateCharacterStats(elesis, 'MP');
+    expect(stats.attack).toBe(200);
+    expect(stats.defense).toBe(260);
+    expect(stats.hp).toBe(260);
+    expect(stats.critChance).toBe(1);
+    expect(stats.critDamage).toBe(10);
+    expect(stats.mpRecovery).toBe(5.5);
+    expect(stats.contaminationResist).toBe(5);
     expect(stats.totalAttack).toBeGreaterThan(0);
   });
 });
