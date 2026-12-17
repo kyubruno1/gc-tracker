@@ -102,6 +102,7 @@ function sanitizeEquippedItem(item) {
       };
       if (cardId) cleanCard.cardId = cardId;
       if (typeof c.origin === 'string' && c.origin.trim()) cleanCard.origin = c.origin.trim();
+      if (typeof c.image === 'string' && c.image.trim()) cleanCard.image = c.image.trim();
       if (c.isCustom) cleanCard.isCustom = true;
       return cleanCard;
     });

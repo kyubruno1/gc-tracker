@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { MonsterCardVisual } from '../characters/MonsterCardVisual';
 import {
   EQUIPMENT_PROPERTY_DEFS,
   EQUIPMENT_PROPERTY_MAP,
@@ -14,6 +15,7 @@ import {
 } from '../../constants/equipmentSystem';
 import {
   CUSTOM_MONSTER_CARD_ID,
+  MONSTER_CARDS_BY_ID,
   MONSTER_CARDS_CATALOG,
   getCardSlotGroupForEquipmentSlot,
   getCardSlotGroupLabel,
@@ -30,7 +32,6 @@ const CARD_STAT_FILTER_OPTIONS = [
   { value: 'defense', label: 'Defesa' },
   { value: 'hp', label: 'Vitalidade (HP)' },
   { value: 'contaminationResist', label: 'Resist. Contaminação' },
-  { value: 'none', label: 'Sem status cadastrado' },
 ];
 
 function clampAncestralProp(def, rawVal) {
@@ -46,6 +47,7 @@ function createEmptyCardSlot() {
     cardId: '',
     name: '',
     origin: '',
+    image: '',
     isCustom: false,
     stats: [
       { key: '', value: 0 },
@@ -104,10 +106,12 @@ export function EquipmentCustomizeModal({
       const existing = item.cards?.[i];
       if (existing && (existing.name || existing.cardId || Array.isArray(existing.stats))) {
         const statsArr = Array.isArray(existing.stats) ? existing.stats : [];
+        const catalogRef = existing.cardId ? MONSTER_CARDS_BY_ID[existing.cardId] : null;
         return {
           cardId: existing.cardId || '',
-          name: existing.name || 'Carta',
-          origin: existing.origin || '',
+          name: existing.name || catalogRef?.name || 'Carta',
+          origin: existing.origin || catalogRef?.origin || '',
+          image: existing.image || catalogRef?.image || '',
           isCustom: Boolean(existing.isCustom || existing.cardId === CUSTOM_MONSTER_CARD_ID),
           stats: [
             statsArr[0] ? { ...statsArr[0] } : { key: '', value: 0 },
@@ -148,9 +152,7 @@ export function EquipmentCustomizeModal({
       if (cardSlotOnly && slotKey && !isCardCompatibleWithSlot(card, slotKey)) {
         return false;
       }
-      if (cardStatFilter === 'none') {
-        if (card.stats.length > 0) return false;
-      } else if (cardStatFilter !== 'all') {
+      if (cardStatFilter !== 'all') {
         if (!card.stats.some((s) => s.key === cardStatFilter)) return false;
       }
       if (q) {
@@ -163,15 +165,12 @@ export function EquipmentCustomizeModal({
     const sorted = [...list];
     if (cardSort === 'value') {
       sorted.sort((a, b) => {
-        const aHas = a.stats.length > 0 ? 1 : 0;
-        const bHas = b.stats.length > 0 ? 1 : 0;
-        if (aHas !== bHas) return bHas - aHas;
         const aVal =
-          cardStatFilter !== 'all' && cardStatFilter !== 'none'
+          cardStatFilter !== 'all'
             ? a.stats.find((s) => s.key === cardStatFilter)?.value || 0
             : a.stats[0]?.value || 0;
         const bVal =
-          cardStatFilter !== 'all' && cardStatFilter !== 'none'
+          cardStatFilter !== 'all'
             ? b.stats.find((s) => s.key === cardStatFilter)?.value || 0
             : b.stats[0]?.value || 0;
         if (bVal !== aVal) return bVal - aVal;
@@ -248,6 +247,7 @@ export function EquipmentCustomizeModal({
         cardId: catalogCard.id,
         name: catalogCard.name,
         origin: catalogCard.origin,
+        image: catalogCard.image || '',
         isCustom: false,
         stats: [
           catalogCard.stats[0] ? { ...catalogCard.stats[0] } : { key: '', value: 0 },
@@ -269,6 +269,7 @@ export function EquipmentCustomizeModal({
             ? existing.name
             : 'Carta Customizada',
         origin: 'Personalizada',
+        image: '',
         isCustom: true,
         stats:
           existing?.isCustom && Array.isArray(existing.stats)
@@ -292,6 +293,7 @@ export function EquipmentCustomizeModal({
               cardId: source.cardId || '',
               name: source.name,
               origin: source.origin || '',
+              image: source.image || '',
               isCustom: Boolean(source.isCustom),
               stats: source.stats.map((s) => ({ ...s })),
             }
@@ -367,6 +369,7 @@ export function EquipmentCustomizeModal({
           };
           if (c.cardId) outCard.cardId = c.cardId;
           if (c.origin) outCard.origin = c.origin;
+          if (c.image) outCard.image = c.image;
           if (c.isCustom) outCard.isCustom = true;
           return outCard;
         })
@@ -401,8 +404,8 @@ export function EquipmentCustomizeModal({
         aria-modal="true"
         aria-label={`Customizar ${item.name}`}
         className={`w-full ${
-          activeTab === 'cards' ? 'max-w-3xl' : 'max-w-2xl'
-        } rounded-2xl border border-indigo-500/35 bg-[#0e1424] text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[90vh] transition-all`}
+          activeTab === 'cards' ? 'max-w-4xl' : 'max-w-2xl'
+        } rounded-2xl border border-indigo-500/35 bg-[#0e1424] text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[92vh] transition-all`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* CABEÇALHO */}
@@ -613,7 +616,7 @@ export function EquipmentCustomizeModal({
                       key={idx}
                       type="button"
                       onClick={() => setSelectedCardIdx(idx)}
-                      className={`rounded-xl border-2 p-2.5 text-left transition-all min-h-[104px] flex flex-col justify-between ${
+                      className={`rounded-xl border-2 p-2 text-left transition-all min-h-[108px] flex flex-col justify-between ${
                         selected
                           ? 'border-sky-400 bg-sky-500/15 shadow-md shadow-sky-500/20'
                           : hasCard
@@ -632,22 +635,29 @@ export function EquipmentCustomizeModal({
                         )}
                       </div>
                       {hasCard ? (
-                        <div className="space-y-0.5 mt-1">
-                          <div className="text-xs font-bold text-amber-200 truncate" title={c.name}>
-                            {c.name || 'Carta'}
-                          </div>
-                          {stats.length > 0 ? (
-                            stats.map((st, sIdx) => (
-                              <div key={sIdx} className="text-[11px] font-mono text-zinc-200 truncate">
-                                + {formatEquipStatValue(st.key, st.value)}{' '}
-                                {EQUIPMENT_PROPERTY_MAP[st.key]?.label || st.key}
-                              </div>
-                            ))
-                          ) : (
-                            <div className="text-[10px] text-zinc-400 italic truncate">
-                              Sem status cadastrado
+                        <div className="flex items-center gap-2 mt-1 min-w-0">
+                          {c?.image && (
+                            <div className="w-11 shrink-0">
+                              <MonsterCardVisual card={c} compact />
                             </div>
                           )}
+                          <div className="space-y-0.5 min-w-0 flex-1">
+                            <div className="text-xs font-bold text-amber-200 truncate" title={c.name}>
+                              {c.name || 'Carta'}
+                            </div>
+                            {stats.length > 0 ? (
+                              stats.map((st, sIdx) => (
+                                <div key={sIdx} className="text-[11px] font-mono text-zinc-200 truncate">
+                                  + {formatEquipStatValue(st.key, st.value)}{' '}
+                                  {EQUIPMENT_PROPERTY_MAP[st.key]?.label || st.key}
+                                </div>
+                              ))
+                            ) : (
+                              <div className="text-[10px] text-zinc-400 italic truncate">
+                                Sem status
+                              </div>
+                            )}
+                          </div>
                         </div>
                       ) : (
                         <div className="text-xs text-zinc-500 italic mt-2">Slot vazio</div>
@@ -874,94 +884,40 @@ export function EquipmentCustomizeModal({
                   </select>
                 </div>
 
-                {/* Grid estilo Coleção do jogo */}
-                <div className="max-h-[280px] overflow-y-auto pr-1 grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {/* Carta Customizada sempre disponível no topo */}
+                {/* Grid estilo Coleção -> Carta de Monstro do jogo (5 colunas com arte real) */}
+                <div className="max-h-[380px] overflow-y-auto pr-1 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
+                  {/* Carta Customizada sempre disponível no início */}
                   <button
                     type="button"
                     onClick={() => selectCustomCard(selectedCardIdx)}
-                    className={`rounded-xl border-2 border-dashed p-2.5 text-left transition-all flex flex-col justify-between min-h-[104px] ${
+                    className={`w-full aspect-[212/296] rounded-lg border-2 border-dashed p-2.5 text-left transition-all flex flex-col justify-between ${
                       currentCard.isCustom
                         ? 'border-purple-400 bg-purple-500/20 shadow-md shadow-purple-500/20'
-                        : 'border-purple-500/45 bg-purple-950/20 hover:border-purple-400 hover:bg-purple-500/15'
+                        : 'border-purple-500/45 bg-purple-950/25 hover:border-purple-400 hover:bg-purple-500/15'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1">
                       <span className="text-xs font-bold text-purple-200 leading-tight">
                         ✦ Carta Customizada
                       </span>
-                      <span className="text-[10px] font-mono text-purple-300/80">Manual</span>
                     </div>
-                    <div className="my-1.5 text-[11px] text-purple-100/80 leading-snug">
+                    <div className="my-auto text-[11px] text-purple-100/85 leading-snug text-center px-1">
                       Definir nome e status manualmente (para cartas futuras)
                     </div>
-                    <div className="text-[10px] text-purple-300/75 truncate">
+                    <div className="text-[10px] text-purple-300/80 text-center font-semibold border-t border-purple-500/30 pt-1">
                       Valor editável acima
                     </div>
                   </button>
 
                   {filteredCatalogCards.slice(0, 150).map((card) => {
                     const isSelected = !currentCard.isCustom && currentCard.cardId === card.id;
-                    const slotBadge = card.slotGroup ? getCardSlotGroupLabel(card.slotGroup) : '';
                     return (
-                      <button
+                      <MonsterCardVisual
                         key={card.id}
-                        type="button"
+                        card={card}
+                        selected={isSelected}
                         onClick={() => selectCatalogCard(selectedCardIdx, card)}
-                        className={`rounded-xl border p-2.5 text-left transition-all flex flex-col justify-between min-h-[104px] ${
-                          isSelected
-                            ? 'border-sky-400 bg-sky-500/20 shadow-md shadow-sky-500/20'
-                            : 'border-zinc-800 bg-gradient-to-b from-[#131b30] to-[#0a0f1c] hover:border-amber-400/60 hover:bg-[#17213b]'
-                        }`}
-                      >
-                        <div className="flex items-start justify-between gap-1">
-                          <span
-                            className="text-xs font-bold text-amber-200 leading-tight line-clamp-2"
-                            title={card.nameEn ? `${card.name} (${card.nameEn})` : card.name}
-                          >
-                            {card.name}
-                          </span>
-                          <span className="text-[10px] font-mono text-zinc-500 shrink-0">
-                            #{card.id}
-                          </span>
-                        </div>
-
-                        <div className="my-1.5 space-y-0.5">
-                          {card.stats.length > 0 ? (
-                            card.stats.map((st, idx) => (
-                              <div
-                                key={idx}
-                                className={`text-[11px] font-mono font-semibold truncate ${
-                                  st.key === 'contaminationResist'
-                                    ? 'text-cyan-300'
-                                    : 'text-emerald-300'
-                                }`}
-                              >
-                                {EQUIPMENT_PROPERTY_MAP[st.key]?.label || st.key} +
-                                {formatEquipStatValue(st.key, st.value)}
-                              </div>
-                            ))
-                          ) : (
-                            <div className="text-[11px] text-zinc-500 italic">
-                              Sem status cadastrado
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="flex items-center justify-between gap-1 pt-1 border-t border-zinc-800/80">
-                          <span
-                            className="text-[10px] text-zinc-400 truncate"
-                            title={card.origin}
-                          >
-                            {card.origin}
-                          </span>
-                          {slotBadge && (
-                            <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-700/80 text-zinc-300 shrink-0">
-                              {slotBadge}
-                            </span>
-                          )}
-                        </div>
-                      </button>
+                      />
                     );
                   })}
                 </div>

@@ -26,6 +26,8 @@ export const MONSTER_CARDS_CATALOG = rawCards.map((c) => ({
   nameEn: c.en || '',
   origin: c.o || 'Desconhecido',
   slotGroup: c.sl || '',
+  image: c.img || '',
+  rarity: c.r || '',
   stats: Array.isArray(c.st) ? c.st.map((s) => ({ key: s.k, value: s.v })) : [],
 }));
 
