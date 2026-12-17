@@ -123,7 +123,7 @@ export const DEFAULT_SLOT_ITEMS = {
       { id: 'eq_elmo_berkas_epico', name: 'Elmo de Berkas (Épico)', tier: 'Épico', rarity: 'epico', setId: 'tid', stats: { attack: 1850, defense: 1100, hp: 840, critChance: 3.8, critDamage: 15, specialAttack: 520 } },
       { id: 'eq_elmo_berkas_raro', name: 'Elmo de Berkas (Raro)', tier: 'Raro', rarity: 'raro', setId: 'tid', stats: { attack: 1600, defense: 960, hp: 720, critChance: 3.2, critDamage: 12, specialAttack: 450 } },
       { id: 'eq_elmo_guardiao', name: 'Elmo dos Guardiões Dimensionais', level: 85, tier: 'Épico', rarity: 'epico', setId: 'guardioes', stats: { defense: 860 } },
-      { id: 'eq_elmo_fenix', name: 'Elmo da Fênix Fantasma', tier: 'Épico', rarity: 'epico', stats: { attack: 1400, defense: 850, hp: 650, critChance: 3.0, critDamage: 12, specialAttack: 350 } },
+      { id: 'eq_elmo_fenix', name: 'Elmo da Fênix Fantasma', level: 80, tier: 'Épico', rarity: 'epico', stats: { defense: 810 } },
     ],
     cota: [
       { id: 'eq_cota_void', name: 'Cota do Vazio (Void)', tier: 'Ancestral', rarity: 'ancestral', setId: 'void', stats: { attack: 3800, defense: 2600, hp: 1900, critChance: 6.0, critDamage: 32, specialAttack: 1100, mpRecovery: 8 } },
@@ -132,7 +132,7 @@ export const DEFAULT_SLOT_ITEMS = {
       { id: 'eq_cota_berkas_raro', name: 'Cota de Berkas (Raro)', tier: 'Raro', rarity: 'raro', setId: 'tid', stats: { attack: 1850, defense: 1300, hp: 950, critChance: 3.0, critDamage: 14, specialAttack: 520, mpRecovery: 3 } },
       // TODO: aguardando print oficial de atributos base (Cota dos Guardiões Dimensionais)
       { id: 'eq_cota_guardiao', name: 'Cota dos Guardiões Dimensionais', level: 85, tier: 'Épico', rarity: 'epico', setId: 'guardioes', stats: { attack: 2050, defense: 1450, hp: 1050, critChance: 3.2, critDamage: 16, specialAttack: 580 } },
-      { id: 'eq_cota_fenix', name: 'Cota da Fênix Fantasma', tier: 'Épico', rarity: 'epico', stats: { attack: 1650, defense: 1150, hp: 850, critChance: 2.5, critDamage: 14, specialAttack: 450 } },
+      { id: 'eq_cota_fenix', name: 'Cota da Fênix Fantasma', level: 80, tier: 'Épico', rarity: 'epico', stats: { defense: 945 } },
     ],
     calca: [
       { id: 'eq_calca_void', name: 'Calça do Vazio (Void)', tier: 'Ancestral', rarity: 'ancestral', setId: 'void', stats: { attack: 3500, defense: 2300, hp: 1700, critChance: 5.5, critDamage: 30, specialAttack: 1000 } },
@@ -141,7 +141,7 @@ export const DEFAULT_SLOT_ITEMS = {
       { id: 'eq_calca_berkas_raro', name: 'Calça de Berkas (Raro)', tier: 'Raro', rarity: 'raro', setId: 'tid', stats: { attack: 1750, defense: 1150, hp: 840, critChance: 2.8, critDamage: 13, specialAttack: 480 } },
       // TODO: aguardando print oficial de atributos base (Calças dos Guardiões Dimensionais)
       { id: 'eq_calca_guardiao', name: 'Calças dos Guardiões Dimensionais', level: 85, tier: 'Épico', rarity: 'epico', setId: 'guardioes', stats: { attack: 1900, defense: 1250, hp: 920, critChance: 3.0, critDamage: 15, specialAttack: 520 } },
-      { id: 'eq_calca_fenix', name: 'Calça da Fênix Fantasma', tier: 'Épico', rarity: 'epico', stats: { attack: 1500, defense: 1000, hp: 750, critChance: 2.5, critDamage: 12, specialAttack: 400 } },
+      { id: 'eq_calca_fenix', name: 'Calças da Fênix Fantasma', level: 80, tier: 'Épico', rarity: 'epico', stats: { defense: 945 } },
     ],
     luva: [
       { id: 'eq_luva_void', name: 'Luva do Vazio (Void)', tier: 'Ancestral', rarity: 'ancestral', setId: 'void', stats: { attack: 4200, defense: 1400, hp: 1100, critChance: 8.5, critDamage: 40, specialAttack: 1250, allSkillDmg: 10 } },
@@ -149,7 +149,7 @@ export const DEFAULT_SLOT_ITEMS = {
       { id: 'eq_luva_berkas_epico', name: 'Luva de Berkas (Épico)', tier: 'Épico', rarity: 'epico', setId: 'tid', stats: { attack: 2450, defense: 830, hp: 650, critChance: 5.0, critDamage: 22, specialAttack: 700, allSkillDmg: 4 } },
       { id: 'eq_luva_berkas_raro', name: 'Luva de Berkas (Raro)', tier: 'Raro', rarity: 'raro', setId: 'tid', stats: { attack: 2100, defense: 720, hp: 560, critChance: 4.2, critDamage: 18, specialAttack: 600 } },
       { id: 'eq_luva_guardiao', name: 'Luvas dos Guardiões Dimensionais', level: 85, tier: 'Épico', rarity: 'epico', setId: 'guardioes', stats: { attack: 1194 } },
-      { id: 'eq_luva_fenix', name: 'Luva da Fênix Fantasma', tier: 'Épico', rarity: 'epico', stats: { attack: 1850, defense: 650, hp: 500, critChance: 3.5, critDamage: 16, specialAttack: 500 } },
+      { id: 'eq_luva_fenix', name: 'Luvas da Fênix Fantasma', level: 80, tier: 'Épico', rarity: 'epico', stats: { attack: 1125 } },
     ],
     bota: [
       { id: 'eq_bota_void', name: 'Bota do Vazio (Void)', tier: 'Ancestral', rarity: 'ancestral', setId: 'void', stats: { attack: 2900, defense: 1700, hp: 1300, critChance: 5.0, critDamage: 24, mpRecovery: 9, mpCostReduction: 6 } },
@@ -158,7 +158,7 @@ export const DEFAULT_SLOT_ITEMS = {
       { id: 'eq_bota_berkas_raro', name: 'Bota de Berkas (Raro)', tier: 'Raro', rarity: 'raro', setId: 'tid', stats: { attack: 1480, defense: 880, hp: 680, critChance: 2.5, critDamage: 11, mpRecovery: 4 } },
       // TODO: aguardando print oficial de atributos base (Sapatos dos Guardiões Dimensionais)
       { id: 'eq_bota_guardiao', name: 'Sapatos dos Guardiões Dimensionais', level: 85, tier: 'Épico', rarity: 'epico', setId: 'guardioes', stats: { attack: 1600, defense: 980, hp: 760, critChance: 2.8, critDamage: 13, mpRecovery: 5 } },
-      { id: 'eq_bota_fenix', name: 'Bota da Fênix Fantasma', tier: 'Épico', rarity: 'epico', stats: { attack: 1300, defense: 800, hp: 600, critChance: 2.0, critDamage: 10, mpRecovery: 4 } },
+      { id: 'eq_bota_fenix', name: 'Botas da Fênix Fantasma', level: 80, tier: 'Épico', rarity: 'epico', stats: { hp: 675 } },
     ],
     capa: [
       { id: 'eq_capa_void', name: 'Capa do Vazio (Void)', tier: 'Ancestral', rarity: 'ancestral', setId: 'void', stats: { attack: 3100, defense: 1950, hp: 1500, critChance: 5.5, critDamage: 26, backAttackDmg: 8, bossDmg: 10 } },
@@ -166,14 +166,14 @@ export const DEFAULT_SLOT_ITEMS = {
       { id: 'eq_capa_berkas_epico', name: 'Capa de Berkas (Épico)', tier: 'Épico', rarity: 'epico', setId: 'tid', stats: { attack: 1800, defense: 1150, hp: 880, critChance: 3.0, critDamage: 14, bossDmg: 4 } },
       { id: 'eq_capa_berkas_raro', name: 'Capa de Berkas (Raro)', tier: 'Raro', rarity: 'raro', setId: 'tid', stats: { attack: 1550, defense: 1000, hp: 760, critChance: 2.5, critDamage: 12 } },
       { id: 'eq_capa_guardiao', name: 'Capa dos Guardiões Dimensionais', level: 85, tier: 'Épico', rarity: 'epico', setId: 'guardioes', stats: { hp: 955 } },
-      { id: 'eq_capa_fenix', name: 'Capa da Fênix Fantasma', tier: 'Épico', rarity: 'epico', stats: { attack: 1350, defense: 900, hp: 700, critChance: 2.0, critDamage: 11 } },
+      { id: 'eq_capa_fenix', name: 'Capa da Fênix Fantasma', level: 80, tier: 'Épico', rarity: 'epico', stats: { hp: 900 } },
     ],
     arma: [
       { id: 'eq_arma_void', name: 'Arma do Vazio (Void)', tier: 'Ancestral', rarity: 'ancestral', setId: 'void', stats: { attack: 9500, specialAttack: 3400, critChance: 12.0, critDamage: 55, bossDmg: 15, allSkillDmg: 12, hellSpearChance: 8, hellSpearDamage: 450 } },
       { id: 'eq_arma_berkas', name: 'Arma de Berkas (Lendário)', tier: 'Lendário', rarity: 'lendario', setId: 'tid', stats: { attack: 6400, specialAttack: 2200, critChance: 8.5, critDamage: 36, bossDmg: 8, allSkillDmg: 6, hellSpearChance: 5, hellSpearDamage: 280 } },
       { id: 'eq_arma_berkas_epico', name: 'Arma de Berkas (Épico)', tier: 'Épico', rarity: 'epico', setId: 'tid', stats: { attack: 5600, specialAttack: 1900, critChance: 7.2, critDamage: 30, bossDmg: 6, allSkillDmg: 4, hellSpearChance: 4, hellSpearDamage: 220 } },
       { id: 'eq_arma_berkas_raro', name: 'Arma de Berkas (Raro)', tier: 'Raro', rarity: 'raro', setId: 'tid', stats: { attack: 4800, specialAttack: 1600, critChance: 6.0, critDamage: 25, hellSpearChance: 3, hellSpearDamage: 180 } },
-      { id: 'eq_arma_fenix', name: 'Arma da Fênix Fantasma', tier: 'Épico', rarity: 'epico', stats: { attack: 4300, specialAttack: 1400, critChance: 5.5, critDamage: 22, hellSpearChance: 3, hellSpearDamage: 160 } },
+      { id: 'eq_arma_fenix', name: 'Arma da Fênix Fantasma', level: 80, tier: 'Épico', rarity: 'epico', stats: { attack: 3150 } },
     ],
     diadema: [
       { id: 'eq_diadema_void', name: 'Diadema do Vazio (Void)', tier: 'Ancestral', rarity: 'ancestral', setId: 'void', stats: { attack: 2600, specialAttack: 900, critChance: 5.5, critDamage: 24, mpRecovery: 6 } },
@@ -181,7 +181,7 @@ export const DEFAULT_SLOT_ITEMS = {
       { id: 'eq_diadema_berkas_epico', name: 'Diadema de Berkas (Épico)', tier: 'Épico', rarity: 'epico', setId: 'tid', stats: { attack: 1520, specialAttack: 520, critChance: 3.0, critDamage: 13, mpRecovery: 3 } },
       { id: 'eq_diadema_berkas_raro', name: 'Diadema de Berkas (Raro)', tier: 'Raro', rarity: 'raro', setId: 'tid', stats: { attack: 1320, specialAttack: 450, critChance: 2.5, critDamage: 11 } },
       { id: 'eq_diadema_guardiao', name: 'Diadema dos Guardiões Dimensionais', level: 85, tier: 'Épico', rarity: 'epico', setId: 'guardioes', stats: { defense: 191, hp: 287 } },
-      { id: 'eq_diadema_fenix', name: 'Diadema da Fênix Fantasma', tier: 'Épico', rarity: 'epico', stats: { attack: 1250, specialAttack: 420, critChance: 2.2, critDamage: 10 } },
+      { id: 'eq_diadema_fenix', name: 'Diadema da Fênix Fantasma', level: 82, tier: 'Épico', rarity: 'epico', stats: { defense: 185, hp: 278 } },
     ],
     mascara: [
       { id: 'eq_mascara_void', name: 'Máscara do Vazio (Void)', tier: 'Ancestral', rarity: 'ancestral', setId: 'void', stats: { attack: 2500, specialAttack: 850, critChance: 5.0, critDamage: 22, backAttackDmg: 6 } },
@@ -196,7 +196,7 @@ export const DEFAULT_SLOT_ITEMS = {
       { id: 'eq_asas_berkas_epico', name: 'Asas de Berkas (Épico)', tier: 'Épico', rarity: 'epico', setId: 'tid', stats: { attack: 1750, specialAttack: 600, critChance: 3.4, critDamage: 15, allSkillDmg: 3 } },
       { id: 'eq_asas_berkas_raro', name: 'Asas de Berkas (Raro)', tier: 'Raro', rarity: 'raro', setId: 'tid', stats: { attack: 1500, specialAttack: 520, critChance: 2.8, critDamage: 12 } },
       { id: 'eq_asas_guardiao', name: 'Asas dos Guardiões Dimensionais', level: 85, tier: 'Épico', rarity: 'epico', setId: 'guardioes', stats: { attack: 239, defense: 239 } },
-      { id: 'eq_asas_fenix', name: 'Asas da Fênix Fantasma', tier: 'Épico', rarity: 'epico', stats: { attack: 1400, specialAttack: 480, critChance: 2.5, critDamage: 12 } },
+      { id: 'eq_asas_fenix', name: 'Asas da Fênix Fantasma', level: 82, tier: 'Épico', rarity: 'epico', stats: { attack: 231, defense: 231 } },
     ],
     facas: [
       { id: 'eq_facas_void', name: 'Facas do Vazio (Void)', tier: 'Ancestral', rarity: 'ancestral', setId: 'void', stats: { attack: 2800, specialAttack: 950, critChance: 5.5, critDamage: 25, backAttackDmg: 7 } },
@@ -204,7 +204,7 @@ export const DEFAULT_SLOT_ITEMS = {
       { id: 'eq_facas_berkas_epico', name: 'Facas de Berkas (Épico)', tier: 'Épico', rarity: 'epico', setId: 'tid', stats: { attack: 1620, specialAttack: 520, critChance: 3.0, critDamage: 13 } },
       { id: 'eq_facas_berkas_raro', name: 'Facas de Berkas (Raro)', tier: 'Raro', rarity: 'raro', setId: 'tid', stats: { attack: 1400, specialAttack: 450, critChance: 2.5, critDamage: 11 } },
       { id: 'eq_facas_guardiao', name: 'Facas dos Guardiões Dimensionais', level: 85, tier: 'Épico', rarity: 'epico', setId: 'guardioes', stats: { attack: 191, defense: 287 } },
-      { id: 'eq_facas_fenix', name: 'Facas da Fênix Fantasma', tier: 'Épico', rarity: 'epico', stats: { attack: 1300, specialAttack: 420, critChance: 2.2, critDamage: 10 } },
+      { id: 'eq_facas_fenix', name: 'Facas da Fênix Fantasma', level: 82, tier: 'Épico', rarity: 'epico', stats: { attack: 185, defense: 278 } },
     ],
     escudos: [
       { id: 'eq_escudos_void', name: 'Escudos do Vazio (Void)', tier: 'Ancestral', rarity: 'ancestral', setId: 'void', stats: { attack: 2600, defense: 1800, hp: 1400, critChance: 4.5, critDamage: 22, critDamageReduction: 12 } },
@@ -212,7 +212,7 @@ export const DEFAULT_SLOT_ITEMS = {
       { id: 'eq_escudos_berkas_epico', name: 'Escudos de Berkas (Épico)', tier: 'Épico', rarity: 'epico', setId: 'tid', stats: { attack: 1480, defense: 1040, hp: 780, critChance: 2.6, critDamage: 12, critDamageReduction: 5 } },
       { id: 'eq_escudos_berkas_raro', name: 'Escudos de Berkas (Raro)', tier: 'Raro', rarity: 'raro', setId: 'tid', stats: { attack: 1280, defense: 900, hp: 680, critChance: 2.2, critDamage: 10 } },
       { id: 'eq_escudos_guardiao', name: 'Escudos dos Guardiões Dimensionais', level: 85, tier: 'Épico', rarity: 'epico', setId: 'guardioes', stats: { attack: 334, hp: 143 } },
-      { id: 'eq_escudos_fenix', name: 'Escudos da Fênix Fantasma', tier: 'Épico', rarity: 'epico', stats: { attack: 1200, defense: 850, hp: 620, critChance: 2.0, critDamage: 9 } },
+      { id: 'eq_escudos_fenix', name: 'Escudos da Fênix Fantasma', level: 82, tier: 'Épico', rarity: 'epico', stats: { attack: 324, hp: 139 } },
     ],
     anel: [
       { id: 'eq_anel_harkyon', name: 'Anel de Harkyon', tier: 'Endgame', stats: { attack: 2400, specialAttack: 850, critChance: 5.0, critDamage: 24, mpRecovery: 7 } },

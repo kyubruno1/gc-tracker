@@ -10,6 +10,7 @@ import {
   formatEquipStatValue,
   getEquipmentRarityMeta,
   getFortificationStatBonus,
+  getStandardPropertyDefault,
   getStonePropertyPool,
   inferEquipmentRarity,
 } from '../../constants/equipmentSystem';
@@ -226,7 +227,7 @@ export function EquipmentCustomizeModal({
       const next = [...prev];
       next[idx] = {
         key: nextKey,
-        value: def ? (isAncestral ? def.ancestralMax : def.defaultStandard) : 0,
+        value: def ? (isAncestral ? def.ancestralMax : getStandardPropertyDefault(nextKey, item.level)) : 0,
       };
       return next;
     });
