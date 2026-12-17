@@ -359,7 +359,17 @@ export function inferEquipmentRarity(item) {
     return 'ancestral';
   }
   if (tier.includes('lend')) return 'lendario';
-  if (tier.includes('épic') || tier.includes('epic')) return 'epico';
+  if (
+    tier.includes('épic') ||
+    tier.includes('epic') ||
+    id.includes('_guardiao') ||
+    id.includes('_fenix') ||
+    name.includes('guardi') ||
+    name.includes('fênix') ||
+    name.includes('fenix')
+  ) {
+    return 'epico';
+  }
   if (tier.includes('raro') || tier.includes('comum')) return 'raro';
   return 'lendario';
 }
