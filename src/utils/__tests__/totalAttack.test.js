@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { calculateTotalAttack, normalizeCritRate } from '../totalAttack';
 import { calculateEquipmentSetEffects } from '../../constants/equipmentSystem';
+import { EQUIPMENT_SET_PRESETS, getEquipmentPresetItems } from '../../constants/equipmentCatalog';
 
 describe('totalAttack (TheAresius/Total-Attack-BR formula)', () => {
   it('normalizes crit rate accurately across 0-100%, 100-120%, and >120% ranges', () => {
@@ -97,5 +98,14 @@ describe('calculateEquipmentSetEffects (cross-grade Dimensão earrings/piercings
     expect(res.crossGradeOverrides.dimensao_perfeita).toBeUndefined();
     expect(res.statusBonuses.critChance).toBeCloseTo(2.5, 6);
     expect(res.statusBonuses.critDamage).toBeCloseTo(25, 6);
+  });
+});
+
+describe('EQUIPMENT_SET_PRESETS', () => {
+  it('resolves exact catalog piece counts for all 5 presets', () => {
+    for (const preset of EQUIPMENT_SET_PRESETS) {
+      const items = getEquipmentPresetItems(preset.id);
+      expect(Object.keys(items)).toHaveLength(preset.pieceCount);
+    }
   });
 });

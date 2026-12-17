@@ -63,6 +63,7 @@ export function EquipmentCustomizeModal({
   slotLabel,
   item,
   initialTab = 'properties',
+  getDeltaTotalAttack,
   onSave,
   onClose,
 }) {
@@ -325,8 +326,7 @@ export function EquipmentCustomizeModal({
     });
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+  const buildDraftItem = () => {
     const allowedSet = new Set(allowedProperties.map((p) => p.key));
     const cleanedProps = properties
       .slice(0, rarityMeta.propertySlots)
@@ -367,14 +367,23 @@ export function EquipmentCustomizeModal({
         }
       : null;
 
-    onSave({
+    return {
       ...item,
       rarity,
       properties: cleanedProps,
       cards: cleanedCards,
       stone: cleanedStone,
       enhancement: cleanedStone && cleanedStone.level > 0 ? cleanedStone.level : undefined,
-    });
+    };
+  };
+
+  const draftItem = buildDraftItem();
+  const taPreview =
+    typeof getDeltaTotalAttack === 'function' ? getDeltaTotalAttack(draftItem) : null;
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    onSave(draftItem);
   };
 
   const currentCard = cards[selectedCardIdx] || createEmptyCardSlot();
@@ -1025,20 +1034,46 @@ export function EquipmentCustomizeModal({
           )}
 
           {/* RODAPÉ */}
-          <div className="pt-2 border-t border-zinc-800 flex items-center justify-end gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 rounded-xl text-sm font-semibold bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700 transition-colors"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              className="px-4 py-2 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/30 transition-colors"
-            >
-              Salvar Alterações
-            </button>
+          <div className="pt-2 border-t border-zinc-800 flex flex-wrap items-center justify-between gap-3">
+            {taPreview ? (
+              <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+                <span className="text-zinc-400">AT previsto:</span>
+                <span className="font-mono font-bold text-amber-300">
+                  {taPreview.nextTotalAttack.toLocaleString('pt-BR')}
+                </span>
+                {taPreview.delta !== 0 ? (
+                  <span
+                    className={`font-mono font-bold px-2 py-0.5 rounded-md border text-xs ${
+                      taPreview.delta > 0
+                        ? 'bg-emerald-500/15 border-emerald-400/45 text-emerald-300'
+                        : 'bg-rose-500/15 border-rose-400/45 text-rose-300'
+                    }`}
+                  >
+                    {taPreview.delta > 0 ? '+' : ''}
+                    {taPreview.delta.toLocaleString('pt-BR')} AT
+                  </span>
+                ) : (
+                  <span className="text-xs text-zinc-500 font-mono">Sem alteração</span>
+                )}
+              </div>
+            ) : (
+              <div />
+            )}
+            <div className="flex items-center gap-2 ml-auto">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2 rounded-xl text-sm font-semibold bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700 transition-colors"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/30 transition-colors"
+              >
+                Salvar Alterações
+              </button>
+            </div>
           </div>
         </form>
       </div>

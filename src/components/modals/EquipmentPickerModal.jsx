@@ -65,6 +65,7 @@ export function EquipmentPickerModal({
   slotKey,
   slotLabel,
   currentItem,
+  getDeltaTotalAttack,
   onSelect,
   onClear,
   onClose,
@@ -129,7 +130,7 @@ export function EquipmentPickerModal({
         role="dialog"
         aria-modal="true"
         aria-label={`Selecionar ${slotLabel}`}
-        className="w-full max-w-lg rounded-2xl border border-zinc-800 bg-[#111827] text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
+        className="w-full max-w-xl rounded-2xl border border-zinc-800 bg-[#111827] text-zinc-100 shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-800 bg-[#0d1320]">
@@ -172,6 +173,10 @@ export function EquipmentPickerModal({
                 const rarityMeta =
                   category === 'equipment'
                     ? getEquipmentRarityMeta(inferEquipmentRarity(item))
+                    : null;
+                const taPreview =
+                  !isSelected && typeof getDeltaTotalAttack === 'function'
+                    ? getDeltaTotalAttack(item)
                     : null;
                 return (
                   <button
@@ -238,15 +243,31 @@ export function EquipmentPickerModal({
                         </div>
                       </div>
                     </div>
-                    {isSelected ? (
-                      <span className="text-xs font-semibold text-emerald-300 shrink-0">
-                        Equipado
-                      </span>
-                    ) : (
-                      <span className="text-xs font-medium text-indigo-300 shrink-0">
-                        Equipar
-                      </span>
-                    )}
+                    <div className="flex flex-col items-end gap-1 shrink-0">
+                      {isSelected ? (
+                        <span className="text-xs font-semibold text-emerald-300">
+                          Equipado
+                        </span>
+                      ) : (
+                        <>
+                          <span className="text-xs font-medium text-indigo-300">
+                            Equipar
+                          </span>
+                          {taPreview && taPreview.delta !== 0 && (
+                            <span
+                              className={`text-[11px] font-mono font-bold px-1.5 py-0.5 rounded border ${
+                                taPreview.delta > 0
+                                  ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
+                                  : 'bg-rose-500/15 border-rose-400/40 text-rose-300'
+                              }`}
+                            >
+                              {taPreview.delta > 0 ? '+' : ''}
+                              {taPreview.delta.toLocaleString('pt-BR')} AT
+                            </span>
+                          )}
+                        </>
+                      )}
+                    </div>
                   </button>
                 );
               })
