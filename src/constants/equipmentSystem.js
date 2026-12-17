@@ -1,0 +1,503 @@
+export const EQUIPMENT_RARITIES = {
+  raro: {
+    id: 'raro',
+    label: 'Raro',
+    cardSlots: 1,
+    propertySlots: 2,
+    maxStoneLevel: 17,
+    borderClass: 'border-sky-400/85',
+    bgClass: 'from-sky-600/35 via-blue-900/55 to-slate-950/90',
+    badgeClass: 'bg-sky-500/20 text-sky-200 border-sky-400/55',
+    textClass: 'text-sky-300',
+    glowHex: '#38bdf8',
+  },
+  epico: {
+    id: 'epico',
+    label: 'Épico',
+    cardSlots: 2,
+    propertySlots: 3,
+    maxStoneLevel: 17,
+    borderClass: 'border-amber-400/85',
+    bgClass: 'from-amber-500/35 via-yellow-900/55 to-slate-950/90',
+    badgeClass: 'bg-amber-500/20 text-amber-200 border-amber-400/55',
+    textClass: 'text-amber-300',
+    glowHex: '#f59e0b',
+  },
+  lendario: {
+    id: 'lendario',
+    label: 'Lendário',
+    cardSlots: 3,
+    propertySlots: 4,
+    maxStoneLevel: 17,
+    borderClass: 'border-purple-400/85',
+    bgClass: 'from-purple-600/35 via-fuchsia-950/55 to-slate-950/90',
+    badgeClass: 'bg-purple-500/20 text-purple-200 border-purple-400/55',
+    textClass: 'text-purple-300',
+    glowHex: '#c084fc',
+  },
+  ancestral: {
+    id: 'ancestral',
+    label: 'Ancestral',
+    cardSlots: 4,
+    propertySlots: 5,
+    maxStoneLevel: 18,
+    borderClass: 'border-rose-500/90',
+    bgClass: 'from-rose-600/35 via-red-950/60 to-slate-950/90',
+    badgeClass: 'bg-rose-500/20 text-rose-200 border-rose-500/60',
+    textClass: 'text-rose-400',
+    glowHex: '#f43f5e',
+  },
+};
+
+export const EQUIPMENT_RARITY_LIST = [
+  EQUIPMENT_RARITIES.raro,
+  EQUIPMENT_RARITIES.epico,
+  EQUIPMENT_RARITIES.lendario,
+  EQUIPMENT_RARITIES.ancestral,
+];
+
+export const FORTIFIABLE_SLOT_KEYS = ['elmo', 'cota', 'calca', 'luva', 'bota', 'capa', 'arma'];
+
+export function canSlotHaveStoneAndCards(slotKey) {
+  return FORTIFIABLE_SLOT_KEYS.includes(slotKey);
+}
+
+/**
+ * Tabela oficial KOG (ItemRateTable?tableUID=510) — "Mudanças de atributo de acordo com Nível de Fortificação"
+ * Valores acumulados de +0 até +18 por slot.
+ */
+export const FORTIFICATION_SLOT_STAT = {
+  elmo: {
+    statKey: 'defense',
+    statLabel: 'Defesa',
+    totals: [0, 130, 133, 138, 144, 152, 163, 176, 191, 210, 232, 256, 283, 312, 343, 373, 404, 433, 460],
+  },
+  cota: {
+    statKey: 'defense',
+    statLabel: 'Defesa',
+    totals: [0, 152, 156, 161, 168, 178, 190, 205, 223, 245, 270, 299, 330, 364, 400, 436, 471, 505, 536],
+  },
+  calca: {
+    statKey: 'defense',
+    statLabel: 'Defesa',
+    totals: [0, 152, 156, 161, 168, 178, 190, 205, 223, 245, 270, 299, 330, 364, 400, 436, 471, 505, 536],
+  },
+  capa: {
+    statKey: 'hp',
+    statLabel: 'Vitalidade (HP)',
+    totals: [0, 11, 15, 20, 27, 36, 47, 62, 79, 100, 124, 151, 181, 214, 247, 281, 315, 347, 377],
+  },
+  bota: {
+    statKey: 'hp',
+    statLabel: 'Vitalidade (HP)',
+    totals: [0, 11, 15, 20, 27, 36, 47, 62, 79, 100, 124, 151, 181, 214, 247, 281, 315, 347, 377],
+  },
+  luva: {
+    statKey: 'attack',
+    statLabel: 'Ataque',
+    totals: [0, 21, 29, 39, 52, 70, 92, 120, 155, 195, 242, 295, 354, 417, 482, 549, 614, 677, 736],
+  },
+  arma: {
+    statKey: 'attack',
+    statLabel: 'Ataque',
+    totals: [0, 50, 67, 91, 122, 163, 216, 281, 361, 455, 565, 689, 825, 972, 1125, 1281, 1434, 1580, 1717],
+  },
+};
+
+/**
+ * Propriedades oficiais de Pedra de Fortificação Épica (limitada a 1 por equipamento)
+ * Fonte: KOG ItemRateTable?tableUID=510 ("Chances de Pedra de Fortificação")
+ */
+export const FORTIFICATION_STONE_PROPERTIES = {
+  standard: {
+    elmo: [
+      { id: 'std_elmo_succ_20', label: 'Aumento de Chance de Sucesso de Fortificação +20%', statKey: null, value: 20 },
+      { id: 'std_elmo_succ_10', label: 'Aumento de Chance de Sucesso de Fortificação +10%', statKey: null, value: 10 },
+      { id: 'std_elmo_prot_20', label: 'Chance de Proteção de Destruição +20%', statKey: null, value: 20 },
+      { id: 'std_elmo_prot_10', label: 'Chance de Proteção de Destruição +10%', statKey: null, value: 10 },
+    ],
+    cota: [
+      { id: 'std_cota_cdr_20', label: 'Dano Crítico Recebido -20%', statKey: 'critDamageReduction', value: 20 },
+      { id: 'std_cota_cdr_15', label: 'Dano Crítico Recebido -15%', statKey: 'critDamageReduction', value: 15 },
+      { id: 'std_cota_sa_20', label: 'Super Armadura no Fatal (20)', statKey: null, value: 20 },
+    ],
+    calca: [
+      { id: 'std_calca_grab_20', label: 'Dano Recebido de Agarrão -20%', statKey: null, value: 20 },
+      { id: 'std_calca_grab_15', label: 'Dano Recebido de Agarrão -15%', statKey: null, value: 15 },
+      { id: 'std_calca_mpf_20', label: 'Recuperação de MP/AP no Fatal +20%', statKey: null, value: 20 },
+      { id: 'std_calca_mpf_15', label: 'Recuperação de MP/AP no Fatal +15%', statKey: null, value: 15 },
+    ],
+    luva: [
+      { id: 'std_luva_pet_10', label: 'Taxa de Recuperação de MP da Mascote +10%', statKey: 'petMpRecovery', value: 10 },
+      { id: 'std_luva_pet_7', label: 'Taxa de Recuperação de MP da Mascote +7%', statKey: 'petMpRecovery', value: 7 },
+      { id: 'std_luva_dmgf_20', label: 'Dano no Fatal +20%', statKey: null, value: 20 },
+      { id: 'std_luva_dmgf_15', label: 'Dano no Fatal +15%', statKey: null, value: 15 },
+    ],
+    bota: [
+      { id: 'std_bota_spd_10', label: 'Aumento de Velocidade de Movimento +10%', statKey: 'moveSpeed', value: 10 },
+      { id: 'std_bota_spd_7', label: 'Aumento de Velocidade de Movimento +7%', statKey: 'moveSpeed', value: 7 },
+      { id: 'std_bota_spdf_13', label: 'Aumento de Velocidade de Movimento no Fatal +13%', statKey: null, value: 13 },
+    ],
+    capa: [
+      { id: 'std_capa_pot_20', label: 'Aumento de Efeito de Poção de Recuperação +20%', statKey: null, value: 20 },
+      { id: 'std_capa_pot_10', label: 'Aumento de Efeito de Poção de Recuperação +10%', statKey: null, value: 10 },
+      { id: 'std_capa_potf_100', label: 'Aumento de Efeito de Poção de Recuperação no Fatal +100%', statKey: null, value: 100 },
+      { id: 'std_capa_potf_50', label: 'Aumento de Efeito de Poção de Recuperação no Fatal +50%', statKey: null, value: 50 },
+    ],
+    arma: [
+      { id: 'std_arma_cd_10', label: 'Dano Crítico +10.00%', statKey: 'critDamage', value: 10 },
+      { id: 'std_arma_cd_7', label: 'Dano Crítico +7.00%', statKey: 'critDamage', value: 7 },
+      { id: 'std_arma_cdf_20', label: 'Aumento de Dano Crítico no Fatal +20%', statKey: null, value: 20 },
+      { id: 'std_arma_cdf_15', label: 'Aumento de Dano Crítico no Fatal +15%', statKey: null, value: 15 },
+    ],
+  },
+  ancestral: {
+    elmo: [
+      { id: 'anc_elmo_atk_600', label: 'Ataque +600', statKey: 'attack', value: 600 },
+      { id: 'anc_elmo_atk_300', label: 'Ataque +300', statKey: 'attack', value: 300 },
+      { id: 'anc_elmo_cdr_20', label: 'Dano Crítico Recebido -20%', statKey: 'critDamageReduction', value: 20 },
+      { id: 'anc_elmo_cdr_15', label: 'Dano Crítico Recebido -15%', statKey: 'critDamageReduction', value: 15 },
+    ],
+    cota: [
+      { id: 'anc_cota_satk_800', label: 'Ataque Especial +800', statKey: 'specialAttack', value: 800 },
+      { id: 'anc_cota_satk_400', label: 'Ataque Especial +400', statKey: 'specialAttack', value: 400 },
+      { id: 'anc_cota_sa_20', label: 'Super Armadura no Fatal (20)', statKey: null, value: 20 },
+    ],
+    calca: [
+      { id: 'anc_calca_mp_10', label: 'Recuperação de MP/AP +10.00%', statKey: 'mpRecovery', value: 10 },
+      { id: 'anc_calca_mp_7', label: 'Recuperação de MP/AP +7.00%', statKey: 'mpRecovery', value: 7 },
+      { id: 'anc_calca_mpf_20', label: 'Recuperação de MP/AP no Fatal +20%', statKey: null, value: 20 },
+      { id: 'anc_calca_mpf_15', label: 'Recuperação de MP/AP no Fatal +15%', statKey: null, value: 15 },
+    ],
+    luva: [
+      { id: 'anc_luva_pet_10', label: 'Taxa de Recuperação de MP da Mascote +10%', statKey: 'petMpRecovery', value: 10 },
+      { id: 'anc_luva_pet_7', label: 'Taxa de Recuperação de MP da Mascote +7%', statKey: 'petMpRecovery', value: 7 },
+      { id: 'anc_luva_dmgf_20', label: 'Dano no Fatal +20%', statKey: null, value: 20 },
+      { id: 'anc_luva_dmgf_15', label: 'Dano no Fatal +15%', statKey: null, value: 15 },
+    ],
+    bota: [
+      { id: 'anc_bota_satk_800', label: 'Ataque Especial +800', statKey: 'specialAttack', value: 800 },
+      { id: 'anc_bota_satk_400', label: 'Ataque Especial +400', statKey: 'specialAttack', value: 400 },
+      { id: 'anc_bota_sa_20', label: 'Super Armadura no Fatal (20)', statKey: null, value: 20 },
+    ],
+    capa: [
+      { id: 'anc_capa_atk_600', label: 'Ataque +600', statKey: 'attack', value: 600 },
+      { id: 'anc_capa_atk_300', label: 'Ataque +300', statKey: 'attack', value: 300 },
+      { id: 'anc_capa_cdr_20', label: 'Dano Crítico Recebido -20%', statKey: 'critDamageReduction', value: 20 },
+      { id: 'anc_capa_cdr_15', label: 'Dano Crítico Recebido -15%', statKey: 'critDamageReduction', value: 15 },
+    ],
+    arma: [
+      { id: 'anc_arma_cd_10', label: 'Dano Crítico +10.00%', statKey: 'critDamage', value: 10 },
+      { id: 'anc_arma_cd_7', label: 'Dano Crítico +7.00%', statKey: 'critDamage', value: 7 },
+      { id: 'anc_arma_cdf_20', label: 'Aumento de Dano Crítico no Fatal +20%', statKey: null, value: 20 },
+      { id: 'anc_arma_cdf_15', label: 'Aumento de Dano Crítico no Fatal +15%', statKey: null, value: 15 },
+    ],
+  },
+};
+
+export function getStonePropertyPool(slotKey, rarityId) {
+  const poolGroup =
+    rarityId === 'ancestral'
+      ? FORTIFICATION_STONE_PROPERTIES.ancestral
+      : FORTIFICATION_STONE_PROPERTIES.standard;
+  return poolGroup[slotKey] || [];
+}
+
+export function findStonePropertyById(slotKey, rarityId, propId) {
+  if (!propId) return null;
+  const pool = getStonePropertyPool(slotKey, rarityId);
+  return pool.find((p) => p.id === propId) || null;
+}
+
+/**
+ * Propriedades de Equipamento (com ranges exatos do Ancestral/Void extraídos da tela Mudança de Atributo)
+ */
+export const EQUIPMENT_PROPERTY_DEFS = [
+  { key: 'attack', label: 'Ataque', isPercent: false, step: 1, recommended: true, ancestralMin: 361, ancestralMax: 560, defaultStandard: 458 },
+  { key: 'mpRecovery', label: 'Recuperação de MP/AP', isPercent: true, step: 0.01, recommended: true, ancestralMin: 4.02, ancestralMax: 8.0, defaultStandard: 6.41 },
+  { key: 'specialAttack', label: 'Ataque Especial', isPercent: false, step: 1, recommended: true, ancestralMin: 602, ancestralMax: 1000, defaultStandard: 778 },
+  { key: 'critChance', label: 'Acerto Crítico', isPercent: true, step: 0.01, recommended: true, ancestralMin: 1.61, ancestralMax: 3.6, defaultStandard: 2.98 },
+  { key: 'critDamage', label: 'Dano Crítico', isPercent: true, step: 0.01, recommended: true, ancestralMin: 16.08, ancestralMax: 32.0, defaultStandard: 26.55 },
+  { key: 'backAttackDmg', label: 'Dano de Ataque pelas Costas', isPercent: true, step: 0.01, recommended: true, ancestralMin: 1.02, ancestralMax: 5.0, defaultStandard: 3.0 },
+  { key: 'defense', label: 'Defesa', isPercent: false, step: 1, recommended: false, ancestralMin: 131, ancestralMax: 330, defaultStandard: 230 },
+  { key: 'hp', label: 'Vitalidade (HP)', isPercent: false, step: 1, recommended: false, ancestralMin: 131, ancestralMax: 330, defaultStandard: 230 },
+  { key: 'hpRecovery', label: 'Recuperação de HP', isPercent: true, step: 0.01, recommended: false, ancestralMin: 10.05, ancestralMax: 20.0, defaultStandard: 14.5 },
+  { key: 'gpBonus', label: 'Ganho de GP', isPercent: true, step: 0.01, recommended: false, ancestralMin: 0.19, ancestralMax: 2.18, defaultStandard: 1.5 },
+  { key: 'specialDefense', label: 'Defesa Especial', isPercent: false, step: 1, recommended: false, ancestralMin: 202, ancestralMax: 600, defaultStandard: 400 },
+  { key: 'contaminationResist', label: 'Resistência a Contaminação', isPercent: true, step: 0.01, recommended: false, ancestralMin: 1.1, ancestralMax: 3.09, defaultStandard: 2.1 },
+  { key: 'expBonus', label: 'Ganho de EXP', isPercent: true, step: 0.01, recommended: false, ancestralMin: 0.1, ancestralMax: 2.09, defaultStandard: 1.5 },
+  { key: 'hellSpearChance', label: 'Chance de Lança Infernal', isPercent: true, step: 0.01, recommended: false, ancestralMin: 0.02, ancestralMax: 4.0, defaultStandard: 2.0 },
+  { key: 'hellSpearDamage', label: 'Dano da Lança Infernal', isPercent: false, step: 1, recommended: false, ancestralMin: 15, ancestralMax: 3000, defaultStandard: 1200 },
+];
+
+export const EQUIPMENT_PROPERTY_MAP = Object.fromEntries(
+  EQUIPMENT_PROPERTY_DEFS.map((p) => [p.key, p])
+);
+
+/**
+ * Presets de Cartas de Monstro comuns para agilizar o encaixe (além de edição livre)
+ */
+export const MONSTER_CARD_PRESETS = [
+  {
+    id: 'card_divindade_uno',
+    name: 'A Divindade Uno',
+    stats: [
+      { key: 'critDamage', value: 31.5 },
+      { key: 'contaminationResist', value: 0.47 },
+    ],
+  },
+  {
+    id: 'card_crit_dmg_30',
+    name: 'Carta Dano Crítico +30%',
+    stats: [{ key: 'critDamage', value: 30.0 }],
+  },
+  {
+    id: 'card_crit_chance_35',
+    name: 'Carta Acerto Crítico +3.50%',
+    stats: [{ key: 'critChance', value: 3.5 }],
+  },
+  {
+    id: 'card_atk_550',
+    name: 'Carta Ataque +550',
+    stats: [{ key: 'attack', value: 550 }],
+  },
+  {
+    id: 'card_satk_850',
+    name: 'Carta Ataque Especial +850',
+    stats: [{ key: 'specialAttack', value: 850 }],
+  },
+  {
+    id: 'card_mp_rec_22',
+    name: 'Carta Recup. MP/AP +22%',
+    stats: [{ key: 'mpRecovery', value: 22.0 }],
+  },
+  {
+    id: 'card_hp_rec_22',
+    name: 'Carta Recup. HP +22%',
+    stats: [{ key: 'hpRecovery', value: 22.0 }],
+  },
+  {
+    id: 'card_contam_25',
+    name: 'Carta Resist. Contaminação +2.50%',
+    stats: [{ key: 'contaminationResist', value: 2.5 }],
+  },
+];
+
+/**
+ * Conjuntos de Equipamento oficiais (extraídos das prints do jogo)
+ */
+export const EQUIPMENT_SETS = {
+  void: {
+    id: 'void',
+    name: 'Desafiante do Vazio',
+    maxPieces: 12,
+    bonuses: [
+      { pieces: 2, label: 'Recuperação de MP/AP +17.40%', stats: { mpRecovery: 17.4 } },
+      { pieces: 3, label: 'Absorção de MP/AP +2.241', stats: { mpDrain: 2241 } },
+      { pieces: 4, label: 'Acerto Crítico +3.50%', stats: { critChance: 3.5 } },
+      { pieces: 5, label: 'Defesa Especial +564', stats: { specialDefense: 564 } },
+      { pieces: 6, label: 'Ataque Especial +338', stats: { specialAttack: 338 } },
+      { pieces: 7, label: 'Dano de Ataque pelas Costas +3.00%', stats: { backAttackDmg: 3 } },
+      { pieces: 8, label: 'Recuperação de MP da Mascote +2.00%', stats: { petMpRecovery: 2 } },
+      { pieces: 9, label: 'Vitalidade +169', stats: { hp: 169 } },
+      { pieces: 10, label: 'Ataque +102', stats: { attack: 102 } },
+      { pieces: 11, label: 'Defesa +169', stats: { defense: 169 } },
+      { pieces: 12, label: 'Dano Crítico +5.00%', stats: { critDamage: 5 } },
+    ],
+  },
+  tid: {
+    id: 'tid',
+    name: 'Conjunto do Verdadeiro Dragão de Ferro',
+    maxPieces: 12,
+    bonuses: [
+      { pieces: 2, label: 'Defesa +141', stats: { defense: 141 } },
+      { pieces: 3, label: 'Ataque +85', stats: { attack: 85 } },
+      { pieces: 4, label: 'Vitalidade +141', stats: { hp: 141 } },
+      { pieces: 5, label: 'Defesa Especial +470', stats: { specialDefense: 470 } },
+      { pieces: 6, label: 'Absorção de MP/AP +1.868', stats: { mpDrain: 1868 } },
+      { pieces: 7, label: 'Recuperação de HP +14.50%', stats: { hpRecovery: 14.5 } },
+      { pieces: 8, label: 'Red. Custo MP/AP Contra-Ataque +21.00%', stats: { counterMpCostReduction: 21 } },
+      { pieces: 10, label: 'Recuperação de MP/AP +14.50%', stats: { mpRecovery: 14.5 } },
+      { pieces: 11, label: 'Absorção de HP +1.868', stats: { hpDrain: 1868 } },
+      { pieces: 12, label: 'Acerto Crítico +3.68%, Ataque Especial +282', stats: { critChance: 3.68, specialAttack: 282 } },
+    ],
+  },
+  guardioes: {
+    id: 'guardioes',
+    name: 'Conjunto dos Guardiões Dimensionais',
+    maxPieces: 11,
+    bonuses: Array.from({ length: 10 }, (_, idx) => ({
+      pieces: idx + 2,
+      label: 'Resistência a Contaminação +2.00%',
+      stats: { contaminationResist: 2 },
+    })),
+  },
+  dimensao_perfeita: {
+    id: 'dimensao_perfeita',
+    name: 'Conjunto da Dimensão Perfeita',
+    maxPieces: 2,
+    bonuses: [
+      {
+        pieces: 2,
+        label: 'Acerto Crítico +2.50%, Dano Crítico +25.00%',
+        stats: { critChance: 2.5, critDamage: 25 },
+      },
+    ],
+  },
+};
+
+export function getEquipmentRarityMeta(rarityId) {
+  return EQUIPMENT_RARITIES[rarityId] || EQUIPMENT_RARITIES.lendario;
+}
+
+export function inferEquipmentRarity(item) {
+  if (item?.rarity && EQUIPMENT_RARITIES[item.rarity]) return item.rarity;
+  const tier = (item?.tier || '').toLowerCase();
+  const id = (item?.id || '').toLowerCase();
+  const name = (item?.name || '').toLowerCase();
+  if (tier.includes('ancestral') || id.includes('_void') || name.includes('vazio') || name.includes('void')) {
+    return 'ancestral';
+  }
+  if (tier.includes('lend')) return 'lendario';
+  if (tier.includes('épic') || tier.includes('epic')) return 'epico';
+  if (tier.includes('raro') || tier.includes('comum')) return 'raro';
+  return 'lendario';
+}
+
+export function inferEquipmentSetId(item) {
+  if (item?.setId && EQUIPMENT_SETS[item.setId]) return item.setId;
+  const id = (item?.id || '').toLowerCase();
+  const name = (item?.name || '').toLowerCase();
+  if (id.includes('_void') || name.includes('vazio') || name.includes('void')) return 'void';
+  if (id.includes('_tid') || id.includes('_berkas') || name.includes('dragão de ferro') || name.includes('berkas') || name.includes('tid')) {
+    return 'tid';
+  }
+  if (name.includes('guardi')) return 'guardioes';
+  if (name.includes('dimensão perfeita') || id.includes('_caos')) return 'dimensao_perfeita';
+  return null;
+}
+
+export function getFortificationStatBonus(slotKey, level = 0, rarityId = 'lendario') {
+  const def = FORTIFICATION_SLOT_STAT[slotKey];
+  if (!def) return null;
+  const maxLvl = getEquipmentRarityMeta(rarityId).maxStoneLevel;
+  const lvl = Math.max(0, Math.min(maxLvl, Math.floor(Number(level) || 0)));
+  return {
+    statKey: def.statKey,
+    statLabel: def.statLabel,
+    level: lvl,
+    value: def.totals[lvl] || 0,
+  };
+}
+
+export function formatEquipStatValue(statKey, value) {
+  const def = EQUIPMENT_PROPERTY_MAP[statKey];
+  const isPct =
+    def?.isPercent ??
+    ['critChance', 'critDamage', 'critDamageReduction', 'mpRecovery', 'hpRecovery', 'contaminationResist', 'petMpRecovery', 'moveSpeed', 'backAttackDmg', 'expBonus', 'gpBonus', 'hellSpearChance', 'counterMpCostReduction'].includes(
+      statKey
+    );
+  const num = Number(value) || 0;
+  return isPct ? `${num.toFixed(2)}%` : Math.round(num).toLocaleString('pt-BR');
+}
+
+/**
+ * Extrai TODOS os status de um equipamento equipado:
+ * base stats + propriedades (limitadas pela raridade) + cartas (limitadas pela raridade) +
+ * pedra de fortificação (nível + 1 propriedade + bônus +3% Dano Crítico no +18 Ancestral).
+ */
+export function extractEquipmentItemStats(item, slotKey = null) {
+  const out = {};
+  if (!item || typeof item !== 'object') return out;
+
+  const add = (key, val) => {
+    const num = Number(val);
+    if (key && Number.isFinite(num) && num !== 0) {
+      out[key] = (out[key] || 0) + num;
+    }
+  };
+
+  // 1. Atributos base do item
+  if (item.stats && typeof item.stats === 'object') {
+    for (const [k, v] of Object.entries(item.stats)) {
+      add(k, v);
+    }
+  }
+
+  const rarityId = inferEquipmentRarity(item);
+  const rarityMeta = getEquipmentRarityMeta(rarityId);
+
+  // 2. Propriedades customizadas (até propertySlots da raridade)
+  if (Array.isArray(item.properties)) {
+    item.properties.slice(0, rarityMeta.propertySlots).forEach((prop) => {
+      if (prop && prop.key) {
+        add(prop.key, prop.value);
+      }
+    });
+  }
+
+  // 3. Cartas encaixadas (apenas em slots fortificáveis, até cardSlots da raridade)
+  if (slotKey && canSlotHaveStoneAndCards(slotKey) && Array.isArray(item.cards)) {
+    item.cards.slice(0, rarityMeta.cardSlots).forEach((card) => {
+      if (!card || typeof card !== 'object') return;
+      if (Array.isArray(card.stats)) {
+        card.stats.forEach((st) => {
+          if (st && st.key) add(st.key, st.value);
+        });
+      }
+    });
+  }
+
+  // 4. Pedra de Fortificação (nível + propriedade única + bônus +18 Ancestral)
+  if (slotKey && canSlotHaveStoneAndCards(slotKey) && item.stone && typeof item.stone === 'object') {
+    const bonus = getFortificationStatBonus(slotKey, item.stone.level, rarityId);
+    if (bonus && bonus.value > 0) {
+      add(bonus.statKey, bonus.value);
+    }
+    if (rarityId === 'ancestral' && bonus && bonus.level >= 18) {
+      add('critDamage', 3.0);
+    }
+    const stoneProp = findStonePropertyById(slotKey, rarityId, item.stone.propertyId);
+    if (stoneProp && stoneProp.statKey) {
+      add(stoneProp.statKey, stoneProp.value);
+    }
+  }
+
+  return out;
+}
+
+/**
+ * Calcula todos os Efeitos de Conjunto ativos nos equipamentos equipados do personagem.
+ */
+export function calculateEquipmentSetEffects(equipmentMap) {
+  const counts = {};
+  if (equipmentMap && typeof equipmentMap === 'object') {
+    for (const item of Object.values(equipmentMap)) {
+      if (!item || typeof item !== 'object') continue;
+      const setId = inferEquipmentSetId(item);
+      if (!setId) continue;
+      counts[setId] = (counts[setId] || 0) + 1;
+    }
+  }
+
+  const activeSets = [];
+  const statusBonuses = {};
+
+  for (const [setId, count] of Object.entries(counts)) {
+    const setDef = EQUIPMENT_SETS[setId];
+    if (!setDef) continue;
+    const activeTiers = setDef.bonuses.filter((b) => count >= b.pieces);
+    activeSets.push({
+      ...setDef,
+      equippedCount: count,
+      activeTiers,
+    });
+    for (const tier of activeTiers) {
+      for (const [statKey, val] of Object.entries(tier.stats)) {
+        statusBonuses[statKey] = (statusBonuses[statKey] || 0) + val;
+      }
+    }
+  }
+
+  return { counts, activeSets, statusBonuses };
+}

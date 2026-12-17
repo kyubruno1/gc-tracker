@@ -4,6 +4,11 @@ import {
   EQUIPMENT_SLOT_TO_VOID_PIECE,
   isVoidEquipmentItem,
 } from '../../constants/equipmentCatalog';
+import {
+  calculateEquipmentSetEffects,
+  extractEquipmentItemStats,
+  getFortificationStatBonus,
+} from '../../constants/equipmentSystem';
 import { D1_STEPS, D2_STEPS, DEFAULT_WEEKLY_CRITERIA } from '../../constants/gameData';
 import {
   calculateDarkStonesCost,
@@ -436,5 +441,93 @@ describe('calculations utilities', () => {
     expect(stats.critDamage).toBeCloseTo(12.14 + 50.05 + 18.8, 2);
     expect(stats.equippedCount).toBe(5);
     expect(stats.totalAttack).toBeGreaterThan(0);
+  });
+
+  it('calculates equipment rarity caps, cards, KOG fortification stones (+17/+18), and set effects', () => {
+    // KOG tableUID=510 exact stone bonus values & clamping
+    expect(getFortificationStatBonus('arma', 18, 'lendario')).toEqual({
+      statKey: 'attack',
+      statLabel: 'Ataque',
+      level: 17,
+      value: 1580,
+    });
+    expect(getFortificationStatBonus('arma', 18, 'ancestral')).toEqual({
+      statKey: 'attack',
+      statLabel: 'Ataque',
+      level: 18,
+      value: 1717,
+    });
+    expect(getFortificationStatBonus('elmo', 17, 'ancestral').value).toBe(433);
+    expect(getFortificationStatBonus('luva', 18, 'ancestral').value).toBe(736);
+
+    // Raro item caps: max 1 card, max 2 properties, stone max +17 (no +18 bonus)
+    const raroHelm = {
+      id: 'helm_raro',
+      name: 'Elmo Raro',
+      rarity: 'raro',
+      stats: { defense: 500 },
+      properties: [
+        { key: 'attack', value: 100 },
+        { key: 'critChance', value: 2 },
+        { key: 'critDamage', value: 20 }, // 3rd property ignored for Raro
+      ],
+      cards: [
+        { name: 'Carta 1', stats: [{ key: 'attack', value: 550 }] },
+        { name: 'Carta 2', stats: [{ key: 'attack', value: 550 }] }, // 2nd card ignored for Raro
+      ],
+      stone: { level: 18, propertyId: '' }, // clamped to +17 -> defense +433
+    };
+    const raroStats = extractEquipmentItemStats(raroHelm, 'elmo');
+    expect(raroStats.defense).toBe(500 + 433);
+    expect(raroStats.attack).toBe(100 + 550);
+    expect(raroStats.critChance).toBe(2);
+    expect(raroStats.critDamage).toBeUndefined();
+
+    // Ancestral +18 Void Weapon: 5 properties + 4 cards + +1717 atk + +3% critDamage (+18) + +10% critDamage stone prop
+    const initial = createInitialData(Date.UTC(2026, 11, 16, 12, 0, 0));
+    const elesis = initial.characters.elesis;
+    elesis.equipment.arma = {
+      id: 'eq_arma_void',
+      name: 'Espada do Vazio',
+      rarity: 'ancestral',
+      setId: 'void',
+      stats: { attack: 5000 },
+      properties: [
+        { key: 'attack', value: 866 },
+        { key: 'specialAttack', value: 1326 },
+        { key: 'critChance', value: 4.5 },
+        { key: 'critDamage', value: 30.0 },
+        { key: 'mpRecovery', value: 18.0 },
+      ],
+      cards: [
+        { name: 'A Divindade Uno', stats: [{ key: 'critDamage', value: 36.25 }] },
+        { name: 'A Divindade Uno', stats: [{ key: 'critDamage', value: 36.25 }] },
+        { name: 'A Divindade Uno', stats: [{ key: 'critDamage', value: 36.25 }] },
+        { name: 'A Divindade Uno', stats: [{ key: 'critDamage', value: 36.25 }] },
+      ],
+      stone: { level: 18, propertyId: 'anc_arma_cd_10' },
+    };
+    elesis.equipment.elmo = {
+      id: 'eq_elmo_void',
+      name: 'Elmo do Vazio',
+      rarity: 'ancestral',
+      setId: 'void',
+      stats: { defense: 2000 },
+    };
+
+    // 2 Void pieces activate Desafiante do Vazio (2): mpRecovery +17.40%
+    const setEffects = calculateEquipmentSetEffects(elesis.equipment);
+    expect(setEffects.counts.void).toBe(2);
+    expect(setEffects.statusBonuses).toEqual({ mpRecovery: 17.4 });
+
+    const charStats = calculateCharacterStats(elesis, 'MP');
+    expect(charStats.attack).toBe(5000 + 866 + 1717);
+    expect(charStats.specialAttack).toBe(1326);
+    expect(charStats.critChance).toBeCloseTo(4.5, 2);
+    // 30 (prop) + 145 (4x Uno cards) + 3 (+18 Ancestral) + 10 (stone prop) = 188
+    expect(charStats.critDamage).toBeCloseTo(188.0, 2);
+    // 18 (prop) + 17.4 (2pc Void set) = 35.4
+    expect(charStats.mpRecovery).toBeCloseTo(35.4, 2);
+    expect(charStats.totalAttack).toBeGreaterThan(0);
   });
 });

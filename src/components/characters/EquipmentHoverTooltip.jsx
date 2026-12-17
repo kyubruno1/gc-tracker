@@ -1,0 +1,210 @@
+import React from 'react';
+import {
+  EQUIPMENT_PROPERTY_MAP,
+  EQUIPMENT_SETS,
+  canSlotHaveStoneAndCards,
+  findStonePropertyById,
+  formatEquipStatValue,
+  getEquipmentRarityMeta,
+  getFortificationStatBonus,
+  inferEquipmentRarity,
+  inferEquipmentSetId,
+} from '../../constants/equipmentSystem';
+
+export function EquipmentHoverTooltip({ item, slotKey, slotLabel, setCounts, align = 'right' }) {
+  if (!item) return null;
+
+  const rarityId = inferEquipmentRarity(item);
+  const rarityMeta = getEquipmentRarityMeta(rarityId);
+  const setId = inferEquipmentSetId(item);
+  const setDef = setId ? EQUIPMENT_SETS[setId] : null;
+  const setEquippedCount = setId ? setCounts?.[setId] || 0 : 0;
+
+  const fortifiable = canSlotHaveStoneAndCards(slotKey);
+  const stoneLevel = fortifiable ? Number(item.stone?.level) || 0 : 0;
+  const stoneBonus = fortifiable ? getFortificationStatBonus(slotKey, stoneLevel, rarityId) : null;
+  const stoneProp = fortifiable
+    ? findStonePropertyById(slotKey, rarityId, item.stone?.propertyId)
+    : null;
+  const hasAncestral18 = fortifiable && rarityId === 'ancestral' && stoneLevel >= 18;
+
+  const baseAttack = Number(item.stats?.attack) || 0;
+  const baseDefense = Number(item.stats?.defense) || 0;
+  const baseHp = Number(item.stats?.hp) || 0;
+
+  const displayAttack = baseAttack + (stoneBonus?.statKey === 'attack' ? stoneBonus.value : 0);
+  const displayDefense = baseDefense + (stoneBonus?.statKey === 'defense' ? stoneBonus.value : 0);
+  const displayHp = baseHp + (stoneBonus?.statKey === 'hp' ? stoneBonus.value : 0);
+
+  const activeProps = Array.isArray(item.properties)
+    ? item.properties.slice(0, rarityMeta.propertySlots).filter((p) => p && p.key)
+    : [];
+
+  const cardSlots = fortifiable
+    ? Array.from({ length: rarityMeta.cardSlots }, (_, idx) => item.cards?.[idx] || null)
+    : [];
+
+  const positionClass =
+    align === 'left'
+      ? 'right-full mr-3 top-0'
+      : 'left-full ml-3 top-0';
+
+  return (
+    <div
+      className={`pointer-events-none hidden lg:flex absolute z-50 ${positionClass} gap-1.5 w-max max-w-[660px] text-left`}
+    >
+      {/* COLUNA ESQUERDA: DETALHES DO EQUIPAMENTO */}
+      <div className="w-[300px] rounded-xl border border-zinc-700/90 bg-[#080d19]/96 backdrop-blur-md shadow-2xl shadow-black/80 overflow-hidden">
+        {/* Cabeçalho com nome e raridade */}
+        <div className="px-3.5 py-2.5 bg-[#0c1426] border-b border-zinc-800/90">
+          <div className={`text-sm font-bold leading-snug ${rarityMeta.textClass}`}>
+            {stoneLevel > 0 ? `(+${stoneLevel}) ` : ''}
+            {item.name}
+          </div>
+          <div className="mt-1 flex items-center justify-between text-xs">
+            <span className="text-zinc-400">{slotLabel}</span>
+            <span className={`px-1.5 py-0.5 rounded border text-[11px] font-bold ${rarityMeta.badgeClass}`}>
+              {rarityMeta.label}
+            </span>
+          </div>
+        </div>
+
+        <div className="p-3 space-y-2.5 text-xs">
+          {/* Atributos Base + Fortificação */}
+          <div className="space-y-1 border-b border-zinc-800/80 pb-2">
+            <div className="flex items-center justify-between">
+              <span className="text-zinc-400">Ataque</span>
+              <span className="font-mono font-bold text-zinc-100">
+                {displayAttack.toLocaleString('pt-BR')}
+                {stoneBonus?.statKey === 'attack' && stoneBonus.value > 0 && (
+                  <span className="text-emerald-300 ml-1">(+{stoneBonus.value.toLocaleString('pt-BR')})</span>
+                )}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-zinc-400">Defesa</span>
+              <span className="font-mono font-bold text-zinc-100">
+                {displayDefense.toLocaleString('pt-BR')}
+                {stoneBonus?.statKey === 'defense' && stoneBonus.value > 0 && (
+                  <span className="text-emerald-300 ml-1">(+{stoneBonus.value.toLocaleString('pt-BR')})</span>
+                )}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-zinc-400">HP</span>
+              <span className="font-mono font-bold text-zinc-100">
+                {displayHp.toLocaleString('pt-BR')}
+                {stoneBonus?.statKey === 'hp' && stoneBonus.value > 0 && (
+                  <span className="text-emerald-300 ml-1">(+{stoneBonus.value.toLocaleString('pt-BR')})</span>
+                )}
+              </span>
+            </div>
+          </div>
+
+          {/* Slots de Cartas */}
+          {fortifiable && (
+            <div className="space-y-1 border-b border-zinc-800/80 pb-2">
+              {cardSlots.map((card, idx) => {
+                const cardStats = Array.isArray(card?.stats)
+                  ? card.stats.filter((s) => s && s.key && Number(s.value) > 0)
+                  : [];
+                return (
+                  <div key={idx} className="flex items-start gap-1.5">
+                    <span className={`text-[11px] mt-0.5 ${cardStats.length > 0 ? 'text-sky-400' : 'text-zinc-600'}`}>
+                      ▣
+                    </span>
+                    {cardStats.length > 0 ? (
+                      <div className="space-y-0.5 leading-tight">
+                        {cardStats.map((st, sIdx) => {
+                          const def = EQUIPMENT_PROPERTY_MAP[st.key];
+                          return (
+                            <div key={sIdx} className="text-zinc-200">
+                              {def?.label || st.key} +{formatEquipStatValue(st.key, st.value)}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <span className="text-zinc-500 italic">Sem Carta</span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Propriedades */}
+          <div className="space-y-1">
+            <div className="text-[11px] font-bold text-zinc-300">
+              [Propriedade] ({activeProps.length}/{rarityMeta.propertySlots})
+            </div>
+            {activeProps.length === 0 ? (
+              <div className="text-zinc-500 italic">Nenhuma propriedade configurada</div>
+            ) : (
+              <div className="space-y-0.5">
+                {activeProps.map((prop, idx) => {
+                  const def = EQUIPMENT_PROPERTY_MAP[prop.key];
+                  return (
+                    <div
+                      key={`${prop.key}_${idx}`}
+                      className={rarityId === 'ancestral' ? 'text-amber-300 font-medium' : 'text-sky-300 font-medium'}
+                    >
+                      {def?.label || prop.key} + {formatEquipStatValue(prop.key, prop.value)}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Propriedade de Fortificação */}
+          {fortifiable && (stoneProp || hasAncestral18) && (
+            <div className="space-y-1 border-t border-zinc-800/80 pt-2">
+              <div className="text-[11px] font-bold text-zinc-300">[Propriedade de Fortificação]</div>
+              {stoneProp && (
+                <div className="flex items-center gap-1.5 text-sky-300">
+                  <span className="text-sky-400">◆</span>
+                  <span>{stoneProp.label}</span>
+                </div>
+              )}
+              {hasAncestral18 && (
+                <div className="flex items-center gap-1.5 text-amber-300 font-semibold">
+                  <span className="text-sky-400">◆</span>
+                  <span>Dano Crítico + 3.00% (18Fortificar)</span>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* COLUNA DIREITA: EFEITO DE CONJUNTO */}
+      {setDef && (
+        <div className="w-[290px] rounded-xl border border-zinc-700/90 bg-[#080d19]/96 backdrop-blur-md shadow-2xl shadow-black/80 overflow-hidden self-start">
+          <div className="px-3.5 py-2.5 bg-[#0c1426] border-b border-zinc-800/90 flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-amber-300 truncate">{setDef.name}</span>
+            <span className="text-[11px] font-mono font-bold text-zinc-300 shrink-0">
+              {setEquippedCount}/{setDef.maxPieces}
+            </span>
+          </div>
+          <div className="p-3 space-y-1 text-[11px]">
+            {setDef.bonuses.map((tier) => {
+              const active = setEquippedCount >= tier.pieces;
+              return (
+                <div
+                  key={tier.pieces}
+                  className={`flex items-start justify-between gap-2 ${
+                    active ? 'text-amber-300 font-semibold' : 'text-zinc-500'
+                  }`}
+                >
+                  <span className="shrink-0 font-mono">{tier.pieces} Peça(s):</span>
+                  <span className="text-right leading-tight">{tier.label}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
