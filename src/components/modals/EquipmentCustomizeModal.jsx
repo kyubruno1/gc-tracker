@@ -360,12 +360,16 @@ export function EquipmentCustomizeModal({
         })
       : [];
 
-    const cleanedStone = fortifiable
-      ? {
-          level: Math.max(0, Math.min(rarityMeta.maxStoneLevel, Math.floor(Number(stoneLevel) || 0))),
-          propertyId: stonePropertyId || '',
-        }
-      : null;
+    const normalizedStoneLvl = fortifiable
+      ? Math.max(0, Math.min(rarityMeta.maxStoneLevel, Math.floor(Number(stoneLevel) || 0)))
+      : 0;
+    const cleanedStone =
+      fortifiable && normalizedStoneLvl > 0
+        ? {
+            level: normalizedStoneLvl,
+            propertyId: stonePropertyId || '',
+          }
+        : null;
 
     return {
       ...item,
@@ -373,7 +377,7 @@ export function EquipmentCustomizeModal({
       properties: cleanedProps,
       cards: cleanedCards,
       stone: cleanedStone,
-      enhancement: cleanedStone && cleanedStone.level > 0 ? cleanedStone.level : undefined,
+      enhancement: cleanedStone ? cleanedStone.level : undefined,
     };
   };
 
@@ -959,8 +963,8 @@ export function EquipmentCustomizeModal({
                       </div>
                     )}
                   </div>
-                  <span className="text-2xl font-mono font-black text-amber-300">
-                    +{stoneLevel}
+                  <span className={`font-mono font-black ${stoneLevel > 0 ? 'text-2xl text-amber-300' : 'text-sm text-zinc-400'}`}>
+                    {stoneLevel > 0 ? `+${stoneLevel}` : 'Sem pedra'}
                   </span>
                 </div>
 
@@ -986,7 +990,7 @@ export function EquipmentCustomizeModal({
                           : 'bg-zinc-900 border-zinc-700 text-zinc-300 hover:bg-zinc-800'
                       }`}
                     >
-                      +{lvl}
+                      {lvl === 0 ? 'Sem pedra' : `+${lvl}`}
                     </button>
                   ))}
                   {isAncestral && (
@@ -1018,11 +1022,16 @@ export function EquipmentCustomizeModal({
                   Propriedade da Pedra Épica (limitada a 1 por equipamento)
                 </div>
                 <select
-                  value={stonePropertyId}
+                  value={stoneLevel > 0 ? stonePropertyId : ''}
+                  disabled={stoneLevel <= 0}
                   onChange={(e) => setStonePropertyId(e.target.value)}
-                  className="w-full bg-zinc-950 border border-zinc-700/80 rounded-lg px-3 py-2.5 text-sm text-zinc-100 focus:outline-none focus:ring-2 focus:ring-amber-500/60"
+                  className="w-full bg-zinc-950 border border-zinc-700/80 rounded-lg px-3 py-2.5 text-sm text-zinc-100 focus:outline-none focus:ring-2 focus:ring-amber-500/60 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <option value="">— Sem propriedade especial de pedra —</option>
+                  <option value="">
+                    {stoneLevel > 0
+                      ? '— Sem propriedade especial de pedra —'
+                      : '— Equipe uma pedra (+1 ou superior) para escolher —'}
+                  </option>
                   {stonePool.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.label}

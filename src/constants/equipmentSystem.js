@@ -977,18 +977,20 @@ export function extractEquipmentItemStats(item, slotKey = null) {
     });
   }
 
-  // 4. Pedra de Fortificação (nível + propriedade única + bônus +18 Ancestral)
+  // 4. Pedra de Fortificação (nível + propriedade única + bônus +18 Ancestral; nível 0 = sem pedra)
   if (slotKey && canSlotHaveStoneAndCards(slotKey) && item.stone && typeof item.stone === 'object') {
     const bonus = getFortificationStatBonus(slotKey, item.stone.level, rarityId);
-    if (bonus && bonus.value > 0) {
-      add(bonus.statKey, bonus.value);
-    }
-    if (rarityId === 'ancestral' && bonus && bonus.level >= 18) {
-      add('critDamage', 3.0);
-    }
-    const stoneProp = findStonePropertyById(slotKey, rarityId, item.stone.propertyId);
-    if (stoneProp && stoneProp.statKey) {
-      add(stoneProp.statKey, stoneProp.value);
+    if (bonus && bonus.level > 0) {
+      if (bonus.value > 0) {
+        add(bonus.statKey, bonus.value);
+      }
+      if (rarityId === 'ancestral' && bonus.level >= 18) {
+        add('critDamage', 3.0);
+      }
+      const stoneProp = findStonePropertyById(slotKey, rarityId, item.stone.propertyId);
+      if (stoneProp && stoneProp.statKey) {
+        add(stoneProp.statKey, stoneProp.value);
+      }
     }
   }
 
