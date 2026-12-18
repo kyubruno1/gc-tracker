@@ -1,5 +1,20 @@
 import React from 'react';
 
+function formatBackupDate(isoStr) {
+  try {
+    return new Date(isoStr).toLocaleString('pt-BR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
+  } catch {
+    return isoStr || '—';
+  }
+}
+
 export function SettingsTab({
   nextResetCountdown,
   onResetOrder,
@@ -7,6 +22,11 @@ export function SettingsTab({
   onExportJson,
   onTriggerImportJson,
   onRequestWipe,
+  autoBackups = [],
+  onCreateManualBackup,
+  onRestoreAutoBackup,
+  onDownloadAutoBackup,
+  onDeleteAutoBackup,
   cloudConfig,
   setCloudConfig,
   cloudBusy,
@@ -68,6 +88,82 @@ export function SettingsTab({
             Limpar Tudo
           </button>
         </div>
+      </div>
+
+      <div className="rounded-2xl border border-zinc-800/90 bg-[#111827] p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold text-white flex items-center gap-2">
+              <span>Pontos de Restauração & Backups Automáticos</span>
+              <span className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">
+                {autoBackups.length}/6 salvos
+              </span>
+            </h2>
+            <p className="text-xs text-zinc-400 mt-0.5">
+              Um ponto de segurança é gravado automaticamente antes de importar JSON, carregar da nuvem, resetar a semana ou limpar tudo.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onCreateManualBackup}
+            className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-200 border border-emerald-400/45 transition-colors"
+          >
+            + Criar Snapshot Agora
+          </button>
+        </div>
+
+        {autoBackups.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-zinc-800 bg-zinc-950/60 px-4 py-4 text-xs text-zinc-400">
+            Nenhum ponto de restauração salvo ainda. Clique em <strong className="text-zinc-200">+ Criar Snapshot Agora</strong> ou faça qualquer importação/reset para gravar automaticamente.
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {autoBackups.map((bkp) => (
+              <div
+                key={bkp.id}
+                className="rounded-xl border border-zinc-800/90 bg-zinc-950/75 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5"
+              >
+                <div className="min-w-0 space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-semibold text-zinc-100">{bkp.reason}</span>
+                    <span className="text-[11px] font-mono text-zinc-400">
+                      {formatBackupDate(bkp.createdAt)}
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-zinc-400 font-mono">
+                    {bkp.summary?.configuredChars ?? 0} build(s) configurada(s) •{' '}
+                    {bkp.summary?.totalWeeklyChecks ?? 0} check(s) semanais
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => onRestoreAutoBackup(bkp)}
+                    className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600/25 hover:bg-indigo-600/35 text-indigo-200 border border-indigo-400/50 transition-colors"
+                  >
+                    Restaurar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onDownloadAutoBackup(bkp)}
+                    className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700 transition-colors"
+                    title="Baixar este ponto de restauração como JSON"
+                  >
+                    JSON
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onDeleteAutoBackup(bkp.id)}
+                    className="px-2 py-1.5 rounded-lg text-xs font-semibold bg-zinc-900 hover:bg-rose-500/20 text-zinc-400 hover:text-rose-200 border border-zinc-800 hover:border-rose-500/40 transition-colors"
+                    title="Remover este ponto de restauração"
+                  >
+                    ✕
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="rounded-2xl border border-zinc-800/90 bg-[#111827] p-5 space-y-4">

@@ -28,6 +28,7 @@ export function Header({
   filteredCount,
   onBulkCompleteWeekly,
   onRequestBulkClearWeekly,
+  onOpenQuickSearch,
 }) {
   const [titleImgError, setTitleImgError] = useState(false);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
@@ -68,6 +69,20 @@ export function Header({
 
         <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2">
           <div className="flex items-center gap-2">
+            {typeof onOpenQuickSearch === 'function' && (
+              <button
+                type="button"
+                onClick={onOpenQuickSearch}
+                title="Busca Rápida global: personagens, abas, cartas e títulos (Ctrl+K)"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-100 border border-indigo-400/50 transition-colors shrink-0"
+              >
+                <span>🔍</span>
+                <span className="hidden md:inline">Busca Rápida</span>
+                <kbd className="text-[10px] font-mono px-1 py-0.2 rounded bg-indigo-950/80 text-indigo-200 border border-indigo-500/40">
+                  Ctrl+K
+                </kbd>
+              </button>
+            )}
             <input
               ref={searchInputRef}
               type="text"
@@ -80,8 +95,8 @@ export function Header({
                   e.currentTarget.blur();
                 }
               }}
-              placeholder="Buscar personagem... (/)"
-              className="bg-zinc-950 border border-zinc-800 hover:border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 flex-1 sm:flex-none sm:w-48"
+              placeholder="Filtrar lista... (/)"
+              className="bg-zinc-950 border border-zinc-800 hover:border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 flex-1 sm:flex-none sm:w-44"
             />
             <button
               type="button"

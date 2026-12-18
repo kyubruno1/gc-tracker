@@ -1,9 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { CHARACTERS } from '../../constants/characters';
 import { D1_STEPS, D2_STEPS } from '../../constants/gameData';
-import { ONE_WEEK_MS } from '../../constants/storage';
+import { MAX_AUTO_BACKUPS, ONE_WEEK_MS } from '../../constants/storage';
 import { getLatestWednesdayResetMs } from '../dateReset';
-import { applyWeeklyResetToData, createInitialData, sanitizeImportedData } from '../storage';
+import {
+  applyWeeklyResetToData,
+  createInitialData,
+  deleteAutoBackup,
+  loadAutoBackups,
+  sanitizeImportedData,
+  saveAutoBackup,
+  summarizeBackupData,
+} from '../storage';
 
 describe('storage utilities', () => {
   it('initializes all 25 characters with clean default state', () => {
@@ -107,5 +115,46 @@ describe('storage utilities', () => {
     expect(elesis.pet?.name).toBe('Sirius');
     expect(elesis.runeItems[0]?.name).toBe('Runa da Raiva');
     expect(elesis.runeItems[1]).toBeNull();
+  });
+
+  it('saves, summarizes, caps, loads, and deletes automatic safety backups', () => {
+    const store = new Map();
+    const prevWindow = globalThis.window;
+    globalThis.window = {
+      localStorage: {
+        getItem: (k) => (store.has(k) ? store.get(k) : null),
+        setItem: (k, v) => store.set(k, String(v)),
+        removeItem: (k) => store.delete(k),
+      },
+    };
+
+    try {
+      const now = Date.UTC(2026, 11, 18, 7, 0, 0);
+      const data = createInitialData(now);
+      data.characters.elesis.equipment.arma = { id: 'eq_arma_void', name: 'Arma Void' };
+      data.characters.elesis.weekly.tower = true;
+      data.characters.elesis.weekly.voidArmor = true;
+
+      expect(summarizeBackupData(data)).toEqual({
+        configuredChars: 1,
+        totalWeeklyChecks: 2,
+      });
+
+      let list = [];
+      for (let i = 1; i <= MAX_AUTO_BACKUPS + 2; i += 1) {
+        list = saveAutoBackup(data, `Snapshot #${i}`, list);
+      }
+
+      expect(list).toHaveLength(MAX_AUTO_BACKUPS);
+      expect(list[0].reason).toBe(`Snapshot #${MAX_AUTO_BACKUPS + 2}`);
+      expect(loadAutoBackups()).toHaveLength(MAX_AUTO_BACKUPS);
+
+      const idToRemove = list[0].id;
+      const afterDelete = deleteAutoBackup(idToRemove, list);
+      expect(afterDelete).toHaveLength(MAX_AUTO_BACKUPS - 1);
+      expect(afterDelete.some((b) => b.id === idToRemove)).toBe(false);
+    } finally {
+      globalThis.window = prevWindow;
+    }
   });
 });

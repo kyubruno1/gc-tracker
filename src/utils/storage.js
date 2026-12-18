@@ -21,7 +21,9 @@ import {
   WEEKLY_COLUMNS,
 } from '../constants/gameData';
 import {
+  AUTO_BACKUPS_KEY,
   CLOUD_CONFIG_KEY,
+  MAX_AUTO_BACKUPS,
   STORAGE_KEY,
   UI_PREFS_KEY,
   WEEKLY_CRITERIA_KEY,
@@ -605,4 +607,94 @@ export function loadUiPrefs() {
   } catch {
     return { compactMode: false, showDashboard: true };
   }
+}
+
+export function summarizeBackupData(data) {
+  let configuredChars = 0;
+  let totalWeeklyChecks = 0;
+  const chars = data?.characters && typeof data.characters === 'object' ? data.characters : {};
+  for (const c of Object.values(chars)) {
+    if (!c || typeof c !== 'object') continue;
+    const hasEquip =
+      c.equipment &&
+      Object.values(c.equipment).some((item) => item && typeof item === 'object');
+    const hasRunes =
+      Array.isArray(c.runeItems) && c.runeItems.some((item) => item && typeof item === 'object');
+    const hasAwk =
+      Array.isArray(c.awakening?.d1Checks) && c.awakening.d1Checks.some(Boolean);
+    if (hasEquip || hasRunes || hasAwk) configuredChars += 1;
+
+    if (c.weekly && typeof c.weekly === 'object') {
+      for (const col of WEEKLY_COLUMNS) {
+        if (c.weekly[col.key]) totalWeeklyChecks += 1;
+      }
+    }
+  }
+  return { configuredChars, totalWeeklyChecks };
+}
+
+export function loadAutoBackups() {
+  try {
+    const raw = window.localStorage.getItem(AUTO_BACKUPS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((entry) => entry && typeof entry === 'object' && entry.id && entry.data)
+      .slice(0, MAX_AUTO_BACKUPS);
+  } catch {
+    return [];
+  }
+}
+
+export function saveAutoBackup(data, reason = 'Backup automático', existingList = null) {
+  if (!data || typeof data !== 'object') return existingList || loadAutoBackups();
+  let clonedData;
+  try {
+    clonedData = JSON.parse(JSON.stringify(data));
+  } catch {
+    return existingList || loadAutoBackups();
+  }
+
+  const entry = {
+    id: `bkp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    createdAt: new Date().toISOString(),
+    reason: String(reason || 'Backup automático'),
+    summary: summarizeBackupData(clonedData),
+    data: clonedData,
+  };
+
+  const baseList = Array.isArray(existingList) ? existingList : loadAutoBackups();
+  let nextList = [entry, ...baseList].slice(0, MAX_AUTO_BACKUPS);
+
+  // Persiste com degradação graciosa se o localStorage atingir a cota
+  while (nextList.length > 0) {
+    try {
+      window.localStorage.setItem(AUTO_BACKUPS_KEY, JSON.stringify(nextList));
+      return nextList;
+    } catch {
+      nextList = nextList.slice(0, -1);
+    }
+  }
+  return [];
+}
+
+export function deleteAutoBackup(backupId, existingList = null) {
+  const baseList = Array.isArray(existingList) ? existingList : loadAutoBackups();
+  const nextList = baseList.filter((entry) => entry.id !== backupId);
+  try {
+    window.localStorage.setItem(AUTO_BACKUPS_KEY, JSON.stringify(nextList));
+  } catch {
+    // ignora
+  }
+  return nextList;
+}
+
+export function clearAutoBackups() {
+  try {
+    window.localStorage.removeItem(AUTO_BACKUPS_KEY);
+  } catch {
+    // ignora
+  }
+  return [];
 }

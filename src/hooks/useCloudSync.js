@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CLOUD_CONFIG_KEY, JSONBIN_BASE_URL } from '../constants/storage';
 import { loadCloudConfig, sanitizeImportedData } from '../utils/storage';
 
-export function useCloudSync({ saveData, setSaveData, showBanner }) {
+export function useCloudSync({ saveData, setSaveData, showBanner, onBeforePull }) {
   const [cloudConfig, setCloudConfig] = useState(loadCloudConfig);
   const [cloudBusy, setCloudBusy] = useState(false);
 
@@ -114,6 +114,10 @@ export function useCloudSync({ saveData, setSaveData, showBanner }) {
       }
       const rawRecord = json?.record?.data || json?.record || json;
       const sanitized = sanitizeImportedData(rawRecord);
+      const snapshot = saveData;
+      if (typeof onBeforePull === 'function') {
+        onBeforePull(snapshot);
+      }
       skipNextAutoSyncRef.current = true;
       setSaveData(sanitized);
       const stamp = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
@@ -121,7 +125,7 @@ export function useCloudSync({ saveData, setSaveData, showBanner }) {
         ...prev,
         lastSyncedAt: stamp,
       }));
-      showBanner(`Dados carregados da nuvem e salvos no navegador às ${stamp}.`);
+      showBanner(`Dados carregados da nuvem às ${stamp} (backup local anterior salvo).`, snapshot);
     } catch (err) {
       showBanner('Falha ao carregar da nuvem: ' + err.message);
     } finally {

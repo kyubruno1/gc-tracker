@@ -46,6 +46,9 @@ const VoidCalcTab = lazy(() =>
 const VoidSetTab = lazy(() =>
   import('./tabs/VoidSetTab').then((m) => ({ default: m.VoidSetTab }))
 );
+const QuickSearchModal = lazy(() =>
+  import('./components/modals/QuickSearchModal').then((m) => ({ default: m.QuickSearchModal }))
+);
 import {
   calculateAwakeningWeeksRemaining,
   computeAccountSummary,
@@ -63,10 +66,13 @@ import {
   createDefaultAccountCollections,
   createEmptyCharacterState,
   createInitialData,
+  deleteAutoBackup,
+  loadAutoBackups,
   loadInitialState,
   loadUiPrefs,
   loadWeeklyCriteria,
   sanitizeImportedData,
+  saveAutoBackup,
 } from './utils/storage';
 
 /**
@@ -84,6 +90,8 @@ export default function App() {
   const [showWipeConfirm, setShowWipeConfirm] = useState(false);
   const [showWeeklyResetConfirm, setShowWeeklyResetConfirm] = useState(false);
   const [showBulkClearConfirm, setShowBulkClearConfirm] = useState(false);
+  const [showQuickSearch, setShowQuickSearch] = useState(false);
+  const [autoBackups, setAutoBackups] = useState(loadAutoBackups);
   const [activeTab, setActiveTab] = useState('weekly');
   const [accountSubTab, setAccountSubTab] = useState('characters');
   const [voidSubTab, setVoidSubTab] = useState('voidCalc');
@@ -105,6 +113,10 @@ export default function App() {
     setUndoSnapshot(snapshot);
   }, []);
 
+  const recordAutoBackup = useCallback((data, reason) => {
+    setAutoBackups((prev) => saveAutoBackup(data, reason, prev));
+  }, []);
+
   const handleUndoLastAction = () => {
     if (!undoSnapshot) return;
     setSaveData(undoSnapshot);
@@ -116,6 +128,7 @@ export default function App() {
     saveData,
     setSaveData,
     showBanner,
+    onBeforePull: (snapshot) => recordAutoBackup(snapshot, 'Antes de carregar da nuvem'),
   });
 
   const drag = useDragReorder(setSaveData);
@@ -137,12 +150,13 @@ export default function App() {
 
   const modals = useMemo(
     () => [
+      { open: showQuickSearch, close: () => setShowQuickSearch(false) },
       { open: showWipeConfirm, close: () => setShowWipeConfirm(false) },
       { open: showWeeklyResetConfirm, close: () => setShowWeeklyResetConfirm(false) },
       { open: showBulkClearConfirm, close: () => setShowBulkClearConfirm(false) },
       { open: showCloudTutorial, close: () => setShowCloudTutorial(false) },
     ],
-    [showWipeConfirm, showWeeklyResetConfirm, showBulkClearConfirm, showCloudTutorial]
+    [showQuickSearch, showWipeConfirm, showWeeklyResetConfirm, showBulkClearConfirm, showCloudTutorial]
   );
 
   useKeyboardShortcuts({
@@ -151,6 +165,7 @@ export default function App() {
     hasActiveFilter,
     clearFilters,
     setActiveTab,
+    onToggleQuickSearch: () => setShowQuickSearch((v) => !v),
   });
 
   useEffect(() => {
@@ -365,6 +380,7 @@ export default function App() {
   const handleBulkClearDisplayedWeekly = () => {
     if (filteredCharacters.length === 0) return;
     const snapshot = saveData;
+    recordAutoBackup(snapshot, 'Antes de limpar semanais em lote');
     const targetIds = new Set(filteredCharacters.map((c) => c.id));
     setSaveData((prev) => {
       const nextCharacters = { ...prev.characters };
@@ -403,24 +419,29 @@ export default function App() {
 
   const handleManualWeeklyReset = () => {
     const snapshot = saveData;
+    recordAutoBackup(snapshot, 'Antes do reset semanal manual');
     const latestReset = getLatestWednesdayResetMs(Date.now());
     setSaveData((prev) => applyWeeklyResetToData(prev, Math.max(prev.lastWeeklyResetMs, latestReset)));
     setShowWeeklyResetConfirm(false);
-    showBanner('Atividades semanais resetadas manualmente em todos os 25 personagens.', snapshot);
+    showBanner('Atividades semanais resetadas manualmente em todos os 25 personagens (backup salvo).', snapshot);
+  };
+
+  const downloadJsonData = (dataObj, filename) => {
+    const blob = new Blob([JSON.stringify(dataObj, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
   };
 
   const handleExportJson = () => {
     try {
-      const blob = new Blob([JSON.stringify(saveData, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
       const dateStr = new Date().toISOString().slice(0, 10);
-      a.href = url;
-      a.download = `gc-tracker-backup-${dateStr}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      downloadJsonData(saveData, `gc-tracker-backup-${dateStr}.json`);
       showBanner('Backup JSON exportado com sucesso.');
     } catch (err) {
       showBanner('Erro ao exportar JSON: ' + err.message);
@@ -436,8 +457,9 @@ export default function App() {
         const snapshot = saveData;
         const parsed = JSON.parse(String(ev.target?.result || ''));
         const sanitized = sanitizeImportedData(parsed);
+        recordAutoBackup(snapshot, 'Antes de importar JSON');
         setSaveData(sanitized);
-        showBanner('Dados importados e validados com sucesso.', snapshot);
+        showBanner('Dados importados com sucesso (backup automático do estado anterior salvo).', snapshot);
       } catch (err) {
         showBanner('Arquivo JSON inválido: ' + err.message);
       } finally {
@@ -449,6 +471,7 @@ export default function App() {
 
   const handleWipeAllData = () => {
     const snapshot = saveData;
+    recordAutoBackup(snapshot, 'Antes de limpar todos os dados');
     setSaveData(createInitialData());
     setShowWipeConfirm(false);
     try {
@@ -456,7 +479,39 @@ export default function App() {
     } catch {
       // ignora
     }
-    showBanner('Todos os dados locais foram apagados e reiniciados.', snapshot);
+    showBanner('Todos os dados locais foram apagados (backup automático salvo na aba Configuração).', snapshot);
+  };
+
+  const handleCreateManualBackup = () => {
+    recordAutoBackup(saveData, 'Snapshot manual');
+    showBanner('Ponto de restauração manual salvo com sucesso.');
+  };
+
+  const handleRestoreAutoBackup = (backupEntry) => {
+    if (!backupEntry?.data) return;
+    const snapshot = saveData;
+    recordAutoBackup(snapshot, 'Antes de restaurar snapshot');
+    const sanitized = sanitizeImportedData(backupEntry.data);
+    setSaveData(sanitized);
+    showBanner(`Ponto de restauração ("${backupEntry.reason}") aplicado com sucesso.`, snapshot);
+  };
+
+  const handleDownloadAutoBackup = (backupEntry) => {
+    if (!backupEntry?.data) return;
+    try {
+      const stamp = (backupEntry.createdAt || new Date().toISOString())
+        .replace(/[:.]/g, '-')
+        .slice(0, 19);
+      downloadJsonData(backupEntry.data, `gc-tracker-snapshot-${stamp}.json`);
+      showBanner('Snapshot baixado como JSON.');
+    } catch (err) {
+      showBanner('Erro ao baixar snapshot: ' + err.message);
+    }
+  };
+
+  const handleDeleteAutoBackup = (backupId) => {
+    setAutoBackups((prev) => deleteAutoBackup(backupId, prev));
+    showBanner('Ponto de restauração removido.');
   };
 
   const handleCopyAccountSummary = async () => {
@@ -517,8 +572,15 @@ export default function App() {
 
   const handleNavigate = (tab, subTab = null) => {
     setActiveTab(tab);
+    if (tab === 'account' && subTab) setAccountSubTab(subTab);
     if (tab === 'void' && subTab) setVoidSubTab(subTab);
     if (tab === 'progression' && subTab) setProgressionSubTab(subTab);
+  };
+
+  const handleQuickSelectCharacter = (charId) => {
+    setFocusCharId(charId);
+    setAccountSubTab('characters');
+    setActiveTab('account');
   };
 
   return (
@@ -548,6 +610,7 @@ export default function App() {
         filteredCount={filteredCharacters.length}
         onBulkCompleteWeekly={handleBulkCompleteDisplayedWeekly}
         onRequestBulkClearWeekly={() => setShowBulkClearConfirm(true)}
+        onOpenQuickSearch={() => setShowQuickSearch(true)}
       />
 
       {uiPrefs.showDashboard && (
@@ -607,6 +670,11 @@ export default function App() {
             onExportJson={handleExportJson}
             onTriggerImportJson={() => fileInputRef.current?.click()}
             onRequestWipe={() => setShowWipeConfirm(true)}
+            autoBackups={autoBackups}
+            onCreateManualBackup={handleCreateManualBackup}
+            onRestoreAutoBackup={handleRestoreAutoBackup}
+            onDownloadAutoBackup={handleDownloadAutoBackup}
+            onDeleteAutoBackup={handleDeleteAutoBackup}
             cloudConfig={cloudConfig}
             setCloudConfig={setCloudConfig}
             cloudBusy={cloudBusy}
@@ -774,9 +842,24 @@ export default function App() {
       </main>
 
       <footer className="border-t border-zinc-800/80 bg-[#0d1320] py-3 px-4 text-center text-xs text-zinc-500">
-        Arraste qualquer linha de personagem para reordenar • Atalhos: <span className="font-mono text-zinc-400">/</span> buscar,{' '}
-        <span className="font-mono text-zinc-400">1-5</span> abas, <span className="font-mono text-zinc-400">Esc</span> limpar • Dados salvos automaticamente no navegador
+        Arraste qualquer linha de personagem para reordenar • Atalhos:{' '}
+        <span className="font-mono text-zinc-400">Ctrl+K</span> busca rápida,{' '}
+        <span className="font-mono text-zinc-400">/</span> filtrar,{' '}
+        <span className="font-mono text-zinc-400">1-5</span> abas,{' '}
+        <span className="font-mono text-zinc-400">Esc</span> limpar • Dados salvos automaticamente no navegador
       </footer>
+
+      <Suspense fallback={null}>
+        {showQuickSearch && (
+          <QuickSearchModal
+            open={showQuickSearch}
+            onClose={() => setShowQuickSearch(false)}
+            saveData={saveData}
+            onNavigate={handleNavigate}
+            onSelectCharacter={handleQuickSelectCharacter}
+          />
+        )}
+      </Suspense>
 
       <ConfirmModal
         open={showWeeklyResetConfirm}
