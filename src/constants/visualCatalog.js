@@ -119,6 +119,34 @@ export const VISUAL_SETS = {
       },
     ],
   },
+  visual_s6: {
+    id: 'visual_s6',
+    season: 6,
+    name: '6ª Temporada Pacote Visual',
+    maxPieces: 12,
+    bonuses: [
+      {
+        pieces: 4,
+        label: 'Ataque Especial +165, Resistência a Contaminação +5.00%',
+        stats: { specialAttack: 165, contaminationResist: 5 },
+      },
+      {
+        pieces: 8,
+        label: 'Ataque +150, Resistência a Contaminação +5.00%',
+        stats: { attack: 150, contaminationResist: 5 },
+      },
+      {
+        pieces: 10,
+        label: 'Dano Crítico +8.00%, Resistência a Contaminação +5.00%',
+        stats: { critDamage: 8, contaminationResist: 5 },
+      },
+      {
+        pieces: 12,
+        label: 'Lança Infernal, dano +700, Todos os atributos +85',
+        stats: { hellSpearDamage: 700, attack: 85, defense: 85, hp: 85 },
+      },
+    ],
+  },
 };
 
 export const VISUAL_EXTRA_PROPERTY_LABELS = {
@@ -376,6 +404,58 @@ const SR_S5_PROPERTIES_BY_SLOT = {
   ],
 };
 
+// Propriedades fixas oficiais do SR 6ª Temporada (extraídas do vídeo sr s6.mkv)
+const SR_S6_PROPERTIES_BY_SLOT = {
+  elmo: [
+    { key: 'critDamage', value: 3 },
+    { key: 'defense', value: 50 },
+  ],
+  cota: [
+    { key: 'allStats', value: 17 },
+    { key: 'attack', value: 40 },
+  ],
+  calca: [
+    { key: 'hpRecovery', value: 4 },
+    { key: 'hp', value: 40 },
+  ],
+  luva: [
+    { key: 'hellSpearDamage', value: 140 },
+    { key: 'attack', value: 40 },
+  ],
+  bota: [
+    { key: 'moveSpeed', value: 2.2 },
+    { key: 'defense', value: 50 },
+  ],
+  capa: [
+    { key: 'critChance', value: 3 },
+    { key: 'attack', value: 40 },
+  ],
+  arma: [
+    { key: 'allStats', value: 30 },
+    { key: 'critDamage', value: 3 },
+  ],
+  diadema: [
+    { key: 'specialAttack', value: 85 },
+    { key: 'mpRecovery', value: 4 },
+  ],
+  mascara: [
+    { key: 'mpDrain', value: 140 },
+    { key: 'hpDrain', value: 140 },
+  ],
+  asas: [
+    { key: 'mpRecovery', value: 4 },
+    { key: 'hp', value: 40 },
+  ],
+  facas: [
+    { key: 'critChance', value: 3 },
+    { key: 'specialAttack', value: 85 },
+  ],
+  escudos: [
+    { key: 'petMpRecovery', value: 2 },
+    { key: 'hpRecovery', value: 4 },
+  ],
+};
+
 const VISUAL_SEASONS_CONFIG = [
   {
     season: 2,
@@ -400,6 +480,12 @@ const VISUAL_SEASONS_CONFIG = [
     setId: 'visual_s5',
     presetId: 'sr_s5',
     srPropertiesBySlot: SR_S5_PROPERTIES_BY_SLOT,
+  },
+  {
+    season: 6,
+    setId: 'visual_s6',
+    presetId: 'sr_s6',
+    srPropertiesBySlot: SR_S6_PROPERTIES_BY_SLOT,
   },
 ];
 
