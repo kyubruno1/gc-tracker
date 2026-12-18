@@ -939,6 +939,18 @@ const VISUAL_SLOT_DISPLAY_NAMES = {
   escudos: 'Escudos Visuais',
 };
 
+// Propriedades fixas do Visual Chase (5ª Temporada • Épico — extraídas do vídeo chaser.mkv)
+const VISUAL_CHASE_PROPERTIES_BY_SLOT = {
+  elmo: [{ key: 'hp', value: 40 }],
+  cota: [{ key: 'defense', value: 50 }],
+  calca: [{ key: 'critDamage', value: 3 }],
+  capa: [{ key: 'allStats', value: 17 }],
+  arma: [{ key: 'critDamage', value: 3 }],
+  mascara: [{ key: 'specialAttack', value: 85 }],
+  facas: [{ key: 'allStats', value: 17 }],
+  escudos: [{ key: 'critChance', value: 3 }],
+};
+
 function normalizeVisualSetSlot(slotKey) {
   if (slotKey && slotKey.startsWith('arma')) return 'arma';
   return slotKey;
@@ -987,17 +999,45 @@ export function getVisualCatalogItemsForSlot(slotKey) {
       }
     );
   }
+
+  const chaseProps = VISUAL_CHASE_PROPERTIES_BY_SLOT[normSlot];
+  if (chaseProps) {
+    items.push({
+      id: `vis_${slotKey}_chase`,
+      name: `${displayLabel} — Visual Chase (5ª Temporada)`,
+      season: 5,
+      setId: 'visual_s5',
+      tier: 'Visual Chase • 5ª Temp. Épico',
+      rarity: 'epico',
+      fixedProperties: true,
+      noBaseStats: true,
+      image: buildVisualImagePath(slotKey, 5, false),
+      stats: {},
+      properties: chaseProps,
+    });
+  }
+
   return items;
 }
 
-export const VISUAL_SET_PRESETS = VISUAL_SEASONS_CONFIG.map(({ season, presetId }) => ({
-  id: presetId,
-  name: `SR ${season}ª Temporada (Lendário)`,
-  season,
-  rarity: 'lendario',
-  pieceCount: 12,
-  description: `Conjunto completo SR ${season}ª Temporada (12 peças com arma 1ª classe)`,
-}));
+export const VISUAL_SET_PRESETS = [
+  ...VISUAL_SEASONS_CONFIG.map(({ season, presetId }) => ({
+    id: presetId,
+    name: `SR ${season}ª Temporada (Lendário)`,
+    season,
+    rarity: 'lendario',
+    pieceCount: 12,
+    description: `Conjunto completo SR ${season}ª Temporada (12 peças com arma 1ª classe)`,
+  })),
+  {
+    id: 'visual_chase',
+    name: 'Visual Chase (5ª Temporada • Épico)',
+    season: 5,
+    rarity: 'epico',
+    pieceCount: 8,
+    description: 'Conjunto Visual Chase (8 peças da 5ª Temporada: Elmo, Cota, Calças, Capa, Arma, Máscara, Facas e Escudos)',
+  },
+];
 
 const VISUAL_PRESET_SLOTS = [
   'elmo',
@@ -1015,6 +1055,16 @@ const VISUAL_PRESET_SLOTS = [
 ];
 
 export function getVisualPresetItems(presetId) {
+  if (presetId === 'visual_chase') {
+    const out = {};
+    for (const slotKey of VISUAL_PRESET_SLOTS) {
+      const list = getVisualCatalogItemsForSlot(slotKey);
+      const chaseItem = list.find((it) => it.id === `vis_${slotKey}_chase`);
+      if (chaseItem) out[slotKey] = chaseItem;
+    }
+    return out;
+  }
+
   const cfg = VISUAL_SEASONS_CONFIG.find((c) => c.presetId === presetId);
   if (!cfg) return {};
   const out = {};
