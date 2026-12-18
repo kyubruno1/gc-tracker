@@ -29,13 +29,14 @@ export function EquipmentHoverTooltip({
   const setEquippedCount = setId ? setCounts?.[setId] || 0 : 0;
 
   const fortifiable = canSlotHaveStoneAndCards(slotKey);
-  const stoneLevel = fortifiable ? Number(item.stone?.level) || 0 : 0;
-  const stoneBonus = fortifiable ? getFortificationStatBonus(slotKey, stoneLevel, rarityId) : null;
-  const stoneProp =
-    fortifiable && stoneLevel > 0
-      ? findStonePropertyById(slotKey, rarityId, item.stone?.propertyId)
-      : null;
-  const hasAncestral18 = fortifiable && rarityId === 'ancestral' && stoneLevel >= 18;
+  const hasStone =
+    fortifiable && (Boolean(item.stone && typeof item.stone === 'object') || Number(item.enhancement) > 0);
+  const stoneLevel = hasStone ? Number(item.stone?.level ?? item.enhancement) || 0 : 0;
+  const stoneBonus = hasStone ? getFortificationStatBonus(slotKey, stoneLevel, rarityId) : null;
+  const stoneProp = hasStone
+    ? findStonePropertyById(slotKey, rarityId, item.stone?.propertyId)
+    : null;
+  const hasAncestral18 = hasStone && rarityId === 'ancestral' && stoneLevel >= 18;
 
   const baseAttack = Number(item.stats?.attack) || 0;
   const baseDefense = Number(item.stats?.defense) || 0;
@@ -67,7 +68,7 @@ export function EquipmentHoverTooltip({
         {/* Cabeçalho com nome e raridade */}
         <div className="px-3.5 py-2.5 bg-[#0c1426] border-b border-zinc-800/90">
           <div className={`text-sm font-bold leading-snug ${rarityMeta.textClass}`}>
-            {stoneLevel > 0 ? `(+${stoneLevel}) ` : ''}
+            {hasStone ? `(+${stoneLevel}) ` : ''}
             {item.name}
           </div>
           <div className="mt-1 flex items-center justify-between text-xs">
