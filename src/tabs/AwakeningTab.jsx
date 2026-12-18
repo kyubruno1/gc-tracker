@@ -101,7 +101,7 @@ export function AwakeningTab({
             ))}
           </div>
           <span className="text-zinc-400 hidden lg:inline">
-            Concluir todas as etapas marca automaticamente em <strong className="text-zinc-200">Marcos</strong>.
+            Ativar qualquer etapa marca automaticamente em <strong className="text-zinc-200">Marcos</strong>.
           </span>
         </div>
       </div>
@@ -183,7 +183,7 @@ export function AwakeningTab({
                                       ? [...cur.awakening.d1Checks]
                                       : D1_STEPS.map(() => false);
                                     prevChecks[idx] = nextVal;
-                                    const allD1Done = prevChecks.every(Boolean);
+                                    const hasAnyD1 = prevChecks.some(Boolean);
                                     nextCharacters[c.id] = {
                                       ...cur,
                                       awakening: {
@@ -192,7 +192,7 @@ export function AwakeningTab({
                                       },
                                       milestones: {
                                         ...cur.milestones,
-                                        despertar1: allD1Done,
+                                        despertar1: hasAnyD1,
                                       },
                                     };
                                   }
@@ -258,7 +258,7 @@ export function AwakeningTab({
                                       ? [...cur.awakening.d2Checks]
                                       : D2_STEPS.map(() => false);
                                     prevChecks[idx] = nextVal;
-                                    const allD2Done = prevChecks.every(Boolean);
+                                    const hasAnyD2 = prevChecks.some(Boolean);
                                     nextCharacters[c.id] = {
                                       ...cur,
                                       awakening: {
@@ -267,7 +267,7 @@ export function AwakeningTab({
                                       },
                                       milestones: {
                                         ...cur.milestones,
-                                        despertar2: allD2Done,
+                                        despertar2: hasAnyD2,
                                       },
                                     };
                                   }
@@ -332,7 +332,7 @@ export function AwakeningTab({
                       ? [...prev.awakening[cKey]]
                       : trackSteps.map(() => false);
                     prevChecks[idx] = nextVal;
-                    const allTrackDone = prevChecks.every(Boolean);
+                    const hasAnyInTrack = prevChecks.some(Boolean);
 
                     return {
                       ...prev,
@@ -342,7 +342,7 @@ export function AwakeningTab({
                       },
                       milestones: {
                         ...prev.milestones,
-                        [mKey]: allTrackDone,
+                        [mKey]: hasAnyInTrack,
                       },
                     };
                   });

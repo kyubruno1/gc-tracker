@@ -219,7 +219,7 @@ export function formatAccountSummaryText(accountSummary, totalChars) {
   const lines = [
     `📊 *Grand Chase Tracker — Resumo da Conta*`,
     `• *Semanais:* ${accountSummary.weeklyCompletedChars}/${totalChars} chars (${accountSummary.totalWeeklyChecks}/${accountSummary.maxWeeklyChecks} checks • ${accountSummary.weeklyPct}%)`,
-    `• *Calculadora Void:* ${accountSummary.totalVoidBoxes} ${accountSummary.totalVoidBoxes === 1 ? 'caixa' : 'caixas'} (${accountSummary.voidReadyChars} chars ≥40 • ${accountSummary.totalVoidHalfFrags} pela metade)`,
+    `• *Calculadora Void:* ${accountSummary.totalVoidBoxes} ${accountSummary.totalVoidBoxes === 1 ? 'caixa' : 'caixas'} (${accountSummary.voidReadyChars} ${accountSummary.voidReadyChars === 1 ? 'char' : 'chars'} ≥40 • ${accountSummary.totalVoidHalfFrags} pela metade)`,
     `• *Void Set & Acc:* ${accountSummary.completedVoidPiecesAll}/${accountSummary.totalVoidPiecesAll} peças (${accountSummary.voidGearPct}%) — Set: ${accountSummary.completedVoidSetPieces}/${accountSummary.totalVoidSetPieces} (${accountSummary.fullVoidSetChars} full) | Acc: ${accountSummary.completedVoidAccPieces}/${accountSummary.totalVoidAccPieces} (${accountSummary.fullVoidAccChars} full)`,
     `• *Brincos & Recursos:* ${accountSummary.totalDimCores.toLocaleString('pt-BR')} Núcleos Dim. | ${accountSummary.totalChaosFrags.toLocaleString('pt-BR')} Frag. Caos | ${accountSummary.completeEarringChars} full brincos`,
     `• *Mains & Poder:* ★ ${accountSummary.favoritesCount} mains | ${accountSummary.chars1000kPlus} chars 1000k+ | ${accountSummary.chars1500kPlus} chars 1500k+`,

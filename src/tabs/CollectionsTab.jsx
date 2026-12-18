@@ -708,10 +708,15 @@ export function CollectionsTab({
                       onChange={(e) => setHeroEffectView(e.target.value)}
                       className="flex-1 min-w-0 bg-zinc-950 border border-zinc-700/80 rounded-lg px-2 py-1 text-xs font-bold text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
                     >
-                      <option value="lv85">Efeito de Nv. 85 ({lv85Count} Personagens)</option>
-                      <option value="awakening">Efeito de Despertar ({awakeningCount} Personagens)</option>
+                      <option value="lv85">
+                        Efeito de Nv. 85 ({lv85Count} {lv85Count === 1 ? 'Personagem' : 'Personagens'})
+                      </option>
+                      <option value="awakening">
+                        Efeito de Despertar ({awakeningCount} {awakeningCount === 1 ? 'Personagem' : 'Personagens'})
+                      </option>
                       <option value="liberation">
-                        Despertar - Efeito de Liberação ({liberationCount} Personagens)
+                        Despertar - Efeito de Liberação ({liberationCount}{' '}
+                        {liberationCount === 1 ? 'Personagem' : 'Personagens'})
                       </option>
                     </select>
                     <span className="text-[11px] font-mono text-emerald-300 font-semibold shrink-0">

@@ -33,8 +33,13 @@ export function UpgradePlannerModal({
   const [activeCategory, setActiveCategory] = useState('all');
 
   useEffect(() => {
+    if (open) {
+      setActiveCategory('all');
+    }
+  }, [open]);
+
+  useEffect(() => {
     if (!open) return;
-    setActiveCategory('all');
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
         e.preventDefault();
