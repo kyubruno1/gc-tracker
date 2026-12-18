@@ -7,9 +7,18 @@ export function useKeyboardShortcuts({
   hasActiveFilter,
   clearFilters,
   setActiveTab,
+  onToggleQuickSearch,
 }) {
   useEffect(() => {
     const onKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') {
+        if (typeof onToggleQuickSearch === 'function') {
+          e.preventDefault();
+          onToggleQuickSearch();
+        }
+        return;
+      }
+
       if (e.ctrlKey || e.metaKey || e.altKey) return;
 
       const target = e.target;
@@ -66,5 +75,5 @@ export function useKeyboardShortcuts({
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [searchInputRef, modals, hasActiveFilter, clearFilters, setActiveTab]);
+  }, [searchInputRef, modals, hasActiveFilter, clearFilters, setActiveTab, onToggleQuickSearch]);
 }
