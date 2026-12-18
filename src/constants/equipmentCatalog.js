@@ -509,3 +509,30 @@ export function getEquipmentPresetItems(presetId) {
   }
   return result;
 }
+
+/**
+ * Mapeia Brincos/Piercings da Dimensão Perfeita (Lendário) e Outro Mundo do Caos
+ * para os checkboxes correspondentes na aba Brincos/Marcos (milestones).
+ */
+export function getEarringMilestoneKey(slotKey, item) {
+  if (!item || typeof item !== 'object') return null;
+  const id = (item.id || '').toLowerCase();
+  const name = (item.name || '').toLowerCase();
+  if (slotKey === 'brinco') {
+    if (id === 'eq_brinco_outro_mundo_caos' || name.includes('outro mundo do caos')) {
+      return 'brincosCaos';
+    }
+    if (id === 'eq_brinco_dimensao_perfeita' || name.includes('dimensão perfeita')) {
+      return 'brincosLendarios';
+    }
+  }
+  if (slotKey === 'piercing') {
+    if (id === 'eq_piercing_outro_mundo_caos' || name.includes('outro mundo do caos')) {
+      return 'piercingCaos';
+    }
+    if (id === 'eq_piercing_dimensao_perfeita' || name.includes('dimensão perfeita')) {
+      return 'piercingLendarios';
+    }
+  }
+  return null;
+}

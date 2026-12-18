@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Header } from './components/layout/Header';
 import { SummaryDashboard } from './components/layout/SummaryDashboard';
 import { CloudTutorialModal } from './components/modals/CloudTutorialModal';
@@ -16,17 +16,36 @@ import { STORAGE_KEY, UI_PREFS_KEY, WEEKLY_CRITERIA_KEY } from './constants/stor
 import { useCloudSync } from './hooks/useCloudSync';
 import { useDragReorder } from './hooks/useDragReorder';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
-import { AwakeningTab } from './tabs/AwakeningTab';
-import { CharactersTab } from './tabs/CharactersTab';
-import { CollectionsTab } from './tabs/CollectionsTab';
-import { EarringsTab } from './tabs/EarringsTab';
-import { MilestonesTab } from './tabs/MilestonesTab';
-import { RunesTab } from './tabs/RunesTab';
-import { SettingsTab } from './tabs/SettingsTab';
-import { VoidAccTab } from './tabs/VoidAccTab';
-import { VoidCalcTab } from './tabs/VoidCalcTab';
-import { VoidSetTab } from './tabs/VoidSetTab';
 import { WeeklyTab } from './tabs/WeeklyTab';
+
+const AwakeningTab = lazy(() =>
+  import('./tabs/AwakeningTab').then((m) => ({ default: m.AwakeningTab }))
+);
+const CharactersTab = lazy(() =>
+  import('./tabs/CharactersTab').then((m) => ({ default: m.CharactersTab }))
+);
+const CollectionsTab = lazy(() =>
+  import('./tabs/CollectionsTab').then((m) => ({ default: m.CollectionsTab }))
+);
+const EarringsTab = lazy(() =>
+  import('./tabs/EarringsTab').then((m) => ({ default: m.EarringsTab }))
+);
+const MilestonesTab = lazy(() =>
+  import('./tabs/MilestonesTab').then((m) => ({ default: m.MilestonesTab }))
+);
+const RunesTab = lazy(() => import('./tabs/RunesTab').then((m) => ({ default: m.RunesTab })));
+const SettingsTab = lazy(() =>
+  import('./tabs/SettingsTab').then((m) => ({ default: m.SettingsTab }))
+);
+const VoidAccTab = lazy(() =>
+  import('./tabs/VoidAccTab').then((m) => ({ default: m.VoidAccTab }))
+);
+const VoidCalcTab = lazy(() =>
+  import('./tabs/VoidCalcTab').then((m) => ({ default: m.VoidCalcTab }))
+);
+const VoidSetTab = lazy(() =>
+  import('./tabs/VoidSetTab').then((m) => ({ default: m.VoidSetTab }))
+);
 import {
   calculateAwakeningWeeksRemaining,
   computeAccountSummary,
@@ -573,6 +592,13 @@ export default function App() {
       )}
 
       <main className="max-w-[1640px] w-full mx-auto px-3 sm:px-6 py-4 flex-1">
+        <Suspense
+          fallback={
+            <div className="rounded-2xl border border-zinc-800/80 bg-[#111827]/80 p-10 text-center text-sm text-zinc-400">
+              Carregando aba...
+            </div>
+          }
+        >
         {activeTab === 'settings' ? (
           <SettingsTab
             nextResetCountdown={nextResetCountdown}
@@ -744,6 +770,7 @@ export default function App() {
             )}
           </>
         )}
+        </Suspense>
       </main>
 
       <footer className="border-t border-zinc-800/80 bg-[#0d1320] py-3 px-4 text-center text-xs text-zinc-500">
