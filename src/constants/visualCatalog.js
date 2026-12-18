@@ -203,6 +203,34 @@ export const VISUAL_SETS = {
       },
     ],
   },
+  visual_s9: {
+    id: 'visual_s9',
+    season: 9,
+    name: '9ª Temporada Pacote Visual',
+    maxPieces: 12,
+    bonuses: [
+      {
+        pieces: 4,
+        label: 'Ataque +300, Resistência a Contaminação +2.50%',
+        stats: { attack: 300, contaminationResist: 2.5 },
+      },
+      {
+        pieces: 8,
+        label: 'Ataque Especial +400, Resistência a Contaminação +2.50%',
+        stats: { specialAttack: 400, contaminationResist: 2.5 },
+      },
+      {
+        pieces: 10,
+        label: 'Recuperação de MP/AP +5.00%, Resistência a Contaminação +2.50%',
+        stats: { mpRecovery: 5, contaminationResist: 2.5 },
+      },
+      {
+        pieces: 12,
+        label: 'Dano Crítico +10.00%, Resistência a Contaminação +2.50%',
+        stats: { critDamage: 10, contaminationResist: 2.5 },
+      },
+    ],
+  },
 };
 
 export const VISUAL_EXTRA_PROPERTY_LABELS = {
@@ -616,6 +644,58 @@ const SR_S8_PROPERTIES_BY_SLOT = {
   ],
 };
 
+// Propriedades fixas oficiais do SR 9ª Temporada (extraídas do vídeo sr s9.mkv)
+const SR_S9_PROPERTIES_BY_SLOT = {
+  elmo: [
+    { key: 'hpDrain', value: 140 },
+    { key: 'hp', value: 40 },
+  ],
+  cota: [
+    { key: 'attack', value: 40 },
+    { key: 'critChance', value: 3 },
+  ],
+  calca: [
+    { key: 'moveSpeed', value: 2.2 },
+    { key: 'specialAttack', value: 85 },
+  ],
+  luva: [
+    { key: 'specialAttack', value: 85 },
+    { key: 'petMpRecovery', value: 2 },
+  ],
+  bota: [
+    { key: 'mpRecovery', value: 4 },
+    { key: 'attack', value: 40 },
+  ],
+  capa: [
+    { key: 'hp', value: 40 },
+    { key: 'mpDrain', value: 140 },
+  ],
+  arma: [
+    { key: 'specialAttack', value: 85 },
+    { key: 'critDamage', value: 3 },
+  ],
+  diadema: [
+    { key: 'attack', value: 40 },
+    { key: 'critDamage', value: 3 },
+  ],
+  mascara: [
+    { key: 'attack', value: 40 },
+    { key: 'critChance', value: 3 },
+  ],
+  asas: [
+    { key: 'critDamage', value: 3 },
+    { key: 'mpRecovery', value: 4 },
+  ],
+  facas: [
+    { key: 'allStats', value: 17 },
+    { key: 'hpRecovery', value: 4 },
+  ],
+  escudos: [
+    { key: 'hellSpearDamage', value: 140 },
+    { key: 'defense', value: 50 },
+  ],
+};
+
 const VISUAL_SEASONS_CONFIG = [
   {
     season: 2,
@@ -658,6 +738,12 @@ const VISUAL_SEASONS_CONFIG = [
     setId: 'visual_s8',
     presetId: 'sr_s8',
     srPropertiesBySlot: SR_S8_PROPERTIES_BY_SLOT,
+  },
+  {
+    season: 9,
+    setId: 'visual_s9',
+    presetId: 'sr_s9',
+    srPropertiesBySlot: SR_S9_PROPERTIES_BY_SLOT,
   },
 ];
 
