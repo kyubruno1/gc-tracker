@@ -1206,8 +1206,30 @@ export function CharactersTab({
                   <div className="flex flex-col gap-2 self-center md:self-start">
                     {VISUAL_RIGHT_ROWS.map((row, rowIdx) => (
                       <div key={rowIdx} className="grid grid-cols-2 gap-2">
-                        {row.map((slot, colIdx) =>
-                          slot ? (
+                        {row.map((slot, colIdx) => {
+                          if (!slot) {
+                            return (
+                              <div
+                                key={`empty-${rowIdx}-${colIdx}`}
+                                aria-hidden="true"
+                                className="w-[68px] h-[56px] sm:w-[76px] sm:h-[60px]"
+                              />
+                            );
+                          }
+                          const isDisabledVisualWeapon =
+                            slot.key === 'arma2' || slot.key === 'arma3' || slot.key === 'arma4';
+                          if (isDisabledVisualWeapon) {
+                            return (
+                              <EquipmentSlotButton
+                                key={slot.key}
+                                slotKey={slot.key}
+                                label={slot.label}
+                                compact
+                                disabled
+                              />
+                            );
+                          }
+                          return (
                             <EquipmentSlotButton
                               key={slot.key}
                               slotKey={slot.key}
@@ -1223,14 +1245,8 @@ export function CharactersTab({
                                 openPicker('visual', slot.key, slot.label, activeSlotMap[slot.key])
                               }
                             />
-                          ) : (
-                            <div
-                              key={`empty-${rowIdx}-${colIdx}`}
-                              aria-hidden="true"
-                              className="w-[68px] h-[56px] sm:w-[76px] sm:h-[60px]"
-                            />
-                          )
-                        )}
+                          );
+                        })}
                       </div>
                     ))}
                   </div>

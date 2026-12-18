@@ -556,8 +556,9 @@ export function calculateCharacterStats(
     }
   }
   if (charState.visual && typeof charState.visual === 'object') {
-    for (const item of Object.values(charState.visual)) {
+    for (const [slotKey, item] of Object.entries(charState.visual)) {
       if (!item || typeof item !== 'object') continue;
+      if (slotKey === 'arma2' || slotKey === 'arma3' || slotKey === 'arma4') continue;
       equippedCount += 1;
       const visStats = extractVisualItemStats(item);
       for (const [key, val] of Object.entries(visStats)) {

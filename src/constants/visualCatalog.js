@@ -291,6 +291,7 @@ export function calculateVisualSetEffects(visualMap) {
   if (visualMap && typeof visualMap === 'object') {
     for (const [slotKey, item] of Object.entries(visualMap)) {
       if (!item || typeof item !== 'object') continue;
+      if (slotKey === 'arma2' || slotKey === 'arma3' || slotKey === 'arma4') continue;
       const setId = inferVisualSetId(item);
       if (!setId) continue;
       const normSlot = normalizeVisualSetSlot(slotKey);
