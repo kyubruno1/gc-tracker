@@ -259,6 +259,34 @@ export const VISUAL_SETS = {
       },
     ],
   },
+  visual_s11: {
+    id: 'visual_s11',
+    season: 11,
+    name: '11ª Temporada Pacote Visual',
+    maxPieces: 12,
+    bonuses: [
+      {
+        pieces: 4,
+        label: 'Ataque +400, Resistência a Contaminação +2.50%',
+        stats: { attack: 400, contaminationResist: 2.5 },
+      },
+      {
+        pieces: 8,
+        label: 'Recuperação de MP/AP +5.00%, Resistência a Contaminação +2.50%',
+        stats: { mpRecovery: 5, contaminationResist: 2.5 },
+      },
+      {
+        pieces: 10,
+        label: 'Acerto Crítico +1.00%, Resistência a Contaminação +5.00%',
+        stats: { critChance: 1, contaminationResist: 5 },
+      },
+      {
+        pieces: 12,
+        label: 'Dano Crítico +8.00%, Ataque Especial +400',
+        stats: { critDamage: 8, specialAttack: 400 },
+      },
+    ],
+  },
 };
 
 export const VISUAL_EXTRA_PROPERTY_LABELS = {
@@ -776,6 +804,58 @@ const SR_S10_PROPERTIES_BY_SLOT = {
   ],
 };
 
+// Propriedades fixas do SR 11ª Temporada (extraídas do vídeo sr s11.mkv)
+const SR_S11_PROPERTIES_BY_SLOT = {
+  elmo: [
+    { key: 'hp', value: 40 },
+    { key: 'critChance', value: 3 },
+  ],
+  cota: [
+    { key: 'hellSpearDamage', value: 140 },
+    { key: 'critDamage', value: 3 },
+  ],
+  calca: [
+    { key: 'moveSpeed', value: 2.2 },
+    { key: 'critChance', value: 3 },
+  ],
+  luva: [
+    { key: 'allStats', value: 17 },
+    { key: 'critDamage', value: 3 },
+  ],
+  bota: [
+    { key: 'defense', value: 50 },
+    { key: 'specialAttack', value: 85 },
+  ],
+  capa: [
+    { key: 'attack', value: 40 },
+    { key: 'mpRecovery', value: 4 },
+  ],
+  arma: [
+    { key: 'allStats', value: 30 },
+    { key: 'attack', value: 40 },
+  ],
+  diadema: [
+    { key: 'attack', value: 40 },
+    { key: 'critChance', value: 3 },
+  ],
+  mascara: [
+    { key: 'attack', value: 40 },
+    { key: 'critDamage', value: 3 },
+  ],
+  asas: [
+    { key: 'mpRecovery', value: 4 },
+    { key: 'critDamage', value: 3 },
+  ],
+  facas: [
+    { key: 'specialAttack', value: 85 },
+    { key: 'critChance', value: 3 },
+  ],
+  escudos: [
+    { key: 'hpRecovery', value: 4 },
+    { key: 'critDamage', value: 3 },
+  ],
+};
+
 const VISUAL_SEASONS_CONFIG = [
   {
     season: 2,
@@ -830,6 +910,13 @@ const VISUAL_SEASONS_CONFIG = [
     setId: 'visual_s10',
     presetId: 'sr_s10',
     srPropertiesBySlot: SR_S10_PROPERTIES_BY_SLOT,
+    hasNonSrImage: false,
+  },
+  {
+    season: 11,
+    setId: 'visual_s11',
+    presetId: 'sr_s11',
+    srPropertiesBySlot: SR_S11_PROPERTIES_BY_SLOT,
     hasNonSrImage: false,
   },
 ];
