@@ -367,5 +367,30 @@ describe('visualCatalog (SR 2ª Temporada & Pacote Visual por Temporada)', () =>
     expect(res.statusBonuses.hellSpearDamage).toBe(1000);
     expect(res.statusBonuses.contaminationResist).toBe(7.5); // 2.5 + 2.5 + 2.5
   });
+
+  it('builds SR 8ª Temporada 12-piece preset with exact item properties and full visual_s8 set bonus', () => {
+    const preset = getVisualPresetItems('sr_s8');
+    expect(Object.keys(preset)).toHaveLength(12);
+
+    // Arma SR S8: Ataque +40 + Todos os atributos +30 => attack 70, defense 30, hp 30
+    const armaStats = extractVisualItemStats(preset.arma1);
+    expect(armaStats.attack).toBe(70);
+    expect(armaStats.defense).toBe(30);
+    expect(armaStats.hp).toBe(30);
+
+    // Luvas SR S8: Acerto Crítico +2.5% + Ataque Especial +85
+    const luvaStats = extractVisualItemStats(preset.luva);
+    expect(luvaStats.critChance).toBe(2.5);
+    expect(luvaStats.specialAttack).toBe(85);
+
+    // Full 12-piece 8ª Temporada Pacote Visual set bonus
+    const res = calculateVisualSetEffects(preset);
+    expect(res.counts.visual_s8).toBe(12);
+    expect(res.statusBonuses.critDamage).toBe(6);
+    expect(res.statusBonuses.petMpRecovery).toBe(8);
+    expect(res.statusBonuses.specialAttack).toBe(700);
+    expect(res.statusBonuses.critChance).toBe(3);
+    expect(res.statusBonuses.contaminationResist).toBe(10); // 2.5 * 4
+  });
 });
 
