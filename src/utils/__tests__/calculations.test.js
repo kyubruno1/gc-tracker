@@ -274,7 +274,7 @@ describe('calculations utilities', () => {
     });
   });
 
-  it('aggregates shared Title slot, Visual traje/arma1-4 slots, and extended status attributes', () => {
+  it('aggregates shared Title slot, Visual traje/arma1 slots, ignores disabled arma2-4, and extended status attributes', () => {
     const initial = createInitialData(Date.UTC(2026, 11, 10, 12, 0, 0));
     const elesis = initial.characters.elesis;
     elesis.title = {
@@ -297,7 +297,7 @@ describe('calculations utilities', () => {
 
     const stats = calculateCharacterStats(elesis, 'MP');
     expect(stats.attack).toBe(2550);
-    expect(stats.specialAttack).toBe(300);
+    expect(stats.specialAttack).toBe(0);
     expect(stats.critChance).toBeCloseTo(2.2);
     expect(stats.bossDmg).toBe(10);
     expect(stats.bossDmgReduction).toBe(5);
@@ -306,7 +306,7 @@ describe('calculations utilities', () => {
     expect(stats.petMpRecovery).toBe(12);
     expect(stats.moveSpeed).toBe(8);
     expect(stats.counterMpCostReduction).toBe(15);
-    expect(stats.equippedCount).toBe(4);
+    expect(stats.equippedCount).toBe(3);
     expect(stats.totalAttack).toBeGreaterThan(0);
   });
 
