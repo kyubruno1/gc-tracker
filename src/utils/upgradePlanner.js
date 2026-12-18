@@ -164,7 +164,7 @@ export function analyzeCharacterUpgrades(
       charactersState
     );
     const deltaTotalAttack = (nextStats.totalAttack || 0) - baseTotalAttack;
-    if (deltaTotalAttack <= 0) return;
+    if (deltaTotalAttack <= 0 && !meta.allowZeroAtDelta) return;
 
     const deltaPct =
       baseTotalAttack > 0 ? Math.round((deltaTotalAttack / baseTotalAttack) * 1000) / 10 : 0;
@@ -629,13 +629,186 @@ export function analyzeCharacterUpgrades(
     );
   }
 
-  // 8. RUNAS — Conjunto de Destruição (+18.8% Dano Crítico) + Fortalecer runas equipadas para +10
+  // 8. RUNAS — Combos com Raiva (2× Raiva BiS, 1× Raiva + Destruição/Caçada/Punição/Firmeza) + Destruição + +10
   const runeItems = Array.isArray(charState?.runeItems)
     ? charState.runeItems
     : [null, null, null, null, null];
-  const destructionCount = runeItems.filter((r) => r && r.setId === 'destruicao').length;
-  if (destructionCount < 3) {
-    const needed = 3 - destructionCount;
+
+  const countRuneSet = (setId) => runeItems.filter((r) => r && r.setId === setId).length;
+  const raivaCount = countRuneSet('raiva');
+  const destruicaoCount = countRuneSet('destruicao');
+  const cacadaCount = countRuneSet('cacada');
+  const punicaoCount = countRuneSet('punicao');
+  const firmezaCount = countRuneSet('firmeza');
+
+  const RUNE_SET_LABELS = {
+    raiva: 'Raiva',
+    destruicao: 'Destruição',
+    cacada: 'Caçada',
+    punicao: 'Punição',
+    firmeza: 'Firmeza',
+  };
+
+  /**
+   * Aplica um plano de conjuntos nas 5 runas (ex.: [{ setId: 'raiva', count: 4 }]),
+   * preservando atributos/nível das runas já equipadas e mantendo livres os slots restantes.
+   */
+  const applyRuneSetPlan = (draft, plan) => {
+    const nextRunes = Array.isArray(draft.runeItems)
+      ? [...draft.runeItems]
+      : [null, null, null, null, null];
+    while (nextRunes.length < 5) nextRunes.push(null);
+
+    const lockedSlots = new Set();
+    const neededBySet = plan.map((p) => ({ ...p }));
+
+    // 1) Mantém slots que já pertencem a algum conjunto desejado
+    for (const entry of neededBySet) {
+      for (let i = 0; i < 5 && entry.count > 0; i += 1) {
+        if (!lockedSlots.has(i) && nextRunes[i]?.setId === entry.setId) {
+          lockedSlots.add(i);
+          entry.count -= 1;
+        }
+      }
+    }
+
+    // 2) Preenche o restante preferindo slots já equipados (para preservar stats) ou vazios
+    for (const entry of neededBySet) {
+      const label = RUNE_SET_LABELS[entry.setId] || entry.setId;
+      for (let i = 0; i < 5 && entry.count > 0; i += 1) {
+        if (lockedSlots.has(i)) continue;
+        if (nextRunes[i]) {
+          nextRunes[i] = { ...nextRunes[i], setId: entry.setId };
+        } else {
+          nextRunes[i] = {
+            id: `sim_rune_${entry.setId}_${i}`,
+            name: `Runa ${label}`,
+            setId: entry.setId,
+            rarity: 'lendario',
+            tier: 'T4',
+            level: 0,
+            primaryStat: null,
+            secondaries: [],
+          };
+        }
+        lockedSlots.add(i);
+        entry.count -= 1;
+      }
+    }
+
+    draft.runeItems = nextRunes;
+    return draft;
+  };
+
+  // 2× Raiva (4 peças) + 1 Runa Livre — BiS de dano real in-game
+  if (raivaCount < 4) {
+    evaluate(
+      {
+        id: 'rune_combo_2x_raiva',
+        category: 'runes',
+        tag: 'BiS Dano',
+        title: 'Combo 2× Raiva (4p) + 1 Runa Livre',
+        description:
+          'Ativa 2 conjuntos de Raiva (+10% de dano real em missão) e deixa 1 slot livre para sua runa com melhores status.',
+        inGameEffectLabel: '+10% Dano in-game',
+        allowZeroAtDelta: true,
+        isBundle: true,
+      },
+      (draft) => applyRuneSetPlan(draft, [{ setId: 'raiva', count: 4 }])
+    );
+  }
+
+  // 1× Raiva (2p) + Destruição (3p) — Híbrido AT + Dano in-game
+  if (!(raivaCount >= 2 && destruicaoCount >= 3)) {
+    evaluate(
+      {
+        id: 'rune_combo_raiva_destruicao',
+        category: 'runes',
+        tag: 'Híbrido',
+        title: 'Combo 1× Raiva (2p) + Destruição (3p)',
+        description:
+          'Combina +5% de dano em missão (Raiva 2p) com +18.80% de Dano Crítico no Status (Destruição 3p).',
+        inGameEffectLabel: '+5% Dano in-game',
+        allowZeroAtDelta: true,
+        isBundle: true,
+      },
+      (draft) =>
+        applyRuneSetPlan(draft, [
+          { setId: 'raiva', count: 2 },
+          { setId: 'destruicao', count: 3 },
+        ])
+    );
+  }
+
+  // 1× Raiva (2p) + Caçada (3p) — Dano constante + Burst (>80% HP)
+  if (!(raivaCount >= 2 && cacadaCount >= 3)) {
+    evaluate(
+      {
+        id: 'rune_combo_raiva_cacada',
+        category: 'runes',
+        tag: 'Burst',
+        title: 'Combo 1× Raiva (2p) + Caçada (3p)',
+        description:
+          'Combina +5% de dano constante (Raiva 2p) com +10% de dano em inimigos acima de 80% de HP (Caçada 3p).',
+        inGameEffectLabel: '+5% Dano • +10% (>80% HP)',
+        allowZeroAtDelta: true,
+        isBundle: true,
+      },
+      (draft) =>
+        applyRuneSetPlan(draft, [
+          { setId: 'raiva', count: 2 },
+          { setId: 'cacada', count: 3 },
+        ])
+    );
+  }
+
+  // 1× Raiva (2p) + Punição (3p) — Dano constante + Execução (<30% HP)
+  if (!(raivaCount >= 2 && punicaoCount >= 3)) {
+    evaluate(
+      {
+        id: 'rune_combo_raiva_punicao',
+        category: 'runes',
+        tag: 'Execução',
+        title: 'Combo 1× Raiva (2p) + Punição (3p)',
+        description:
+          'Combina +5% de dano constante (Raiva 2p) com +10% de dano em chefes abaixo de 30% de HP (Punição 3p).',
+        inGameEffectLabel: '+5% Dano • +10% (<30% HP)',
+        allowZeroAtDelta: true,
+        isBundle: true,
+      },
+      (draft) =>
+        applyRuneSetPlan(draft, [
+          { setId: 'raiva', count: 2 },
+          { setId: 'punicao', count: 3 },
+        ])
+    );
+  }
+
+  // 1× Raiva (2p) + Firmeza (2p) + 1 Runa Livre — Harrier / Contaminação
+  if (!(raivaCount >= 2 && firmezaCount >= 2)) {
+    evaluate(
+      {
+        id: 'rune_combo_raiva_firmeza',
+        category: 'runes',
+        tag: 'Harrier',
+        title: 'Combo 1× Raiva (2p) + Firmeza (2p) + 1 Livre',
+        description:
+          'Combina +5% de dano em missão (Raiva 2p) com +2.50% Resistência a Contaminação no Status (Firmeza 2p) e 1 slot livre.',
+        inGameEffectLabel: '+5% Dano • +2.5% Contam.',
+        allowZeroAtDelta: true,
+        isBundle: true,
+      },
+      (draft) =>
+        applyRuneSetPlan(draft, [
+          { setId: 'raiva', count: 2 },
+          { setId: 'firmeza', count: 2 },
+        ])
+    );
+  }
+
+  // Destruição (3p) isolado (caso o jogador queira apenas subir AT no Status)
+  if (destruicaoCount < 3) {
+    const needed = 3 - destruicaoCount;
     evaluate(
       {
         id: 'rune_set_destruicao',
@@ -643,35 +816,7 @@ export function analyzeCharacterUpgrades(
         title: 'Ativar Conjunto de Runa Destruição (3p)',
         description: `Ajusta ${needed} slot(s) de runa para o conjunto Destruição (+18.80% Dano Crítico no status).`,
       },
-      (draft) => {
-        const nextRunes = Array.isArray(draft.runeItems)
-          ? [...draft.runeItems]
-          : [null, null, null, null, null];
-        let remaining = needed;
-        for (let i = 0; i < 5 && remaining > 0; i += 1) {
-          if (!nextRunes[i]) {
-            nextRunes[i] = {
-              id: `sim_rune_${i}`,
-              name: 'Runa Destruição',
-              setId: 'destruicao',
-              rarity: 'lendario',
-              tier: 'T4',
-              level: 0,
-              primaryStat: null,
-              secondaries: [],
-            };
-            remaining -= 1;
-          }
-        }
-        for (let i = 0; i < 5 && remaining > 0; i += 1) {
-          if (nextRunes[i] && nextRunes[i].setId !== 'destruicao') {
-            nextRunes[i] = { ...nextRunes[i], setId: 'destruicao' };
-            remaining -= 1;
-          }
-        }
-        draft.runeItems = nextRunes;
-        return draft;
-      }
+      (draft) => applyRuneSetPlan(draft, [{ setId: 'destruicao', count: 3 }])
     );
   }
 

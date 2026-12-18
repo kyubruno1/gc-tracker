@@ -185,6 +185,11 @@ export function UpgradePlannerModal({
                       >
                         {badge.label}
                       </span>
+                      {item.tag && (
+                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border bg-amber-500/20 text-amber-200 border-amber-400/55">
+                          {item.tag}
+                        </span>
+                      )}
                       <span className="text-sm font-bold text-zinc-100">{item.title}</span>
                     </div>
 
@@ -210,15 +215,35 @@ export function UpgradePlannerModal({
 
                   <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-2 shrink-0 border-t sm:border-t-0 border-zinc-800/80 pt-2.5 sm:pt-0">
                     <div className="text-left sm:text-right">
-                      <div className="text-base font-extrabold font-mono text-emerald-300">
-                        +{item.deltaTotalAttack.toLocaleString('pt-BR')} AT
-                      </div>
-                      <div className="text-[11px] font-mono text-zinc-400">
-                        +{item.deltaPct.toFixed(1)}% • Novo:{' '}
-                        <span className="text-zinc-200">
-                          {item.nextTotalAttack.toLocaleString('pt-BR')}
-                        </span>
-                      </div>
+                      {item.deltaTotalAttack > 0 ? (
+                        <>
+                          <div className="text-base font-extrabold font-mono text-emerald-300">
+                            +{item.deltaTotalAttack.toLocaleString('pt-BR')} AT
+                          </div>
+                          {item.inGameEffectLabel && (
+                            <div className="text-[11px] font-bold text-amber-300">
+                              {item.inGameEffectLabel}
+                            </div>
+                          )}
+                          <div className="text-[11px] font-mono text-zinc-400">
+                            +{item.deltaPct.toFixed(1)}% • Novo:{' '}
+                            <span className="text-zinc-200">
+                              {item.nextTotalAttack.toLocaleString('pt-BR')}
+                            </span>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div className="text-sm font-extrabold text-amber-300">
+                            {item.inGameEffectLabel || 'Efeito in-game'}
+                          </div>
+                          <div className="text-[11px] font-mono text-zinc-400">
+                            {item.deltaTotalAttack < 0
+                              ? `${item.deltaTotalAttack.toLocaleString('pt-BR')} AT no status`
+                              : 'Dano real em missão'}
+                          </div>
+                        </>
+                      )}
                     </div>
 
                     <button
