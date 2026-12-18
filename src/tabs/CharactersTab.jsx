@@ -1248,30 +1248,46 @@ export function CharactersTab({
                             Equipar Pacote Visual
                           </div>
                         </div>
-                        <div className="p-2 space-y-1 max-h-96 overflow-y-auto">
-                          {VISUAL_SET_PRESETS.map((preset) => {
-                            const rMeta = getEquipmentRarityMeta(preset.rarity);
+                        <div className="p-2 space-y-2 max-h-96 overflow-y-auto">
+                          {[
+                            { key: 'mix', label: 'Combinações Meta (Mix S8 + S9 + S11)' },
+                            { key: 'full', label: 'Pacotes Completos' },
+                          ].map((section) => {
+                            const sectionPresets = VISUAL_SET_PRESETS.filter(
+                              (p) => (p.group || 'full') === section.key
+                            );
+                            if (sectionPresets.length === 0) return null;
                             return (
-                              <button
-                                key={preset.id}
-                                type="button"
-                                onClick={() => handleEquipVisualPreset(preset.id)}
-                                className="w-full text-left px-3 py-2 rounded-lg border border-zinc-800/80 bg-zinc-950/75 hover:bg-zinc-900 hover:border-purple-500/50 transition-colors"
-                              >
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className={`text-sm font-bold truncate ${rMeta.textClass}`}>
-                                    {preset.name}
-                                  </span>
-                                  <span
-                                    className={`text-[10px] font-mono px-1.5 py-0.5 rounded border shrink-0 ${rMeta.badgeClass}`}
-                                  >
-                                    {preset.pieceCount}p
-                                  </span>
+                              <div key={section.key} className="space-y-1">
+                                <div className="px-1.5 pt-1 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                                  {section.label}
                                 </div>
-                                <div className="text-[11px] text-zinc-400 mt-0.5">
-                                  {preset.description}
-                                </div>
-                              </button>
+                                {sectionPresets.map((preset) => {
+                                  const rMeta = getEquipmentRarityMeta(preset.rarity);
+                                  return (
+                                    <button
+                                      key={preset.id}
+                                      type="button"
+                                      onClick={() => handleEquipVisualPreset(preset.id)}
+                                      className="w-full text-left px-3 py-2 rounded-lg border border-zinc-800/80 bg-zinc-950/75 hover:bg-zinc-900 hover:border-purple-500/50 transition-colors"
+                                    >
+                                      <div className="flex items-center justify-between gap-2">
+                                        <span className={`text-xs sm:text-sm font-bold truncate ${rMeta.textClass}`}>
+                                          {preset.name}
+                                        </span>
+                                        <span
+                                          className={`text-[10px] font-mono px-1.5 py-0.5 rounded border shrink-0 ${rMeta.badgeClass}`}
+                                        >
+                                          {preset.stage || `${preset.pieceCount}p`}
+                                        </span>
+                                      </div>
+                                      <div className="text-[11px] text-zinc-400 mt-0.5">
+                                        {preset.description}
+                                      </div>
+                                    </button>
+                                  );
+                                })}
+                              </div>
                             );
                           })}
                         </div>

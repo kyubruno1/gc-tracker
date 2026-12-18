@@ -1179,12 +1179,257 @@ export function getVisualCatalogItemsForSlot(slotKey) {
     });
   }
 
+  // Peças especiais do Passe Chase usadas nas combinações Endgame (Dano Crítico +3%)
+  if (slotKey === 'elmo') {
+    items.push({
+      id: 'vis_elmo_s8_pass',
+      name: 'Elmo Visual — Passe Chase (8ª Temporada)',
+      season: 8,
+      setId: 'visual_s8',
+      tier: '8ª Temp. • Passe Chase',
+      rarity: 'lendario',
+      fixedProperties: true,
+      noBaseStats: true,
+      image: buildVisualImagePath('elmo', 8, true),
+      stats: {},
+      properties: [{ key: 'critDamage', value: 3 }],
+    });
+  }
+  if (slotKey === 'facas') {
+    items.push({
+      id: 'vis_facas_s9_pass',
+      name: 'Facas Visuais — Passe Chase (9ª Temporada)',
+      season: 9,
+      setId: 'visual_s9',
+      tier: '9ª Temp. • Passe Chase',
+      rarity: 'lendario',
+      fixedProperties: true,
+      noBaseStats: true,
+      image: buildVisualImagePath('facas', 9, true),
+      stats: {},
+      properties: [{ key: 'critDamage', value: 3 }],
+    });
+  }
+
   return items;
 }
 
+// Combinações Meta (Mix 4p S8 + 4p S9 + 4p S11 — Mid~Late e Endgame)
+export const VISUAL_MIX_PRESETS = [
+  {
+    id: 'mix_universal_midlate',
+    group: 'mix',
+    stage: 'Mid~Late',
+    name: 'Mix Universal (8p Crítico)',
+    rarity: 'lendario',
+    pieceCount: 12,
+    description: '4p S8 + 4p S9 + 4p S11 • Crít 23.5% | Dano Crít 12% | MP 4%',
+    slots: {
+      elmo: 'vis_elmo_s11_sr',
+      cota: 'vis_cota_s9_sr',
+      calca: 'vis_calca_s11_sr',
+      luva: 'vis_luva_s8_sr',
+      bota: 'vis_bota_s8_sr',
+      capa: 'vis_capa_s8_sr',
+      diadema: 'vis_diadema_s11_sr',
+      mascara: 'vis_mascara_s9_sr',
+      asas: 'vis_asas_s9_sr',
+      facas: 'vis_facas_s11_sr',
+      escudos: 'vis_escudos_s8_sr',
+      arma1: 'vis_arma1_s9_sr',
+    },
+  },
+  {
+    id: 'mix_late_cd',
+    group: 'mix',
+    stage: 'Late Game',
+    name: 'Mix Late (6p Crít / Dano Crít)',
+    rarity: 'lendario',
+    pieceCount: 12,
+    description: '4p S8 + 4p S9 + 4p S11 • Crít 18% | Dano Crít 18% | MP 4%',
+    slots: {
+      elmo: 'vis_elmo_s11_sr',
+      cota: 'vis_cota_s9_sr',
+      calca: 'vis_calca_s11_sr',
+      luva: 'vis_luva_s11_sr',
+      bota: 'vis_bota_s8_sr',
+      capa: 'vis_capa_s8_sr',
+      diadema: 'vis_diadema_s9_sr',
+      mascara: 'vis_mascara_s8_sr',
+      asas: 'vis_asas_s9_sr',
+      facas: 'vis_facas_s11_sr',
+      escudos: 'vis_escudos_s8_sr',
+      arma1: 'vis_arma1_s9_sr',
+    },
+  },
+  {
+    id: 'mix_late_mpr',
+    group: 'mix',
+    stage: 'Late Game',
+    name: 'Mix Late (6p Crít / Rec. MP)',
+    rarity: 'lendario',
+    pieceCount: 12,
+    description: '4p S8 + 4p S9 + 4p S11 • Crít 17.5% | Dano Crít 9% | MP 16%',
+    slots: {
+      elmo: 'vis_elmo_s11_sr',
+      cota: 'vis_cota_s9_sr',
+      calca: 'vis_calca_s8_sr',
+      luva: 'vis_luva_s8_sr',
+      bota: 'vis_bota_s9_sr',
+      capa: 'vis_capa_s11_sr',
+      diadema: 'vis_diadema_s11_sr',
+      mascara: 'vis_mascara_s8_sr',
+      asas: 'vis_asas_s9_sr',
+      facas: 'vis_facas_s11_sr',
+      escudos: 'vis_escudos_s8_sr',
+      arma1: 'vis_arma1_s9_sr',
+    },
+  },
+  {
+    id: 'mix_endgame_nopass_cd',
+    group: 'mix',
+    stage: 'Endgame',
+    name: 'Mix Endgame s/ Passe (4p Crít / DC)',
+    rarity: 'lendario',
+    pieceCount: 12,
+    description: '4p S8 + 4p S9 + 4p S11 • Crít 12% | Dano Crít 21% | MP 8%',
+    slots: {
+      elmo: 'vis_elmo_s11_sr',
+      cota: 'vis_cota_s11_sr',
+      calca: 'vis_calca_s8_sr',
+      luva: 'vis_luva_s11_sr',
+      bota: 'vis_bota_s8_sr',
+      capa: 'vis_capa_s8_sr',
+      diadema: 'vis_diadema_s9_sr',
+      mascara: 'vis_mascara_s9_sr',
+      asas: 'vis_asas_s9_sr',
+      facas: 'vis_facas_s11_sr',
+      escudos: 'vis_escudos_s8_sr',
+      arma1: 'vis_arma1_s9_sr',
+    },
+  },
+  {
+    id: 'mix_endgame_nopass_mpr',
+    group: 'mix',
+    stage: 'Endgame',
+    name: 'Mix Endgame s/ Passe (4p Crít / MP)',
+    rarity: 'lendario',
+    pieceCount: 12,
+    description: '4p S8 + 4p S9 + 4p S11 • Crít 11.5% | Dano Crít 12% | MP 20%',
+    slots: {
+      elmo: 'vis_elmo_s11_sr',
+      cota: 'vis_cota_s11_sr',
+      calca: 'vis_calca_s8_sr',
+      luva: 'vis_luva_s8_sr',
+      bota: 'vis_bota_s9_sr',
+      capa: 'vis_capa_s11_sr',
+      diadema: 'vis_diadema_s8_sr',
+      mascara: 'vis_mascara_s9_sr',
+      asas: 'vis_asas_s9_sr',
+      facas: 'vis_facas_s11_sr',
+      escudos: 'vis_escudos_s8_sr',
+      arma1: 'vis_arma1_s9_sr',
+    },
+  },
+  {
+    id: 'mix_endgame_pass_3cc_cd',
+    group: 'mix',
+    stage: 'Endgame',
+    name: 'Mix Endgame c/ Passe (3p Crít / DC)',
+    rarity: 'lendario',
+    pieceCount: 12,
+    description: '4p S8 + 4p S9 + 4p S11 • Crít 9% | Dano Crít 24% | MP 8%',
+    slots: {
+      elmo: 'vis_elmo_s8_pass',
+      cota: 'vis_cota_s11_sr',
+      calca: 'vis_calca_s8_sr',
+      luva: 'vis_luva_s11_sr',
+      bota: 'vis_bota_s8_sr',
+      capa: 'vis_capa_s8_sr',
+      diadema: 'vis_diadema_s9_sr',
+      mascara: 'vis_mascara_s9_sr',
+      asas: 'vis_asas_s9_sr',
+      facas: 'vis_facas_s11_sr',
+      escudos: 'vis_escudos_s11_sr',
+      arma1: 'vis_arma1_s9_sr',
+    },
+  },
+  {
+    id: 'mix_endgame_pass_3cc_mpr',
+    group: 'mix',
+    stage: 'Endgame',
+    name: 'Mix Endgame c/ Passe (3p Crít / MP)',
+    rarity: 'lendario',
+    pieceCount: 12,
+    description: '4p S8 + 4p S9 + 4p S11 • Crít 8.5% | Dano Crít 15% | MP 20%',
+    slots: {
+      elmo: 'vis_elmo_s8_pass',
+      cota: 'vis_cota_s9_sr',
+      calca: 'vis_calca_s8_sr',
+      luva: 'vis_luva_s8_sr',
+      bota: 'vis_bota_s9_sr',
+      capa: 'vis_capa_s11_sr',
+      diadema: 'vis_diadema_s8_sr',
+      mascara: 'vis_mascara_s11_sr',
+      asas: 'vis_asas_s9_sr',
+      facas: 'vis_facas_s11_sr',
+      escudos: 'vis_escudos_s11_sr',
+      arma1: 'vis_arma1_s9_sr',
+    },
+  },
+  {
+    id: 'mix_endgame_pass_0cc_cd',
+    group: 'mix',
+    stage: 'Endgame',
+    name: 'Mix Endgame c/ Passe (0p Crít / DC Máx.)',
+    rarity: 'lendario',
+    pieceCount: 12,
+    description: '4p S8 + 4p S9 + 4p S11 • Dano Crít 30% | MP 12% (BiS DC)',
+    slots: {
+      elmo: 'vis_elmo_s8_pass',
+      cota: 'vis_cota_s11_sr',
+      calca: 'vis_calca_s8_sr',
+      luva: 'vis_luva_s11_sr',
+      bota: 'vis_bota_s8_sr',
+      capa: 'vis_capa_s11_sr',
+      diadema: 'vis_diadema_s9_sr',
+      mascara: 'vis_mascara_s11_sr',
+      asas: 'vis_asas_s9_sr',
+      facas: 'vis_facas_s9_pass',
+      escudos: 'vis_escudos_s8_sr',
+      arma1: 'vis_arma1_s9_sr',
+    },
+  },
+  {
+    id: 'mix_endgame_pass_0cc_mpr',
+    group: 'mix',
+    stage: 'Endgame',
+    name: 'Mix Endgame c/ Passe (0p Crít / MP)',
+    rarity: 'lendario',
+    pieceCount: 12,
+    description: '4p S8 + 4p S9 + 4p S11 • Dano Crít 24% | MP 20%',
+    slots: {
+      elmo: 'vis_elmo_s8_pass',
+      cota: 'vis_cota_s11_sr',
+      calca: 'vis_calca_s8_sr',
+      luva: 'vis_luva_s11_sr',
+      bota: 'vis_bota_s9_sr',
+      capa: 'vis_capa_s11_sr',
+      diadema: 'vis_diadema_s8_sr',
+      mascara: 'vis_mascara_s11_sr',
+      asas: 'vis_asas_s9_sr',
+      facas: 'vis_facas_s9_pass',
+      escudos: 'vis_escudos_s8_sr',
+      arma1: 'vis_arma1_s9_sr',
+    },
+  },
+];
+
 export const VISUAL_SET_PRESETS = [
+  ...VISUAL_MIX_PRESETS,
   ...VISUAL_SEASONS_CONFIG.map(({ season, presetId }) => ({
     id: presetId,
+    group: 'full',
     name: `SR ${season}ª Temporada (Lendário)`,
     season,
     rarity: 'lendario',
@@ -1193,6 +1438,7 @@ export const VISUAL_SET_PRESETS = [
   })),
   {
     id: 'visual_chase',
+    group: 'full',
     name: 'Visual Chase (5ª Temporada • Épico)',
     season: 5,
     rarity: 'epico',
@@ -1201,6 +1447,7 @@ export const VISUAL_SET_PRESETS = [
   },
   {
     id: 'visual_evento',
+    group: 'full',
     name: 'Visual de Evento (Épico)',
     season: null,
     rarity: 'epico',
@@ -1209,7 +1456,7 @@ export const VISUAL_SET_PRESETS = [
   },
 ];
 
-const VISUAL_PRESET_SLOTS = [
+export const VISUAL_PRESET_SLOTS = [
   'elmo',
   'cota',
   'calca',
@@ -1225,6 +1472,17 @@ const VISUAL_PRESET_SLOTS = [
 ];
 
 export function getVisualPresetItems(presetId) {
+  const mixDef = VISUAL_MIX_PRESETS.find((m) => m.id === presetId);
+  if (mixDef) {
+    const out = {};
+    for (const [slotKey, targetId] of Object.entries(mixDef.slots)) {
+      const list = getVisualCatalogItemsForSlot(slotKey);
+      const found = list.find((it) => it.id === targetId);
+      if (found) out[slotKey] = found;
+    }
+    return out;
+  }
+
   if (presetId === 'visual_chase') {
     const out = {};
     for (const slotKey of VISUAL_PRESET_SLOTS) {

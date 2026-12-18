@@ -21,7 +21,10 @@ import {
 } from '../constants/monsterCardsCatalog';
 import { TITLES_CATALOG } from '../constants/titlesCatalog';
 import {
+  VISUAL_MIX_PRESETS,
+  VISUAL_PRESET_SLOTS,
   VISUAL_TRAJE_CATALOG,
+  getVisualCatalogItemsForSlot,
   getVisualPresetItems,
 } from '../constants/visualCatalog';
 import { calculateCharacterStats } from './calculations';
@@ -527,7 +530,98 @@ export function analyzeCharacterUpgrades(
     );
   }
 
-  // 6. VISUAL (Visual Chase acessível, SR 11ª Temporada endgame e Traje Visual Épico)
+  // 6. VISUAL (substituir peças sem Dano Crítico por Dano Crítico +3%, Mix Meta S8/S9/S11, Visual Chase e Traje)
+  const visualMap = charState?.visual || {};
+
+  // 6a) Sugestão por slot: trocar peças visuais que NÃO têm Dano Crítico por uma peça com Dano Crítico (+3%)
+  for (const slotKey of VISUAL_PRESET_SLOTS) {
+    const currentVis = visualMap[slotKey];
+    const hasCritDmg =
+      Array.isArray(currentVis?.properties) &&
+      currentVis.properties.some((p) => p && p.key === 'critDamage' && Number(p.value) > 0);
+    if (hasCritDmg) continue;
+
+    const cdCandidates = getVisualCatalogItemsForSlot(slotKey).filter(
+      (it) =>
+        Array.isArray(it.properties) &&
+        it.properties.some((p) => p && p.key === 'critDamage' && Number(p.value) > 0)
+    );
+    if (cdCandidates.length === 0) continue;
+
+    let bestCdItem = null;
+    let bestCdDelta = 0;
+    for (const candidate of cdCandidates) {
+      if (currentVis?.id === candidate.id) continue;
+      const testDraft = cloneState(charState);
+      testDraft.visual = { ...(testDraft.visual || {}), [slotKey]: cloneState(candidate) };
+      const testStats = calculateCharacterStats(
+        testDraft,
+        characterType,
+        accountCollections,
+        charactersState
+      );
+      const delta = (testStats.totalAttack || 0) - baseTotalAttack;
+      if (delta > bestCdDelta) {
+        bestCdDelta = delta;
+        bestCdItem = candidate;
+      }
+    }
+
+    if (bestCdItem && bestCdDelta > 0) {
+      const fromLabel = currentVis?.name || 'Slot vazio';
+      evaluate(
+        {
+          id: `visual_cd_${slotKey}_${bestCdItem.id}`,
+          category: 'visual',
+          tag: 'Dano Crít.',
+          title: `Trocar ${SLOT_LABELS[slotKey] || slotKey} Visual para Dano Crítico (+3%)`,
+          description: `${fromLabel} → ${bestCdItem.name}`,
+        },
+        (draft) => {
+          draft.visual = { ...(draft.visual || {}), [slotKey]: cloneState(bestCdItem) };
+          return draft;
+        }
+      );
+    }
+  }
+
+  // 6b) Combinações Meta (Mix 4p S8 + 4p S9 + 4p S11 — Mid~Late, Late e Endgame)
+  const rankedMixes = [];
+  for (const mix of VISUAL_MIX_PRESETS) {
+    const presetItems = getVisualPresetItems(mix.id);
+    const testDraft = cloneState(charState);
+    testDraft.visual = { ...(testDraft.visual || {}), ...cloneState(presetItems) };
+    const testStats = calculateCharacterStats(
+      testDraft,
+      characterType,
+      accountCollections,
+      charactersState
+    );
+    const delta = (testStats.totalAttack || 0) - baseTotalAttack;
+    if (delta > 0) {
+      rankedMixes.push({ mix, presetItems, delta });
+    }
+  }
+  rankedMixes.sort((a, b) => b.delta - a.delta);
+
+  for (const { mix, presetItems } of rankedMixes.slice(0, 4)) {
+    evaluate(
+      {
+        id: `visual_preset_${mix.id}`,
+        category: 'visual',
+        tag: mix.stage,
+        title: `Equipar ${mix.name}`,
+        description: mix.description,
+        isBundle: true,
+      },
+      (draft) => {
+        draft.visual = { ...(draft.visual || {}), ...cloneState(presetItems) };
+        return draft;
+      }
+    );
+  }
+
+  // 6c) Pacotes completos (Visual Chase acessível e SR 11ª Temp.)
   const visualPresetsToTest = [
     {
       presetId: 'visual_chase',
