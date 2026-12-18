@@ -7,8 +7,10 @@ import {
   D2_REQUIRED_D1_INDEX,
   D2_TREE_NODES,
   formatCorePropertyValue,
+  getAwakeningRollGrade,
   getCorePropertyDef,
 } from '../../constants/awakeningCatalog';
+import { ROLL_GRADE_STYLES } from '../../constants/equipmentSystem';
 import { calculateAwakeningBonuses } from '../../utils/calculations';
 import { AwakeningCoreModal } from '../modals/AwakeningCoreModal';
 
@@ -189,26 +191,34 @@ export function AwakeningTreePanel({ char, charState, updateCharacter }) {
       {/* Cabeçalho compacto com status D1 / D2 */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-1">
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="px-3 py-1 rounded-lg bg-sky-500/15 border border-sky-400/40 text-sky-200 font-semibold">
-            Despertar 1: <strong className="font-mono">{d1DoneCount}/{D1_TREE_NODES.length}</strong>
+          <span className="px-3 py-1 rounded-lg bg-slate-900/90 border border-slate-700/80 text-zinc-200 font-semibold">
+            Despertar 1: <strong className="font-mono text-white">{d1DoneCount}/{D1_TREE_NODES.length}</strong>
           </span>
-          <span className="px-3 py-1 rounded-lg bg-fuchsia-500/15 border border-fuchsia-400/40 text-fuchsia-200 font-semibold">
-            Despertar - Liberação: <strong className="font-mono">{d2DoneCount}/{D2_TREE_NODES.length}</strong>
+          <span className="px-3 py-1 rounded-lg bg-slate-900/90 border border-slate-700/80 text-zinc-200 font-semibold">
+            Despertar - Liberação: <strong className="font-mono text-white">{d2DoneCount}/{D2_TREE_NODES.length}</strong>
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-300">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rotate-45 inline-block border border-amber-400 bg-amber-500/25" />
-            Criação
+        <div className="flex flex-wrap items-center gap-2.5 text-[11px] text-zinc-400">
+          <span className="inline-flex items-center gap-1">
+            <span className="w-2 h-2 rounded-full bg-zinc-200" />
+            Normal
           </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rotate-45 inline-block border border-rose-400 bg-rose-500/25" />
-            Destruição
+          <span className="inline-flex items-center gap-1">
+            <span className="w-2 h-2 rounded-full bg-sky-400" />
+            Raro
           </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rotate-45 inline-block border border-sky-400 bg-sky-500/25" />
-            Harmonia
+          <span className="inline-flex items-center gap-1">
+            <span className="w-2 h-2 rounded-full bg-amber-300" />
+            Épico
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="w-2 h-2 rounded-full bg-fuchsia-400" />
+            Lendário
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="w-2 h-2 rounded-full bg-rose-400" />
+            Ancestral
           </span>
         </div>
       </div>
@@ -221,10 +231,10 @@ export function AwakeningTreePanel({ char, charState, updateCharacter }) {
             style={{ width: AWAKENING_TREE_WIDTH, height: AWAKENING_TREE_HEIGHT }}
           >
             {/* Rótulos sutis das ramificações */}
-            <div className="absolute top-2 left-3 text-xs font-bold uppercase tracking-wider text-sky-300/80">
+            <div className="absolute top-2 left-3 text-xs font-bold uppercase tracking-wider text-slate-400">
               Despertar 1 (Caminho Superior)
             </div>
-            <div className="absolute bottom-2 left-3 text-xs font-bold uppercase tracking-wider text-fuchsia-300/80">
+            <div className="absolute bottom-2 left-3 text-xs font-bold uppercase tracking-wider text-slate-400">
               Despertar - Liberação (requer até Skill 2 do D1)
             </div>
 
@@ -236,12 +246,10 @@ export function AwakeningTreePanel({ char, charState, updateCharacter }) {
             >
               {edges.map((e) => {
                 const stroke = e.lit
-                  ? e.branch === 'd1'
-                    ? '#38bdf8'
-                    : '#e879f9'
+                  ? '#818cf8'
                   : e.branch === 'link' && e.available
-                    ? 'rgba(232, 121, 249, 0.45)'
-                    : 'rgba(100, 116, 139, 0.35)';
+                    ? 'rgba(129, 140, 248, 0.45)'
+                    : 'rgba(100, 116, 139, 0.32)';
                 return (
                   <line
                     key={e.key}
@@ -250,7 +258,7 @@ export function AwakeningTreePanel({ char, charState, updateCharacter }) {
                     x2={e.to.x}
                     y2={e.to.y}
                     stroke={stroke}
-                    strokeWidth={e.lit ? 3 : 2}
+                    strokeWidth={e.lit ? 2.5 : 1.75}
                     strokeDasharray={e.branch === 'link' && !e.lit ? '4 4' : undefined}
                   />
                 );
@@ -287,30 +295,28 @@ export function AwakeningTreePanel({ char, charState, updateCharacter }) {
                     <div
                       className={`w-11 h-11 rotate-45 rounded-lg border-2 flex items-center justify-center transition-all duration-200 ${
                         active
-                          ? isD1
-                            ? 'bg-gradient-to-br from-sky-500/35 via-indigo-600/40 to-slate-900 border-sky-300 shadow-[0_0_20px_-2px_rgba(56,189,248,0.65)]'
-                            : 'bg-gradient-to-br from-fuchsia-500/35 via-purple-600/40 to-slate-900 border-fuchsia-300 shadow-[0_0_20px_-2px_rgba(232,121,249,0.65)]'
+                          ? 'bg-gradient-to-br from-indigo-500/30 via-slate-800/80 to-slate-950 border-indigo-300/90 shadow-[0_0_16px_-3px_rgba(129,140,248,0.6)]'
                           : unlocked
-                            ? 'bg-[#121a2f] border-indigo-400/70 hover:border-white shadow-[0_0_12px_-3px_rgba(99,102,241,0.5)]'
-                            : 'bg-[#0b101d] border-zinc-700/80 opacity-65'
+                            ? 'bg-[#121a2f] border-slate-500/80 hover:border-indigo-300'
+                            : 'bg-[#0b101d] border-zinc-800 opacity-60'
                       }`}
                     >
                       <div className="-rotate-45 flex flex-col items-center justify-center leading-none">
                         {active ? (
                           <>
-                            <span className="text-[10px] font-bold uppercase text-white/85">
+                            <span className="text-[10px] font-bold uppercase text-slate-300">
                               {isD1 ? `S${Math.floor(node.index / 4) + 1}` : `L${Math.floor(node.index / 2) + 1}`}
                             </span>
-                            <span className="text-[11px] font-mono font-black text-amber-300 mt-0.5">
+                            <span className="text-[11px] font-mono font-black text-white mt-0.5">
                               +{node.attack}
                             </span>
                           </>
                         ) : unlocked ? (
-                          <span className="text-[11px] font-mono font-bold text-indigo-200">
+                          <span className="text-[11px] font-mono font-bold text-slate-300">
                             +{node.attack}
                           </span>
                         ) : (
-                          <LockIcon className="w-4 h-4 text-zinc-500" />
+                          <LockIcon className="w-4 h-4 text-zinc-600" />
                         )}
                       </div>
                     </div>
@@ -318,17 +324,21 @@ export function AwakeningTreePanel({ char, charState, updateCharacter }) {
                 );
               }
 
-              // Núcleo de Apoio (losango menor)
+              // Núcleo de Apoio (losango menor — cor determinada pelo grau da faixa do valor)
               const coreDef = AWAKENING_CORE_TYPES[node.coreType];
               const savedProp = coreProps[node.id];
               const propDef = savedProp
                 ? getCorePropertyDef(node.coreType, savedProp.statKey)
                 : null;
+              const rollGradeKey =
+                active && propDef ? getAwakeningRollGrade(propDef, savedProp.value) : null;
+              const rollStyle = rollGradeKey ? ROLL_GRADE_STYLES[rollGradeKey] : null;
+
               const tooltip =
                 !active && !unlocked
                   ? `${coreDef.label} (Bloqueado — ative o nó anterior primeiro)`
                   : active && propDef
-                    ? `${coreDef.label} • ${propDef.label} ${formatCorePropertyValue(propDef, savedProp.value)}`
+                    ? `${coreDef.label} • ${propDef.label} ${formatCorePropertyValue(propDef, savedProp.value)} (${rollStyle?.label || ''})`
                     : `${coreDef.label} (Clique para escolher propriedade)`;
 
               return (
@@ -350,19 +360,21 @@ export function AwakeningTreePanel({ char, charState, updateCharacter }) {
                   <div
                     className={`w-8 h-8 rotate-45 rounded-md border-2 flex items-center justify-center transition-all duration-200 ${
                       active
-                        ? `${coreDef.accentClass} shadow-[0_0_14px_-2px_rgba(251,191,36,0.55)]`
+                        ? rollStyle
+                          ? rollStyle.borderClass
+                          : 'border-indigo-400/80 bg-indigo-950/60 text-indigo-200'
                         : unlocked
-                          ? 'bg-[#121a2f] border-amber-400/55 hover:border-amber-300'
-                          : 'bg-[#0b101d] border-zinc-700/80 opacity-65'
+                          ? 'bg-[#121a2f] border-slate-500/75 hover:border-slate-300'
+                          : 'bg-[#0b101d] border-zinc-800 opacity-60'
                     }`}
                   >
                     <div className="-rotate-45 flex items-center justify-center">
                       {active ? (
                         <span className="text-xs font-black">◆</span>
                       ) : unlocked ? (
-                        <span className="text-xs font-bold text-amber-200">+</span>
+                        <span className="text-xs font-bold text-slate-300">+</span>
                       ) : (
-                        <LockIcon className="w-3.5 h-3.5 text-zinc-500" />
+                        <LockIcon className="w-3.5 h-3.5 text-zinc-600" />
                       )}
                     </div>
                   </div>
@@ -372,10 +384,10 @@ export function AwakeningTreePanel({ char, charState, updateCharacter }) {
           </div>
         </div>
 
-        {/* PAINEL LATERAL: ATRIBUTOS ATIVOS (estilo print 5) */}
+        {/* PAINEL LATERAL: ATRIBUTOS ATIVOS */}
         <div className="rounded-2xl border border-zinc-800/90 bg-[#0d1322]/95 overflow-hidden">
           <div className="px-3.5 py-2.5 bg-[#090d18] border-b border-zinc-800 flex items-center justify-between">
-            <span className="text-sm font-bold uppercase tracking-wider text-indigo-200">
+            <span className="text-sm font-bold uppercase tracking-wider text-zinc-200">
               Atributos Ativos
             </span>
             <span className="text-xs font-mono text-zinc-400">
@@ -386,7 +398,7 @@ export function AwakeningTreePanel({ char, charState, updateCharacter }) {
           <div className="p-3 space-y-3 max-h-[360px] overflow-y-auto text-sm">
             {/* [Núcleo Principal] */}
             <div className="space-y-1.5">
-              <div className="text-xs font-bold text-sky-300">[Núcleo Principal]</div>
+              <div className="text-xs font-bold text-zinc-400">[Núcleo Principal]</div>
               {bonuses.mainCores.length === 0 ? (
                 <div className="text-xs text-zinc-500 italic">Nenhum núcleo principal ativo</div>
               ) : (
@@ -397,7 +409,7 @@ export function AwakeningTreePanel({ char, charState, updateCharacter }) {
                       className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md bg-zinc-950/70 border border-zinc-800/70"
                     >
                       <span className="flex items-center gap-1.5 text-zinc-200">
-                        <span className="text-sky-400 text-xs">◆</span>
+                        <span className="text-indigo-400 text-xs">◆</span>
                         <span>Ataque</span>
                       </span>
                       <span className="font-mono font-bold text-white">+ {item.value}</span>
@@ -409,7 +421,7 @@ export function AwakeningTreePanel({ char, charState, updateCharacter }) {
 
             {/* [Núcleo de Apoio] */}
             <div className="space-y-1.5">
-              <div className="text-xs font-bold text-amber-300">[Núcleo de Apoio]</div>
+              <div className="text-xs font-bold text-zinc-400">[Núcleo de Apoio]</div>
               {bonuses.supportCores.length === 0 ? (
                 <div className="text-xs text-zinc-500 italic">Nenhum núcleo de apoio configurado</div>
               ) : (
@@ -418,8 +430,13 @@ export function AwakeningTreePanel({ char, charState, updateCharacter }) {
                     const targetNode = [...D1_TREE_NODES, ...D2_TREE_NODES].find(
                       (n) => n.id === item.nodeId
                     );
-                    const coreMeta = targetNode ? AWAKENING_CORE_TYPES[targetNode.coreType] : null;
-                    const diamondCls = coreMeta?.diamondColorClass || 'text-amber-400';
+                    const propDef = targetNode
+                      ? getCorePropertyDef(targetNode.coreType, item.statKey)
+                      : null;
+                    const rollGradeKey = propDef
+                      ? getAwakeningRollGrade(propDef, item.value)
+                      : 'normal';
+                    const rollStyle = ROLL_GRADE_STYLES[rollGradeKey] || ROLL_GRADE_STYLES.normal;
 
                     return (
                       <button
@@ -429,10 +446,10 @@ export function AwakeningTreePanel({ char, charState, updateCharacter }) {
                         className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md bg-zinc-950/70 hover:bg-zinc-900 border border-zinc-800/70 text-left transition-colors"
                       >
                         <span className="flex items-start gap-1.5 text-zinc-200 min-w-0">
-                          <span className={`${diamondCls} text-xs shrink-0 mt-0.5`}>◆</span>
+                          <span className={`${rollStyle.diamondClass} text-xs shrink-0 mt-0.5`}>◆</span>
                           <span className="leading-snug break-words">{item.label}</span>
                         </span>
-                        <span className="font-mono font-bold text-amber-200 shrink-0">
+                        <span className={`font-mono font-bold shrink-0 ${rollStyle.textClass}`}>
                           {item.isPercent ? `+ ${item.value.toFixed(2)}%` : `+ ${item.value}`}
                         </span>
                       </button>

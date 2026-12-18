@@ -3,7 +3,7 @@ import { calculateCharacterStats } from '../calculations';
 import { createInitialData } from '../storage';
 import { analyzeCharacterUpgrades } from '../upgradePlanner';
 
-describe('upgradePlanner (ROI de AT)', () => {
+describe('upgradePlanner', () => {
   it('ranks upgrades descending by Total Attack delta and applyUpgrade matches predicted nextTotalAttack', () => {
     const initial = createInitialData(Date.UTC(2026, 11, 18, 7, 0, 0));
     const elesis = initial.characters.elesis;

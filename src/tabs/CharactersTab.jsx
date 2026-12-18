@@ -1956,6 +1956,26 @@ export function CharactersTab({
                 </div>
               )}
 
+              {/* Itens Customizados equipados */}
+              {(() => {
+                const customEq = Object.entries(charState.equipment || {})
+                  .filter(([, it]) => it && (it.isCustom || String(it.id || '').startsWith('custom_')))
+                  .map(([slotKey, it]) => ({ slotKey, item: it }));
+                if (customEq.length === 0) return null;
+                return (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {customEq.map(({ slotKey, item }) => (
+                      <span
+                        key={`${slotKey}_${item.id}`}
+                        className="text-xs font-semibold px-2 py-0.5 rounded-md bg-indigo-500/15 border border-indigo-400/40 text-indigo-200"
+                      >
+                        *{item.name} customizado
+                      </span>
+                    ))}
+                  </div>
+                );
+              })()}
+
               {/* Pendências rápidas */}
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 mr-1">
@@ -2013,31 +2033,47 @@ export function CharactersTab({
                   • Clique em um atributo para ver o Raio-X
                 </span>
               </div>
-              {(equipmentSetEffects.activeSets.some((s) => s.activeTiers.length > 0) ||
-                visualSetEffects.activeSets.some((s) => s.activeTiers.length > 0)) && (
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {equipmentSetEffects.activeSets
-                    .filter((s) => s.activeTiers.length > 0)
-                    .map((s) => (
+              {(() => {
+                const customItems = [
+                  ...Object.values(charState.equipment || {}),
+                  ...Object.values(charState.visual || {}),
+                ].filter((it) => it && (it.isCustom || String(it.id || '').startsWith('custom_')));
+                const hasEqSets = equipmentSetEffects.activeSets.some((s) => s.activeTiers.length > 0);
+                const hasVisSets = visualSetEffects.activeSets.some((s) => s.activeTiers.length > 0);
+                if (!hasEqSets && !hasVisSets && customItems.length === 0) return null;
+                return (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {equipmentSetEffects.activeSets
+                      .filter((s) => s.activeTiers.length > 0)
+                      .map((s) => (
+                        <span
+                          key={s.id}
+                          className="text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-400/40 text-emerald-300"
+                        >
+                          {s.name} ({s.equippedCount}/{s.maxPieces})
+                        </span>
+                      ))}
+                    {visualSetEffects.activeSets
+                      .filter((s) => s.activeTiers.length > 0)
+                      .map((s) => (
+                        <span
+                          key={s.id}
+                          className="text-xs font-semibold px-2 py-0.5 rounded-md bg-purple-500/15 border border-purple-400/40 text-purple-200"
+                        >
+                          {s.name} ({s.equippedCount}/{s.maxPieces})
+                        </span>
+                      ))}
+                    {customItems.map((it) => (
                       <span
-                        key={s.id}
-                        className="text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-400/40 text-emerald-300"
+                        key={it.id}
+                        className="text-xs font-semibold px-2 py-0.5 rounded-md bg-indigo-500/15 border border-indigo-400/40 text-indigo-200"
                       >
-                        {s.name} ({s.equippedCount}/{s.maxPieces})
+                        *{it.name} customizado
                       </span>
                     ))}
-                  {visualSetEffects.activeSets
-                    .filter((s) => s.activeTiers.length > 0)
-                    .map((s) => (
-                      <span
-                        key={s.id}
-                        className="text-xs font-semibold px-2 py-0.5 rounded-md bg-purple-500/15 border border-purple-400/40 text-purple-200"
-                      >
-                        {s.name} ({s.equippedCount}/{s.maxPieces})
-                      </span>
-                    ))}
-                </div>
-              )}
+                  </div>
+                );
+              })()}
             </div>
 
             <div className="p-4 space-y-2.5">

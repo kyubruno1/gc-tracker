@@ -1,25 +1,39 @@
 import { D1_TREE_NODES, D2_TREE_NODES } from '../constants/awakeningCatalog';
 import {
   ALL_EQUIPMENT_SLOTS,
+  getCatalogItemsForSlot,
   getEquipmentPresetItems,
   isVoidEquipmentItem,
 } from '../constants/equipmentCatalog';
 import {
+  EQUIPMENT_PROPERTY_MAP,
   EQUIPMENT_RARITIES,
   FORTIFIABLE_SLOT_KEYS,
+  canItemEditProperties,
+  getAllowedPropertiesForItem,
+  getStandardPropertyDefault,
+  inferEquipmentLevel,
+  inferEquipmentRarity,
 } from '../constants/equipmentSystem';
 import {
   getCardSlotGroupForEquipmentSlot,
   MONSTER_CARDS_CATALOG,
 } from '../constants/monsterCardsCatalog';
 import { TITLES_CATALOG } from '../constants/titlesCatalog';
+import {
+  VISUAL_TRAJE_CATALOG,
+  getVisualPresetItems,
+} from '../constants/visualCatalog';
 import { calculateCharacterStats } from './calculations';
 
 export const UPGRADE_CATEGORIES = [
   { id: 'all', label: 'Todos' },
   { id: 'stones', label: 'Pedras' },
   { id: 'cards', label: 'Cartas' },
+  { id: 'properties', label: 'Propriedades' },
+  { id: 'equipment', label: 'Equip. / Acess.' },
   { id: 'void', label: 'Vazio Ancestral' },
+  { id: 'visual', label: 'Visual' },
   { id: 'awakening', label: 'Despertar' },
   { id: 'runes', label: 'Runas' },
   { id: 'title', label: 'Título' },
@@ -81,7 +95,7 @@ function getTopCandidateCardsByGroup() {
           const bv = b.stats.find((s) => s.key === sk)?.value || 0;
           return bv - av;
         });
-      for (const c of sorted.slice(0, 2)) {
+      for (const c of sorted.slice(0, 3)) {
         picked.set(c.id, c);
       }
     }
@@ -106,7 +120,7 @@ const TOP_OFFENSIVE_TITLES = (() => {
       (st.hp || 0) * 0.2
     );
   };
-  return [...TITLES_CATALOG].sort((a, b) => scoreTitle(b) - scoreTitle(a)).slice(0, 8);
+  return [...TITLES_CATALOG].sort((a, b) => scoreTitle(b) - scoreTitle(a)).slice(0, 12);
 })();
 
 function toEquippedCard(card) {
@@ -120,8 +134,11 @@ function toEquippedCard(card) {
   };
 }
 
+const OFFENSIVE_PROP_PRIORITY = ['critChance', 'critDamage', 'attack', 'specialAttack', 'mpRecovery'];
+
 /**
- * Analisa a build atual do personagem e ranqueia as melhorias que geram maior ganho de Ataque Total (AT).
+ * Analisa a build atual do personagem e sugere melhorias variadas (intermediárias e endgame)
+ * ranqueadas pelo maior ganho de Ataque Total (AT).
  */
 export function analyzeCharacterUpgrades(
   charState,
@@ -164,12 +181,12 @@ export function analyzeCharacterUpgrades(
 
   const equipment = charState?.equipment || {};
 
-  // 1. PEDRAS DE FORTIFICAÇÃO (individual + pacote completo)
+  // 1. PEDRAS DE FORTIFICAÇÃO (marcos intermediários +15 / +17 e máximo +18 + pacote completo)
   const upgradableStoneSlots = [];
   for (const slotKey of FORTIFIABLE_SLOT_KEYS) {
     const item = equipment[slotKey];
     if (!item || typeof item !== 'object') continue;
-    const rarity = item.rarity || 'epico';
+    const rarity = inferEquipmentRarity(item);
     const maxLevel = EQUIPMENT_RARITIES[rarity]?.maxStoneLevel ?? 17;
     const currentLevel = item.stone ? Number(item.stone.level) || 0 : -1;
     if (currentLevel >= maxLevel) continue;
@@ -178,29 +195,42 @@ export function analyzeCharacterUpgrades(
 
     const fromLabel = currentLevel < 0 ? 'Sem pedra' : `+${currentLevel}`;
     const slotLabel = SLOT_LABELS[slotKey] || slotKey;
-    const extraCritNote =
-      maxLevel === 18 && currentLevel < 18 ? ' (inclui +3% Crítico do +18 Ancestral)' : '';
 
-    evaluate(
-      {
-        id: `stone_${slotKey}_${maxLevel}`,
-        category: 'stones',
-        title: `Pedra +${maxLevel} em ${slotLabel}`,
-        description: `${item.name}: ${fromLabel} → +${maxLevel}${extraCritNote}`,
-      },
-      (draft) => {
-        const cur = draft.equipment?.[slotKey];
-        if (!cur) return draft;
-        draft.equipment[slotKey] = {
-          ...cur,
-          stone: {
-            level: maxLevel,
-            propertyId: cur.stone?.propertyId || '',
-          },
-        };
-        return draft;
-      }
-    );
+    // Marcos possíveis: +15 (intermediário), +17 (alto) e +18 (Ancestral)
+    const milestones = [];
+    if (currentLevel < 15 && maxLevel > 15) milestones.push(15);
+    if (currentLevel < 17 && maxLevel === 18) milestones.push(17);
+    milestones.push(maxLevel);
+
+    for (const targetLvl of milestones) {
+      const extraCritNote =
+        maxLevel === 18 && targetLvl === 18 && currentLevel < 18
+          ? ' (inclui +3% Dano Crítico do +18 Ancestral)'
+          : targetLvl === 15
+            ? ' (meta intermediária)'
+            : '';
+
+      evaluate(
+        {
+          id: `stone_${slotKey}_${targetLvl}`,
+          category: 'stones',
+          title: `Pedra +${targetLvl} em ${slotLabel}`,
+          description: `${item.name}: ${fromLabel} → +${targetLvl}${extraCritNote}`,
+        },
+        (draft) => {
+          const cur = draft.equipment?.[slotKey];
+          if (!cur) return draft;
+          draft.equipment[slotKey] = {
+            ...cur,
+            stone: {
+              level: targetLvl,
+              propertyId: cur.stone?.propertyId || '',
+            },
+          };
+          return draft;
+        }
+      );
+    }
   }
 
   if (upgradableStoneSlots.length >= 2) {
@@ -229,20 +259,18 @@ export function analyzeCharacterUpgrades(
     );
   }
 
-  // 2. CARTAS DE MONSTRO (melhor carta compatível por peça equipada)
+  // 2. CARTAS DE MONSTRO (até 2 melhores opções distintas por peça equipada)
   for (const slotKey of FORTIFIABLE_SLOT_KEYS) {
     const item = equipment[slotKey];
     if (!item || typeof item !== 'object') continue;
-    const rarity = item.rarity || 'epico';
+    const rarity = inferEquipmentRarity(item);
     const cardSlots = EQUIPMENT_RARITIES[rarity]?.cardSlots ?? 2;
+    if (cardSlots <= 0) continue;
     const groupKey = getCardSlotGroupForEquipmentSlot(slotKey);
     const candidates = TOP_CARDS_BY_GROUP[groupKey] || [];
     if (candidates.length === 0) continue;
 
-    // Descobre qual carta do grupo gera mais AT quando preenchida nos slots desta peça
-    let bestCard = null;
-    let bestDelta = 0;
-
+    const scored = [];
     for (const card of candidates) {
       const testDraft = cloneState(charState);
       testDraft.equipment[slotKey] = {
@@ -256,35 +284,47 @@ export function analyzeCharacterUpgrades(
         charactersState
       );
       const delta = (testStats.totalAttack || 0) - baseTotalAttack;
-      if (delta > bestDelta) {
-        bestDelta = delta;
-        bestCard = card;
+      if (delta > 0) {
+        scored.push({ card, delta });
       }
     }
 
-    if (bestCard && bestDelta > 0) {
-      const currentCardsCount = Array.isArray(item.cards)
-        ? item.cards.filter((c) => c && typeof c === 'object').length
-        : 0;
-      const slotLabel = SLOT_LABELS[slotKey] || slotKey;
+    scored.sort((a, b) => b.delta - a.delta);
+    const pickedCards = [];
+    const seenPrimaryKey = new Set();
+    for (const entry of scored) {
+      const primaryKey = entry.card.stats?.[0]?.key || entry.card.id;
+      if (pickedCards.length === 0 || !seenPrimaryKey.has(primaryKey)) {
+        pickedCards.push(entry);
+        seenPrimaryKey.add(primaryKey);
+      }
+      if (pickedCards.length >= 2) break;
+    }
+
+    const currentCardsCount = Array.isArray(item.cards)
+      ? item.cards.filter((c) => c && typeof c === 'object').length
+      : 0;
+    const slotLabel = SLOT_LABELS[slotKey] || slotKey;
+
+    for (const { card } of pickedCards) {
       const actionLabel =
         currentCardsCount < cardSlots
-          ? `Preencher ${cardSlots}× "${bestCard.name}" em ${slotLabel}`
-          : `Otimizar cartas de ${slotLabel} para ${cardSlots}× "${bestCard.name}"`;
+          ? `Preencher ${cardSlots}× "${card.name}" em ${slotLabel}`
+          : `Trocar cartas de ${slotLabel} para ${cardSlots}× "${card.name}"`;
 
       evaluate(
         {
-          id: `card_${slotKey}_${bestCard.id}`,
+          id: `card_${slotKey}_${card.id}`,
           category: 'cards',
           title: actionLabel,
-          description: `${item.name} (${currentCardsCount}/${cardSlots} cartas atuais) → ${cardSlots}× ${bestCard.name}`,
+          description: `${item.name} (${currentCardsCount}/${cardSlots} cartas atuais) → ${cardSlots}× ${card.name}`,
         },
         (draft) => {
           const cur = draft.equipment?.[slotKey];
           if (!cur) return draft;
           draft.equipment[slotKey] = {
             ...cur,
-            cards: Array.from({ length: cardSlots }, () => toEquippedCard(bestCard)),
+            cards: Array.from({ length: cardSlots }, () => toEquippedCard(card)),
           };
           return draft;
         }
@@ -292,7 +332,171 @@ export function analyzeCharacterUpgrades(
     }
   }
 
-  // 3. PEÇAS DO VAZIO ANCESTRAL (comparando troca de peça mantendo pedra/cartas se existirem)
+  // 3. PROPRIEDADES INCOMPLETAS em itens já equipados
+  for (const slot of ALL_EQUIPMENT_SLOTS) {
+    const slotKey = slot.key;
+    const item = equipment[slotKey];
+    if (!item || typeof item !== 'object') continue;
+    if (!canItemEditProperties(slotKey, item)) continue;
+
+    const rarity = inferEquipmentRarity(item);
+    const maxProps = EQUIPMENT_RARITIES[rarity]?.propertySlots ?? 0;
+    if (maxProps <= 0) continue;
+
+    const existingProps = Array.isArray(item.properties)
+      ? item.properties.slice(0, maxProps).filter((p) => p && p.key)
+      : [];
+    if (existingProps.length >= maxProps) continue;
+
+    const usedKeys = new Set(existingProps.map((p) => p.key));
+    const allowed = getAllowedPropertiesForItem(slotKey, item);
+    const allowedKeys = new Set(allowed.map((p) => p.key));
+    const itemLevel = inferEquipmentLevel(item);
+    const isAncestral = rarity === 'ancestral';
+
+    const missingCount = maxProps - existingProps.length;
+    const toAdd = [];
+    for (const key of OFFENSIVE_PROP_PRIORITY) {
+      if (toAdd.length >= missingCount) break;
+      if (usedKeys.has(key) || !allowedKeys.has(key)) continue;
+      const def = EQUIPMENT_PROPERTY_MAP[key];
+      if (!def) continue;
+      const value = isAncestral
+        ? Number(
+            (
+              def.ancestralMin +
+              (def.ancestralMax - def.ancestralMin) * 0.75
+            ).toFixed(def.isPercent ? 2 : 0)
+          )
+        : getStandardPropertyDefault(key, itemLevel, item);
+      toAdd.push({ key, value });
+    }
+
+    if (toAdd.length > 0) {
+      const addedNames = toAdd.map((p) => EQUIPMENT_PROPERTY_MAP[p.key]?.label || p.key).join(', ');
+      evaluate(
+        {
+          id: `props_${slotKey}`,
+          category: 'properties',
+          title: `Completar propriedades de ${slot.label}`,
+          description: `${item.name} (${existingProps.length}/${maxProps}) → adicionar ${addedNames}`,
+        },
+        (draft) => {
+          const cur = draft.equipment?.[slotKey];
+          if (!cur) return draft;
+          const prevProps = Array.isArray(cur.properties)
+            ? cur.properties.slice(0, maxProps).filter((p) => p && p.key)
+            : [];
+          draft.equipment[slotKey] = {
+            ...cur,
+            properties: [...prevProps, ...toAdd].slice(0, maxProps),
+          };
+          return draft;
+        }
+      );
+    }
+  }
+
+  // 4. EQUIPAMENTOS & ACESSÓRIOS INTERMEDIÁRIOS (Berkas Lendário, Anéis, Brincos, Piercing, Colar, Tornozeleira, Mascote)
+  const berkasLendPreset = getEquipmentPresetItems('berkas_lendario');
+  for (const [slotKey, berkasItem] of Object.entries(berkasLendPreset)) {
+    const currentItem = equipment[slotKey];
+    if (isVoidEquipmentItem(currentItem)) continue;
+    if (currentItem?.id === berkasItem.id) continue;
+
+    const slotLabel = SLOT_LABELS[slotKey] || slotKey;
+    const fromName = currentItem?.name || 'Slot vazio';
+    evaluate(
+      {
+        id: `berkas_lend_${slotKey}`,
+        category: 'equipment',
+        title: `Equipar ${berkasItem.name}`,
+        description: `${slotLabel} (intermediário): ${fromName} → ${berkasItem.name}`,
+      },
+      (draft) => {
+        const prev = draft.equipment?.[slotKey];
+        const cloned = cloneState(berkasItem);
+        if (prev?.stone) cloned.stone = cloneState(prev.stone);
+        if (Array.isArray(prev?.cards) && prev.cards.length > 0) {
+          cloned.cards = cloneState(prev.cards.slice(0, 3));
+        }
+        draft.equipment = { ...(draft.equipment || {}), [slotKey]: cloned };
+        return draft;
+      }
+    );
+  }
+
+  const accessorySlotsToCheck = ['anel', 'brinco', 'piercing', 'colar', 'tornozeleira'];
+  for (const slotKey of accessorySlotsToCheck) {
+    const currentItem = equipment[slotKey];
+    const catalog = getCatalogItemsForSlot('equipment', slotKey);
+    const ranked = [];
+    for (const candidate of catalog) {
+      if (currentItem?.id === candidate.id) continue;
+      const testDraft = cloneState(charState);
+      testDraft.equipment = { ...(testDraft.equipment || {}), [slotKey]: cloneState(candidate) };
+      const testStats = calculateCharacterStats(
+        testDraft,
+        characterType,
+        accountCollections,
+        charactersState
+      );
+      const delta = (testStats.totalAttack || 0) - baseTotalAttack;
+      if (delta > 0) {
+        ranked.push({ candidate, delta });
+      }
+    }
+    ranked.sort((a, b) => b.delta - a.delta);
+    // Mostra até 2 opções por slot de acessório (ex.: melhor + alternativa mais acessível)
+    const picked = [];
+    const seenRarity = new Set();
+    for (const entry of ranked) {
+      const r = entry.candidate.rarity || 'epico';
+      if (picked.length === 0 || !seenRarity.has(r)) {
+        picked.push(entry);
+        seenRarity.add(r);
+      }
+      if (picked.length >= 2) break;
+    }
+
+    const slotLabel = SLOT_LABELS[slotKey] || slotKey;
+    const fromName = currentItem?.name || 'Slot vazio';
+    for (const { candidate } of picked) {
+      evaluate(
+        {
+          id: `acc_${slotKey}_${candidate.id}`,
+          category: 'equipment',
+          title: `Equipar ${candidate.name}`,
+          description: `${slotLabel}: ${fromName} → ${candidate.name}`,
+        },
+        (draft) => {
+          draft.equipment = { ...(draft.equipment || {}), [slotKey]: cloneState(candidate) };
+          return draft;
+        }
+      );
+    }
+  }
+
+  if (!charState?.pet) {
+    const petCatalog = getCatalogItemsForSlot('pet', 'pet');
+    const defaultPet = petCatalog[0];
+    if (defaultPet) {
+      evaluate(
+        {
+          id: 'equip_pet_padrao',
+          category: 'equipment',
+          title: 'Equipar Mascote',
+          description: 'Slot de Mascote vazio → Mascote (ATQ +26, DEF +28, HP +28)',
+        },
+        (draft) => {
+          draft.pet = cloneState(defaultPet);
+          return draft;
+        }
+      );
+    }
+  }
+
+  // 5. PEÇAS DO VAZIO ANCESTRAL (comparando troca de peça mantendo pedra/cartas se existirem)
   const voidPreset = getEquipmentPresetItems('void');
   for (const [slotKey, voidItem] of Object.entries(voidPreset)) {
     const currentItem = equipment[slotKey];
@@ -323,7 +527,57 @@ export function analyzeCharacterUpgrades(
     );
   }
 
-  // 4. DESPERTAR (próxima Skill do D1 e D2)
+  // 6. VISUAL (Visual Chase acessível, SR 11ª Temporada endgame e Traje Visual Épico)
+  const visualPresetsToTest = [
+    {
+      presetId: 'visual_chase',
+      title: 'Equipar Visual Chase (5ª Temporada • Épico)',
+      description: 'Conjunto farmável de 8 peças da 5ª Temporada (ativa bônus 4p e 8p).',
+      isBundle: true,
+    },
+    {
+      presetId: 'sr_s11',
+      title: 'Equipar Visual SR 11ª Temporada (12 peças)',
+      description: 'Pacote completo SR 11ª Temporada (Lendário) com bônus de 4p/8p/10p/12p.',
+      isBundle: true,
+    },
+  ];
+  for (const vp of visualPresetsToTest) {
+    const presetItems = getVisualPresetItems(vp.presetId);
+    evaluate(
+      {
+        id: `visual_preset_${vp.presetId}`,
+        category: 'visual',
+        title: vp.title,
+        description: vp.description,
+        isBundle: vp.isBundle,
+      },
+      (draft) => {
+        draft.visual = { ...(draft.visual || {}), ...cloneState(presetItems) };
+        return draft;
+      }
+    );
+  }
+
+  if (!charState?.visual?.traje) {
+    const bestTraje = VISUAL_TRAJE_CATALOG[0];
+    if (bestTraje) {
+      evaluate(
+        {
+          id: 'visual_traje_epico',
+          category: 'visual',
+          title: `Equipar Traje Visual Épico (+55 Ataque Especial)`,
+          description: `Slot de Traje vazio → ${bestTraje.name}`,
+        },
+        (draft) => {
+          draft.visual = { ...(draft.visual || {}), traje: cloneState(bestTraje) };
+          return draft;
+        }
+      );
+    }
+  }
+
+  // 7. DESPERTAR (próxima Skill do D1 e D2)
   const d1Checks = Array.isArray(charState?.awakening?.d1Checks)
     ? charState.awakening.d1Checks
     : D1_TREE_NODES.map(() => false);
@@ -362,7 +616,6 @@ export function analyzeCharacterUpgrades(
       },
       (draft) => {
         const nextD1 = [...(draft.awakening?.d1Checks || D1_TREE_NODES.map(() => false))];
-        // Requisito mínimo do D2: passar pelo caminho do D1 até Skill 2 (índice 4)
         for (let i = 0; i <= 4; i += 1) {
           nextD1[i] = true;
         }
@@ -376,7 +629,7 @@ export function analyzeCharacterUpgrades(
     );
   }
 
-  // 5. RUNAS — Conjunto de Destruição (+18.8% Dano Crítico com 3 runas)
+  // 8. RUNAS — Conjunto de Destruição (+18.8% Dano Crítico) + Fortalecer runas equipadas para +10
   const runeItems = Array.isArray(charState?.runeItems)
     ? charState.runeItems
     : [null, null, null, null, null];
@@ -395,7 +648,6 @@ export function analyzeCharacterUpgrades(
           ? [...draft.runeItems]
           : [null, null, null, null, null];
         let remaining = needed;
-        // Primeiro tenta usar slots vazios; depois ajusta slots existentes que não são destruição
         for (let i = 0; i < 5 && remaining > 0; i += 1) {
           if (!nextRunes[i]) {
             nextRunes[i] = {
@@ -423,9 +675,33 @@ export function analyzeCharacterUpgrades(
     );
   }
 
-  // 6. TÍTULO — Melhor título ofensivo para o personagem
-  let bestTitle = null;
-  let bestTitleDelta = 0;
+  const upgradableRunes = runeItems
+    .map((r, idx) => ({ r, idx }))
+    .filter(({ r }) => r && (Number(r.level) || 0) < 10);
+  if (upgradableRunes.length > 0) {
+    evaluate(
+      {
+        id: 'runes_all_plus10',
+        category: 'runes',
+        title: `Fortalecer ${upgradableRunes.length} runa(s) equipada(s) para +10`,
+        description: 'Eleva o nível das runas equipadas para +10 para maximizar seus atributos primários.',
+        isBundle: upgradableRunes.length > 1,
+      },
+      (draft) => {
+        const nextRunes = Array.isArray(draft.runeItems) ? [...draft.runeItems] : [];
+        for (const { idx } of upgradableRunes) {
+          if (nextRunes[idx]) {
+            nextRunes[idx] = { ...nextRunes[idx], level: 10 };
+          }
+        }
+        draft.runeItems = nextRunes;
+        return draft;
+      }
+    );
+  }
+
+  // 9. TÍTULOS — Até 3 melhores títulos ofensivos para o personagem
+  const rankedTitles = [];
   for (const title of TOP_OFFENSIVE_TITLES) {
     if (charState?.title?.id === title.id) continue;
     const testDraft = cloneState(charState);
@@ -437,23 +713,23 @@ export function analyzeCharacterUpgrades(
       charactersState
     );
     const delta = (testStats.totalAttack || 0) - baseTotalAttack;
-    if (delta > bestTitleDelta) {
-      bestTitleDelta = delta;
-      bestTitle = title;
+    if (delta > 0) {
+      rankedTitles.push({ title, delta });
     }
   }
+  rankedTitles.sort((a, b) => b.delta - a.delta);
 
-  if (bestTitle && bestTitleDelta > 0) {
-    const currentTitleName = charState?.title?.name || 'Sem título';
+  const currentTitleName = charState?.title?.name || 'Sem título';
+  for (const { title } of rankedTitles.slice(0, 3)) {
     evaluate(
       {
-        id: `title_${bestTitle.id}`,
+        id: `title_${title.id}`,
         category: 'title',
-        title: `Equipar título "${bestTitle.name}"`,
-        description: `${currentTitleName} → ${bestTitle.name}`,
+        title: `Equipar título "${title.name}"`,
+        description: `${currentTitleName} → ${title.name}`,
       },
       (draft) => {
-        draft.title = cloneState(bestTitle);
+        draft.title = cloneState(title);
         return draft;
       }
     );

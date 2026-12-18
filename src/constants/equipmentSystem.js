@@ -1058,3 +1058,125 @@ export function calculateEquipmentSetEffects(equipmentMap) {
 
   return { counts, crossGradeOverrides, activeSets, statusBonuses };
 }
+
+/**
+ * Estilo in-game do número da Pedra de Fortificação:
+ * - +0 a +9: Branco
+ * - +10 a +15: Azul
+ * - +16: Dourado
+ * - +17: Roxo / Lilás
+ * - +18: Vermelho vivo/escarlate (distinto do rosa/rubi Ancestral)
+ */
+export function getStoneLevelStyle(level) {
+  const lvl = Math.max(0, Math.floor(Number(level) || 0));
+  if (lvl >= 18) {
+    return {
+      textColor: '#ff3b1f',
+      bgColor: 'rgba(20, 6, 4, 0.94)',
+      borderColor: '#ff5c33',
+      textClass: 'text-[#ff3b1f]',
+    };
+  }
+  if (lvl === 17) {
+    return {
+      textColor: '#d8b4fe',
+      bgColor: 'rgba(22, 10, 36, 0.92)',
+      borderColor: '#c084fc',
+      textClass: 'text-purple-300',
+    };
+  }
+  if (lvl === 16) {
+    return {
+      textColor: '#facc15',
+      bgColor: 'rgba(28, 20, 4, 0.92)',
+      borderColor: '#eab308',
+      textClass: 'text-yellow-300',
+    };
+  }
+  if (lvl >= 10) {
+    return {
+      textColor: '#38bdf8',
+      bgColor: 'rgba(7, 22, 38, 0.92)',
+      borderColor: '#38bdf8',
+      textClass: 'text-sky-400',
+    };
+  }
+  return {
+    textColor: '#ffffff',
+    bgColor: 'rgba(15, 23, 42, 0.9)',
+    borderColor: 'rgba(255, 255, 255, 0.45)',
+    textClass: 'text-white',
+  };
+}
+
+export const ROLL_GRADE_STYLES = {
+  normal: {
+    id: 'normal',
+    label: 'Normal',
+    textClass: 'text-zinc-200',
+    badgeClass: 'bg-zinc-500/15 text-zinc-200 border-zinc-400/40',
+    borderClass: 'border-zinc-400/70 bg-zinc-900/80 text-zinc-200',
+    diamondClass: 'text-zinc-300',
+  },
+  raro: {
+    id: 'raro',
+    label: 'Raro',
+    textClass: 'text-sky-400',
+    badgeClass: 'bg-sky-500/15 text-sky-300 border-sky-400/45',
+    borderClass: 'border-sky-400/80 bg-sky-950/60 text-sky-300',
+    diamondClass: 'text-sky-400',
+  },
+  epico: {
+    id: 'epico',
+    label: 'Épico',
+    textClass: 'text-amber-300',
+    badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-400/45',
+    borderClass: 'border-amber-400/80 bg-amber-950/55 text-amber-300',
+    diamondClass: 'text-amber-300',
+  },
+  lendario: {
+    id: 'lendario',
+    label: 'Lendário',
+    textClass: 'text-fuchsia-400',
+    badgeClass: 'bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-400/45',
+    borderClass: 'border-fuchsia-400/80 bg-fuchsia-950/55 text-fuchsia-300',
+    diamondClass: 'text-fuchsia-400',
+  },
+  ancestral: {
+    id: 'ancestral',
+    label: 'Ancestral',
+    textClass: 'text-rose-400',
+    badgeClass: 'bg-rose-500/15 text-rose-300 border-rose-500/50',
+    borderClass: 'border-rose-500/85 bg-rose-950/60 text-rose-400',
+    diamondClass: 'text-rose-400',
+  },
+};
+
+/**
+ * Classifica o grau (cor in-game) de uma propriedade de Equipamento Ancestral (Vazio)
+ * com base na posição relativa dentro da faixa [min, max]:
+ * - >= 95%: Ancestral (Vermelho)
+ * - >= 80%: Lendário (Lilás)
+ * - >= 55%: Épico (Amarelo)
+ * - >= 25%: Raro (Azul)
+ * - <  25%: Normal (Branco)
+ */
+const VOID_ACCESSORY_SLOTS = new Set(['diadema', 'mascara', 'asas', 'facas', 'escudos']);
+
+export function getAncestralPropertyRollGrade(propKey, value, slotKey = null) {
+  const def = EQUIPMENT_PROPERTY_MAP[propKey];
+  if (!def || def.ancestralMin === undefined || def.ancestralMax === undefined) {
+    return ROLL_GRADE_STYLES.raro;
+  }
+  const isVoidAccBackAtk = propKey === 'backAttackDmg' && VOID_ACCESSORY_SLOTS.has(slotKey);
+  const min = isVoidAccBackAtk ? 0.51 : def.ancestralMin;
+  const max = isVoidAccBackAtk ? 2.5 : def.ancestralMax;
+  const num = Number(value);
+  if (!Number.isFinite(num) || max <= min) return ROLL_GRADE_STYLES.normal;
+  const ratio = Math.max(0, Math.min(1, (num - min) / (max - min)));
+  if (ratio >= 0.95) return ROLL_GRADE_STYLES.ancestral;
+  if (ratio >= 0.8) return ROLL_GRADE_STYLES.lendario;
+  if (ratio >= 0.55) return ROLL_GRADE_STYLES.epico;
+  if (ratio >= 0.25) return ROLL_GRADE_STYLES.raro;
+  return ROLL_GRADE_STYLES.normal;
+}

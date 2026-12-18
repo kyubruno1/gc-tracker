@@ -4,7 +4,10 @@ import { analyzeCharacterUpgrades, UPGRADE_CATEGORIES } from '../../utils/upgrad
 const CATEGORY_BADGES = {
   stones: { label: 'Pedra', cls: 'bg-amber-500/20 text-amber-200 border-amber-400/50' },
   cards: { label: 'Carta', cls: 'bg-sky-500/20 text-sky-200 border-sky-400/50' },
+  properties: { label: 'Propriedades', cls: 'bg-violet-500/20 text-violet-200 border-violet-400/50' },
+  equipment: { label: 'Equip. / Acess.', cls: 'bg-cyan-500/20 text-cyan-200 border-cyan-400/50' },
   void: { label: 'Vazio', cls: 'bg-rose-500/20 text-rose-200 border-rose-500/55' },
+  visual: { label: 'Visual', cls: 'bg-fuchsia-500/20 text-fuchsia-200 border-fuchsia-400/50' },
   awakening: { label: 'Despertar', cls: 'bg-purple-500/20 text-purple-200 border-purple-400/50' },
   runes: { label: 'Runas', cls: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/50' },
   title: { label: 'Título', cls: 'bg-indigo-500/20 text-indigo-200 border-indigo-400/50' },
@@ -95,7 +98,7 @@ export function UpgradePlannerModal({
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-lg">📈</span>
               <h2 className="text-base sm:text-lg font-bold text-white">
-                Próximo Melhor Upgrade (ROI de AT) — {character.name}
+                Próximo Melhor Upgrade — {character.name}
               </h2>
             </div>
             <p className="text-xs text-zinc-400 mt-1">

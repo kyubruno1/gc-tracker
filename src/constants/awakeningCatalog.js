@@ -109,3 +109,24 @@ export function formatCorePropertyValue(propDef, value) {
   const num = Number(value) || 0;
   return propDef.isPercent ? `+ ${num.toFixed(2)}%` : `+ ${Math.round(num)}`;
 }
+
+/**
+ * Classifica o grau (cor in-game) do valor de um Núcleo de Apoio do Despertar
+ * segundo a tabela oficial KOG (tableUID=690 — Grupo de Propriedade):
+ * - Grupo 1 (Top 0%–10%, >= 90% da faixa): Ancestral (Vermelho)
+ * - Grupo 2 (Top 10%–25%, >= 75% da faixa): Lendário (Lilás)
+ * - Grupo 3 (Top 25%–50%, >= 50% da faixa): Épico (Amarelo)
+ * - Grupo 4 (Top 50%–80%, >= 20% da faixa): Raro (Azul)
+ * - Grupo 5 (Top 80%–100%, < 20% da faixa): Normal (Branco)
+ */
+export function getAwakeningRollGrade(propDef, value) {
+  if (!propDef || propDef.max <= propDef.min) return 'normal';
+  const num = Number(value);
+  if (!Number.isFinite(num)) return 'normal';
+  const ratio = Math.max(0, Math.min(1, (num - propDef.min) / (propDef.max - propDef.min)));
+  if (ratio >= 0.9) return 'ancestral';
+  if (ratio >= 0.75) return 'lendario';
+  if (ratio >= 0.5) return 'epico';
+  if (ratio >= 0.2) return 'raro';
+  return 'normal';
+}
