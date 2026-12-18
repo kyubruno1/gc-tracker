@@ -175,6 +175,34 @@ export const VISUAL_SETS = {
       },
     ],
   },
+  visual_s8: {
+    id: 'visual_s8',
+    season: 8,
+    name: '8ª Temporada Pacote Visual',
+    maxPieces: 12,
+    bonuses: [
+      {
+        pieces: 4,
+        label: 'Dano Crítico +6.00%, Resistência a Contaminação +2.50%',
+        stats: { critDamage: 6, contaminationResist: 2.5 },
+      },
+      {
+        pieces: 8,
+        label: 'Rec. de MP do Mascote +8%, Resistência a Contaminação +2.50%',
+        stats: { petMpRecovery: 8, contaminationResist: 2.5 },
+      },
+      {
+        pieces: 10,
+        label: 'Ataque Especial +700, Resistência a Contaminação +2.50%',
+        stats: { specialAttack: 700, contaminationResist: 2.5 },
+      },
+      {
+        pieces: 12,
+        label: 'Acerto Crítico +3.00%, Resistência a Contaminação +2.50%',
+        stats: { critChance: 3, contaminationResist: 2.5 },
+      },
+    ],
+  },
 };
 
 export const VISUAL_EXTRA_PROPERTY_LABELS = {
@@ -536,6 +564,58 @@ const SR_S7_PROPERTIES_BY_SLOT = {
   ],
 };
 
+// Propriedades fixas oficiais do SR 8ª Temporada (extraídas do vídeo sr s8.mkv)
+const SR_S8_PROPERTIES_BY_SLOT = {
+  elmo: [
+    { key: 'defense', value: 50 },
+    { key: 'mpDrain', value: 140 },
+  ],
+  cota: [
+    { key: 'hp', value: 40 },
+    { key: 'hpDrain', value: 140 },
+  ],
+  calca: [
+    { key: 'allStats', value: 17 },
+    { key: 'mpRecovery', value: 4 },
+  ],
+  luva: [
+    { key: 'critChance', value: 2.5 },
+    { key: 'specialAttack', value: 85 },
+  ],
+  bota: [
+    { key: 'moveSpeed', value: 2.2 },
+    { key: 'critDamage', value: 3 },
+  ],
+  capa: [
+    { key: 'petMpRecovery', value: 2 },
+    { key: 'critChance', value: 3 },
+  ],
+  arma: [
+    { key: 'attack', value: 40 },
+    { key: 'allStats', value: 30 },
+  ],
+  diadema: [
+    { key: 'hpDrain', value: 140 },
+    { key: 'mpRecovery', value: 4 },
+  ],
+  mascara: [
+    { key: 'attack', value: 40 },
+    { key: 'critChance', value: 3 },
+  ],
+  asas: [
+    { key: 'hpRecovery', value: 4 },
+    { key: 'hellSpearDamage', value: 140 },
+  ],
+  facas: [
+    { key: 'hellSpearDamage', value: 140 },
+    { key: 'moveSpeed', value: 2.2 },
+  ],
+  escudos: [
+    { key: 'allStats', value: 17 },
+    { key: 'critDamage', value: 3 },
+  ],
+};
+
 const VISUAL_SEASONS_CONFIG = [
   {
     season: 2,
@@ -572,6 +652,12 @@ const VISUAL_SEASONS_CONFIG = [
     setId: 'visual_s7',
     presetId: 'sr_s7',
     srPropertiesBySlot: SR_S7_PROPERTIES_BY_SLOT,
+  },
+  {
+    season: 8,
+    setId: 'visual_s8',
+    presetId: 'sr_s8',
+    srPropertiesBySlot: SR_S8_PROPERTIES_BY_SLOT,
   },
 ];
 
