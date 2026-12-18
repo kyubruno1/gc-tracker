@@ -358,8 +358,12 @@ export function analyzeCharacterUpgrades(
     const isAncestral = rarity === 'ancestral';
 
     const missingCount = maxProps - existingProps.length;
+    const critCapped = (Number(baseStats.critChance) || 0) >= 120;
+    const propPriority = critCapped
+      ? OFFENSIVE_PROP_PRIORITY.filter((k) => k !== 'critChance')
+      : OFFENSIVE_PROP_PRIORITY;
     const toAdd = [];
-    for (const key of OFFENSIVE_PROP_PRIORITY) {
+    for (const key of propPriority) {
       if (toAdd.length >= missingCount) break;
       if (usedKeys.has(key) || !allowedKeys.has(key)) continue;
       const def = EQUIPMENT_PROPERTY_MAP[key];

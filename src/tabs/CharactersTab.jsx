@@ -80,6 +80,11 @@ const UpgradePlannerModal = lazy(() =>
     default: m.UpgradePlannerModal,
   }))
 );
+const BuildShareModal = lazy(() =>
+  import('../components/modals/BuildShareModal').then((m) => ({
+    default: m.BuildShareModal,
+  }))
+);
 
 const SUBTAB_HINTS = {
   equipment: 'Clique no slot para trocar • Passe o mouse para Cartas (azul), Pedra (âmbar) e Propriedades (roxo)',
@@ -123,6 +128,8 @@ export function CharactersTab({
   const [simState, setSimState] = useState(null);
   const [breakdownStat, setBreakdownStat] = useState(null);
   const [upgradePlannerOpen, setUpgradePlannerOpen] = useState(false);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [profileCopyFeedback, setProfileCopyFeedback] = useState(false);
 
   useEffect(() => {
     if (focusCharId && filteredCharacters.some((c) => c.id === focusCharId)) {
@@ -247,6 +254,100 @@ export function CharactersTab({
       };
     });
     setUpgradePlannerOpen(false);
+  };
+
+  const activeProfileIndex = Number(charState?.activeProfileIndex) === 1 ? 1 : 0;
+
+  const extractProfileSnapshot = (st) => ({
+    equipment: cloneCharState(st?.equipment || {}),
+    visual: cloneCharState(st?.visual || {}),
+    runeItems: cloneCharState(
+      Array.isArray(st?.runeItems) ? st.runeItems : [null, null, null, null, null]
+    ),
+    title: cloneCharState(st?.title || null),
+  });
+
+  const handleSwitchBuildProfile = (targetIdx) => {
+    if (!selectedChar || targetIdx === activeProfileIndex) return;
+    updateCharacter(selectedChar.id, (prev) => {
+      const curIdx = Number(prev?.activeProfileIndex) === 1 ? 1 : 0;
+      const existingProfiles = Array.isArray(prev?.buildProfiles)
+        ? [...prev.buildProfiles]
+        : [null, null];
+      existingProfiles[curIdx] = extractProfileSnapshot(prev);
+      const targetProfile = existingProfiles[targetIdx] || {
+        equipment: {},
+        visual: {},
+        runeItems: [null, null, null, null, null],
+        title: null,
+      };
+      return {
+        ...prev,
+        activeProfileIndex: targetIdx,
+        buildProfiles: existingProfiles,
+        equipment: cloneCharState(targetProfile.equipment || {}),
+        visual: cloneCharState(targetProfile.visual || {}),
+        runeItems: cloneCharState(
+          Array.isArray(targetProfile.runeItems)
+            ? targetProfile.runeItems
+            : [null, null, null, null, null]
+        ),
+        title: cloneCharState(targetProfile.title || null),
+      };
+    });
+  };
+
+  const handleCloneProfileToOther = () => {
+    if (!selectedChar) return;
+    const otherIdx = activeProfileIndex === 0 ? 1 : 0;
+    updateCharacter(selectedChar.id, (prev) => {
+      const snap = extractProfileSnapshot(prev);
+      const existingProfiles = Array.isArray(prev?.buildProfiles)
+        ? [...prev.buildProfiles]
+        : [null, null];
+      existingProfiles[activeProfileIndex] = snap;
+      existingProfiles[otherIdx] = cloneCharState(snap);
+      return {
+        ...prev,
+        buildProfiles: existingProfiles,
+      };
+    });
+    setProfileCopyFeedback(true);
+    setTimeout(() => setProfileCopyFeedback(false), 1800);
+  };
+
+  const applyImportedBuildFields = (base, importedBuild) => ({
+    ...base,
+    equipment: cloneCharState(importedBuild.equipment || {}),
+    visual: cloneCharState(importedBuild.visual || {}),
+    pet: cloneCharState(importedBuild.pet || null),
+    title: cloneCharState(importedBuild.title || null),
+    runeItems: cloneCharState(
+      Array.isArray(importedBuild.runeItems)
+        ? importedBuild.runeItems
+        : [null, null, null, null, null]
+    ),
+    ...(importedBuild.awakening ? { awakening: cloneCharState(importedBuild.awakening) } : {}),
+    ...(importedBuild.chaseLevel ? { chaseLevel: cloneCharState(importedBuild.chaseLevel) } : {}),
+  });
+
+  const handleSimulateImportedBuild = (decoded) => {
+    if (!selectedChar || !realCharState || !decoded?.build) return;
+    setSimState((prev) => {
+      const baseSnapshot =
+        prev && prev.charId === selectedChar.id ? prev.snapshot : cloneCharState(realCharState);
+      const nextDraft = applyImportedBuildFields(cloneCharState(realCharState), decoded.build);
+      return {
+        charId: selectedChar.id,
+        snapshot: baseSnapshot,
+        draft: nextDraft,
+      };
+    });
+  };
+
+  const handleApplyImportedBuild = (decoded) => {
+    if (!selectedChar || !decoded?.build) return;
+    updateCharacter(selectedChar.id, (prev) => applyImportedBuildFields(prev, decoded.build));
   };
 
   const effectiveCharactersMap = useMemo(() => {
@@ -1434,14 +1535,57 @@ export function CharactersTab({
               </>
             )}
 
+            {/* Perfis de Build [1] [2] (Equipamento + Visual + Runas + Título) */}
+            <div
+              className="inline-flex items-center rounded-lg border border-zinc-800 bg-zinc-950 p-0.5 gap-0.5"
+              title="Perfis de Build do personagem (troca Equipamentos, Visual, Runas e Título)"
+            >
+              {[0, 1].map((idx) => {
+                const isActive = activeProfileIndex === idx;
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => handleSwitchBuildProfile(idx)}
+                    title={`Perfil ${idx + 1}${isActive ? ' (ativo)' : ' — clique para alternar'}`}
+                    className={`w-7 h-7 rounded-md text-xs font-mono font-black transition-colors ${
+                      isActive
+                        ? 'bg-amber-500 text-zinc-950 shadow-xs'
+                        : 'text-zinc-400 hover:text-white hover:bg-zinc-800'
+                    }`}
+                  >
+                    {idx + 1}
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                onClick={handleCloneProfileToOther}
+                title={`Copiar Perfil ${activeProfileIndex + 1} para o Perfil ${activeProfileIndex === 0 ? 2 : 1}`}
+                className="px-1.5 h-7 rounded-md text-[11px] font-semibold text-zinc-400 hover:text-amber-200 hover:bg-zinc-800 transition-colors"
+              >
+                {profileCopyFeedback ? '✓' : '⧉'}
+              </button>
+            </div>
+
             <button
               type="button"
               onClick={() => setUpgradePlannerOpen(true)}
-              title="Analisa a build atual e ranqueia os upgrades que mais dão Ataque Total (pedras, cartas, Vazio, despertar, runas e título)"
+              title="Analisa a build atual e sugere melhorias de Ataque Total e Dano (pedras, cartas, propriedades, equipamentos, visual, despertar, runas e títulos)"
               className="px-3 py-1.5 rounded-lg text-sm font-semibold border border-emerald-500/45 bg-zinc-950 hover:bg-emerald-500/15 hover:border-emerald-400/70 text-emerald-200 transition-colors inline-flex items-center gap-1.5"
             >
               <span>📈</span>
               <span>Upgrades</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShareModalOpen(true)}
+              title="Copiar código da build deste personagem para o Discord ou importar build de um amigo"
+              className="px-3 py-1.5 rounded-lg text-sm font-semibold border border-indigo-500/40 bg-zinc-950 hover:bg-indigo-500/15 hover:border-indigo-400/70 text-indigo-200 transition-colors inline-flex items-center gap-1.5"
+            >
+              <span>🔗</span>
+              <span>Compartilhar</span>
             </button>
 
             <button
@@ -2136,6 +2280,7 @@ export function CharactersTab({
                     const snapVal = snapshotStats ? Number(snapshotStats[cell.key]) || 0 : val;
                     const diff = isSimulating ? val - snapVal : 0;
                     const hasDiff = Math.abs(diff) > 0.005;
+                    const isCritOverCap = cell.key === 'critChance' && val > 120;
 
                     return (
                       <button
@@ -2143,7 +2288,11 @@ export function CharactersTab({
                         onClick={() =>
                           setBreakdownStat((prev) => (prev?.key === cell.key ? null : cell))
                         }
-                        title={`Ver Raio-X de ${cell.label}`}
+                        title={
+                          isCritOverCap
+                            ? `Acerto Crítico acima de 120% (+${(val - 120).toFixed(2)}% excedente) — considere trocar peças/cartas/visuais de Crítico por Dano Crítico ou Rec. MP. Clique para ver o Raio-X.`
+                            : `Ver Raio-X de ${cell.label}`
+                        }
                         className={`w-full flex items-center justify-between px-3.5 py-2 gap-2 text-left transition-colors ${
                           isSelected
                             ? 'bg-indigo-500/20 text-white'
@@ -2154,6 +2303,14 @@ export function CharactersTab({
                           <span className="truncate">{cell.label}</span>
                         </span>
                         <span className="flex items-center gap-1.5 shrink-0 font-mono font-semibold">
+                          {isCritOverCap && (
+                            <span
+                              title={`Acima de 120% (+${(val - 120).toFixed(2)}% excedente)`}
+                              className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-400/20 border border-amber-400/80 text-amber-300 text-xs leading-none"
+                            >
+                              💡
+                            </span>
+                          )}
                           {hasDiff && (
                             <span
                               className={`text-[11px] font-bold ${
@@ -2167,7 +2324,15 @@ export function CharactersTab({
                               )
                             </span>
                           )}
-                          <span className={isSelected ? 'text-amber-300' : 'text-zinc-100'}>
+                          <span
+                            className={
+                              isCritOverCap
+                                ? 'text-emerald-400 font-bold'
+                                : isSelected
+                                  ? 'text-amber-300'
+                                  : 'text-zinc-100'
+                            }
+                          >
                             {formatted}
                           </span>
                         </span>
@@ -2253,6 +2418,17 @@ export function CharactersTab({
             accountCollections={saveData.accountCollections}
             charactersState={saveData.characters}
             onSimulateUpgrade={handleSimulateUpgrade}
+          />
+        )}
+
+        {shareModalOpen && (
+          <BuildShareModal
+            open={shareModalOpen}
+            onClose={() => setShareModalOpen(false)}
+            character={selectedChar}
+            charState={charState}
+            onSimulateImportedBuild={handleSimulateImportedBuild}
+            onApplyImportedBuild={handleApplyImportedBuild}
           />
         )}
       </Suspense>
