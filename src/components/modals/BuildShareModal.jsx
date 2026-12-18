@@ -149,7 +149,7 @@ export function BuildShareModal({
           <div className="rounded-xl border border-zinc-800 bg-zinc-950/75 p-4 space-y-3">
             <div>
               <div className="text-xs font-bold uppercase tracking-wider text-fuchsia-300">
-                Importar build de um código (GCB2:... ou GCB1:...)
+                Importar build de um código (GCB3:..., GCB2:... ou GCB1:...)
               </div>
               <p className="text-[11px] text-zinc-400 mt-0.5">
                 Cole o código recebido abaixo. Abrir no <strong className="text-fuchsia-200">Modo Simulador</strong> não modifica sua build real.
@@ -162,7 +162,7 @@ export function BuildShareModal({
                 setImportCode(e.target.value);
                 if (error) setError('');
               }}
-              placeholder="Cole aqui o código começando com GCB2:..."
+              placeholder="Cole aqui o código começando com GCB3:..."
               className="w-full rounded-lg bg-[#070b14] border border-zinc-800 hover:border-zinc-700 px-3 py-2 text-xs font-mono text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-fuchsia-500/50"
             />
             {error && (
