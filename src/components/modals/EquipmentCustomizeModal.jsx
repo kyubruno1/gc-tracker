@@ -72,6 +72,7 @@ export function EquipmentCustomizeModal({
   const [properties, setProperties] = useState([]);
   const [cards, setCards] = useState([]);
   const [selectedCardIdx, setSelectedCardIdx] = useState(0);
+  const [hasStone, setHasStone] = useState(false);
   const [stoneLevel, setStoneLevel] = useState(0);
   const [stonePropertyId, setStonePropertyId] = useState('');
 
@@ -133,9 +134,16 @@ export function EquipmentCustomizeModal({
     setCardSlotOnly(true);
     setCardSort('value');
 
-    const lvl = Math.max(0, Math.min(meta.maxStoneLevel, Number(item.stone?.level) || 0));
+    const equippedStone =
+      Boolean(item.stone && typeof item.stone === 'object') || Number(item.enhancement) > 0;
+    const lvl = equippedStone
+      ? Math.max(0, Math.min(meta.maxStoneLevel, Number(item.stone?.level ?? item.enhancement) || 0))
+      : 0;
+    setHasStone(equippedStone);
     setStoneLevel(lvl);
-    const validStoneProp = findStonePropertyById(slotKey, inferredRarity, item.stone?.propertyId);
+    const validStoneProp = equippedStone
+      ? findStonePropertyById(slotKey, inferredRarity, item.stone?.propertyId)
+      : null;
     setStonePropertyId(validStoneProp ? validStoneProp.id : '');
   }, [open, item, slotKey, initialTab, fortifiable]);
 
@@ -364,7 +372,7 @@ export function EquipmentCustomizeModal({
       ? Math.max(0, Math.min(rarityMeta.maxStoneLevel, Math.floor(Number(stoneLevel) || 0)))
       : 0;
     const cleanedStone =
-      fortifiable && normalizedStoneLvl > 0
+      fortifiable && hasStone
         ? {
             level: normalizedStoneLvl,
             propertyId: stonePropertyId || '',
@@ -377,7 +385,7 @@ export function EquipmentCustomizeModal({
       properties: cleanedProps,
       cards: cleanedCards,
       stone: cleanedStone,
-      enhancement: cleanedStone ? cleanedStone.level : undefined,
+      enhancement: cleanedStone && cleanedStone.level > 0 ? cleanedStone.level : undefined,
     };
   };
 
@@ -411,7 +419,7 @@ export function EquipmentCustomizeModal({
               {slotLabel} • {characterName}
             </div>
             <h3 className={`text-base sm:text-lg font-bold truncate ${rarityMeta.textClass}`}>
-              {fortifiable && stoneLevel > 0 ? `(+${stoneLevel}) ` : ''}
+              {fortifiable && hasStone ? `(+${stoneLevel}) ` : ''}
               {item.name}
             </h3>
           </div>
@@ -963,8 +971,8 @@ export function EquipmentCustomizeModal({
                       </div>
                     )}
                   </div>
-                  <span className={`font-mono font-black ${stoneLevel > 0 ? 'text-2xl text-amber-300' : 'text-sm text-zinc-400'}`}>
-                    {stoneLevel > 0 ? `+${stoneLevel}` : 'Sem pedra'}
+                  <span className={`font-mono font-black ${hasStone ? 'text-2xl text-amber-300' : 'text-sm text-zinc-400'}`}>
+                    {hasStone ? `+${stoneLevel}` : 'Sem pedra'}
                   </span>
                 </div>
 
@@ -973,32 +981,56 @@ export function EquipmentCustomizeModal({
                   min={0}
                   max={rarityMeta.maxStoneLevel}
                   step={1}
-                  value={stoneLevel}
-                  onChange={(e) => setStoneLevel(Number(e.target.value))}
+                  value={hasStone ? stoneLevel : 0}
+                  onChange={(e) => {
+                    setHasStone(true);
+                    setStoneLevel(Number(e.target.value));
+                  }}
                   className="w-full accent-amber-500 cursor-pointer"
                 />
 
                 <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHasStone(false);
+                      setStoneLevel(0);
+                      setStonePropertyId('');
+                    }}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold border transition-colors ${
+                      !hasStone
+                        ? 'bg-zinc-700/60 border-zinc-400 text-white'
+                        : 'bg-zinc-900 border-zinc-700 text-zinc-300 hover:bg-zinc-800'
+                    }`}
+                  >
+                    Sem pedra
+                  </button>
                   {[0, 9, 15, 17].map((lvl) => (
                     <button
                       key={lvl}
                       type="button"
-                      onClick={() => setStoneLevel(lvl)}
+                      onClick={() => {
+                        setHasStone(true);
+                        setStoneLevel(lvl);
+                      }}
                       className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold border transition-colors ${
-                        stoneLevel === lvl
+                        hasStone && stoneLevel === lvl
                           ? 'bg-amber-500/25 border-amber-400 text-amber-200'
                           : 'bg-zinc-900 border-zinc-700 text-zinc-300 hover:bg-zinc-800'
                       }`}
                     >
-                      {lvl === 0 ? 'Sem pedra' : `+${lvl}`}
+                      +{lvl}
                     </button>
                   ))}
                   {isAncestral && (
                     <button
                       type="button"
-                      onClick={() => setStoneLevel(18)}
+                      onClick={() => {
+                        setHasStone(true);
+                        setStoneLevel(18);
+                      }}
                       className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold border transition-colors ${
-                        stoneLevel === 18
+                        hasStone && stoneLevel === 18
                           ? 'bg-rose-500/30 border-rose-400 text-rose-100'
                           : 'bg-rose-950/50 border-rose-500/45 text-rose-200 hover:bg-rose-500/25'
                       }`}
@@ -1008,7 +1040,7 @@ export function EquipmentCustomizeModal({
                   )}
                 </div>
 
-                {isAncestral && stoneLevel >= 18 && (
+                {isAncestral && hasStone && stoneLevel >= 18 && (
                   <div className="rounded-lg border border-amber-400/50 bg-amber-500/15 px-3 py-2 text-xs font-semibold text-amber-200 flex items-center gap-2">
                     <span>✦</span>
                     <span>Bônus Ancestral +18 ativo: Dano Crítico + 3.00% (18Fortificar)</span>
@@ -1022,15 +1054,15 @@ export function EquipmentCustomizeModal({
                   Propriedade da Pedra Épica (limitada a 1 por equipamento)
                 </div>
                 <select
-                  value={stoneLevel > 0 ? stonePropertyId : ''}
-                  disabled={stoneLevel <= 0}
+                  value={hasStone ? stonePropertyId : ''}
+                  disabled={!hasStone}
                   onChange={(e) => setStonePropertyId(e.target.value)}
                   className="w-full bg-zinc-950 border border-zinc-700/80 rounded-lg px-3 py-2.5 text-sm text-zinc-100 focus:outline-none focus:ring-2 focus:ring-amber-500/60 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <option value="">
-                    {stoneLevel > 0
+                    {hasStone
                       ? '— Sem propriedade especial de pedra —'
-                      : '— Equipe uma pedra (+1 ou superior) para escolher —'}
+                      : '— Equipe uma pedra (+0 ou superior) para escolher —'}
                   </option>
                   {stonePool.map((p) => (
                     <option key={p.id} value={p.id}>

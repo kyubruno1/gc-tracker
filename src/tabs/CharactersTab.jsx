@@ -186,8 +186,9 @@ export function CharactersTab({
           missingCardLabels.push(`${slot.label} (${filledCards}/${rarityMeta.cardSlots})`);
         }
 
-        const stoneLvl = Number(item.stone?.level) || Number(item.enhancement) || 0;
-        if (stoneLvl <= 0) {
+        const hasStoneEquipped =
+          Boolean(item.stone && typeof item.stone === 'object') || Number(item.enhancement) > 0;
+        if (!hasStoneEquipped) {
           missingStoneLabels.push(slot.label);
         }
       }

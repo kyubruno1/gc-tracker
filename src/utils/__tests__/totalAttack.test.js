@@ -158,14 +158,26 @@ describe('getEarringMilestoneKey', () => {
   });
 });
 
-describe('extractEquipmentItemStats (+0 stone guard)', () => {
-  it('does not apply stone special property when stone level is 0', () => {
+describe('extractEquipmentItemStats (Sem pedra vs Pedra +0 equipada)', () => {
+  it('applies stone special property for an equipped +0 stone, but not when stone is null (Sem pedra)', () => {
     const critStoneProp = getStonePropertyPool('arma', 'ancestral').find(
       (p) => p.statKey === 'critDamage'
     );
     expect(critStoneProp).toBeDefined();
 
-    const withZero = extractEquipmentItemStats(
+    const withoutStone = extractEquipmentItemStats(
+      {
+        id: 'eq_arma_void',
+        name: 'Arma do Devorador do Vazio',
+        rarity: 'ancestral',
+        stats: { attack: 3553 },
+        stone: null,
+      },
+      'arma'
+    );
+    expect(withoutStone.critDamage).toBeUndefined();
+
+    const withPlusZero = extractEquipmentItemStats(
       {
         id: 'eq_arma_void',
         name: 'Arma do Devorador do Vazio',
@@ -175,19 +187,7 @@ describe('extractEquipmentItemStats (+0 stone guard)', () => {
       },
       'arma'
     );
-    expect(withZero.critDamage).toBeUndefined();
-
-    const withPlus17 = extractEquipmentItemStats(
-      {
-        id: 'eq_arma_void',
-        name: 'Arma do Devorador do Vazio',
-        rarity: 'ancestral',
-        stats: { attack: 3553 },
-        stone: { level: 17, propertyId: critStoneProp.id },
-      },
-      'arma'
-    );
-    expect(withPlus17.critDamage).toBeCloseTo(critStoneProp.value, 6);
+    expect(withPlusZero.critDamage).toBeCloseTo(critStoneProp.value, 6);
   });
 });
 
