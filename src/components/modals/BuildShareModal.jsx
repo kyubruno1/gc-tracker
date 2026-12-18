@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { decodeCharacterBuild, encodeCharacterBuild } from '../../utils/buildShare';
 
 export function BuildShareModal({
@@ -9,17 +9,31 @@ export function BuildShareModal({
   onSimulateImportedBuild,
   onApplyImportedBuild,
 }) {
+  const [exportCode, setExportCode] = useState('');
   const [copied, setCopied] = useState(false);
   const [importCode, setImportCode] = useState('');
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (open) {
-      setCopied(false);
-      setImportCode('');
-      setError('');
+    if (!open || !character || !charState) {
+      setExportCode('');
+      return undefined;
     }
-  }, [open, character?.id]);
+    let cancelled = false;
+    setCopied(false);
+    setImportCode('');
+    setError('');
+    encodeCharacterBuild(character.id, character.name, charState)
+      .then((code) => {
+        if (!cancelled) setExportCode(code);
+      })
+      .catch(() => {
+        if (!cancelled) setError('Erro ao gerar o código compacto da build.');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, character, charState]);
 
   useEffect(() => {
     if (!open) return;
@@ -33,14 +47,10 @@ export function BuildShareModal({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, onClose]);
 
-  const exportCode = useMemo(() => {
-    if (!open || !character || !charState) return '';
-    return encodeCharacterBuild(character.id, character.name, charState);
-  }, [open, character, charState]);
-
   if (!open || !character) return null;
 
   const handleCopy = async () => {
+    if (!exportCode) return;
     try {
       await navigator.clipboard.writeText(exportCode);
       setCopied(true);
@@ -50,10 +60,10 @@ export function BuildShareModal({
     }
   };
 
-  const handleImport = (mode) => {
+  const handleImport = async (mode) => {
     setError('');
     try {
-      const decoded = decodeCharacterBuild(importCode);
+      const decoded = await decodeCharacterBuild(importCode);
       if (mode === 'simulate') {
         onSimulateImportedBuild(decoded);
       } else {
@@ -84,7 +94,7 @@ export function BuildShareModal({
               <span>Compartilhar / Importar Build — {character.name}</span>
             </h2>
             <p className="text-xs text-zinc-400 mt-0.5">
-              Envie o código no Discord ou cole o código de um amigo para testar no Simulador sem alterar sua conta.
+              Código compacto para mandar no Discord ou colar a build de um amigo direto no Simulador.
             </p>
           </div>
           <button
@@ -101,8 +111,13 @@ export function BuildShareModal({
           <div className="rounded-xl border border-zinc-800 bg-zinc-950/75 p-4 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <div className="text-xs font-bold uppercase tracking-wider text-indigo-300">
-                  Exportar build de {character.name}
+                <div className="text-xs font-bold uppercase tracking-wider text-indigo-300 flex items-center gap-2">
+                  <span>Exportar build de {character.name}</span>
+                  {exportCode && (
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-500/15 border border-indigo-400/35 text-indigo-200 normal-case">
+                      {exportCode.length} caracteres
+                    </span>
+                  )}
                 </div>
                 <p className="text-[11px] text-zinc-400 mt-0.5">
                   Inclui Equipamentos, Visual, Mascote, Título, Runas, Despertar e Nível Chase.
@@ -110,8 +125,9 @@ export function BuildShareModal({
               </div>
               <button
                 type="button"
+                disabled={!exportCode}
                 onClick={handleCopy}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors shrink-0 ${
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors shrink-0 disabled:opacity-40 ${
                   copied
                     ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/50'
                     : 'bg-indigo-600 hover:bg-indigo-500 text-white border-indigo-400/40'
@@ -120,12 +136,12 @@ export function BuildShareModal({
                 {copied ? '✓ Copiado!' : '📋 Copiar Código'}
               </button>
             </div>
-            <textarea
+            <input
+              type="text"
               readOnly
-              rows={3}
               value={exportCode}
               onFocus={(e) => e.target.select()}
-              className="w-full rounded-lg bg-[#070b14] border border-zinc-800 p-2.5 text-[11px] font-mono text-zinc-300 break-all resize-none focus:outline-none focus:ring-1 focus:ring-indigo-500/60"
+              className="w-full rounded-lg bg-[#070b14] border border-zinc-800 px-3 py-2 text-xs font-mono text-zinc-300 focus:outline-none focus:ring-1 focus:ring-indigo-500/60"
             />
           </div>
 
@@ -133,21 +149,21 @@ export function BuildShareModal({
           <div className="rounded-xl border border-zinc-800 bg-zinc-950/75 p-4 space-y-3">
             <div>
               <div className="text-xs font-bold uppercase tracking-wider text-fuchsia-300">
-                Importar build de um código (GCB1:...)
+                Importar build de um código (GCB2:... ou GCB1:...)
               </div>
               <p className="text-[11px] text-zinc-400 mt-0.5">
                 Cole o código recebido abaixo. Abrir no <strong className="text-fuchsia-200">Modo Simulador</strong> não modifica sua build real.
               </p>
             </div>
-            <textarea
-              rows={3}
+            <input
+              type="text"
               value={importCode}
               onChange={(e) => {
                 setImportCode(e.target.value);
                 if (error) setError('');
               }}
-              placeholder="Cole aqui o código começando com GCB1:..."
-              className="w-full rounded-lg bg-[#070b14] border border-zinc-800 hover:border-zinc-700 p-2.5 text-xs font-mono text-zinc-100 placeholder-zinc-500 resize-none focus:outline-none focus:ring-2 focus:ring-fuchsia-500/50"
+              placeholder="Cole aqui o código começando com GCB2:..."
+              className="w-full rounded-lg bg-[#070b14] border border-zinc-800 hover:border-zinc-700 px-3 py-2 text-xs font-mono text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-fuchsia-500/50"
             />
             {error && (
               <div className="text-xs text-rose-300 bg-rose-500/10 border border-rose-500/35 rounded-lg px-3 py-2">
