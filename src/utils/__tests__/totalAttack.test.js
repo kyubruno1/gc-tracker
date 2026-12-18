@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { calculateTotalAttack, normalizeCritRate } from '../totalAttack';
 import { calculateEquipmentSetEffects } from '../../constants/equipmentSystem';
-import { EQUIPMENT_SET_PRESETS, getEquipmentPresetItems } from '../../constants/equipmentCatalog';
+import {
+  EQUIPMENT_SET_PRESETS,
+  getEarringMilestoneKey,
+  getEquipmentPresetItems,
+} from '../../constants/equipmentCatalog';
 
 describe('totalAttack (TheAresius/Total-Attack-BR formula)', () => {
   it('normalizes crit rate accurately across 0-100%, 100-120%, and >120% ranges', () => {
@@ -107,5 +111,40 @@ describe('EQUIPMENT_SET_PRESETS', () => {
       const items = getEquipmentPresetItems(preset.id);
       expect(Object.keys(items)).toHaveLength(preset.pieceCount);
     }
+  });
+});
+
+describe('getEarringMilestoneKey', () => {
+  it('maps Dimensão Perfeita and Outro Mundo do Caos earrings/piercings to milestone keys', () => {
+    expect(
+      getEarringMilestoneKey('brinco', {
+        id: 'eq_brinco_dimensao_perfeita',
+        name: 'Brincos da Dimensão Perfeita',
+      })
+    ).toBe('brincosLendarios');
+    expect(
+      getEarringMilestoneKey('piercing', {
+        id: 'eq_piercing_dimensao_perfeita',
+        name: 'Piercing da Dimensão Perfeita',
+      })
+    ).toBe('piercingLendarios');
+    expect(
+      getEarringMilestoneKey('brinco', {
+        id: 'eq_brinco_outro_mundo_caos',
+        name: 'Brincos do Outro Mundo do Caos',
+      })
+    ).toBe('brincosCaos');
+    expect(
+      getEarringMilestoneKey('piercing', {
+        id: 'eq_piercing_outro_mundo_caos',
+        name: 'Piercing do Outro Mundo do Caos',
+      })
+    ).toBe('piercingCaos');
+    expect(
+      getEarringMilestoneKey('brinco', {
+        id: 'eq_brinco_dimensao_completa',
+        name: 'Brincos da Dimensão Completa',
+      })
+    ).toBeNull();
   });
 });
