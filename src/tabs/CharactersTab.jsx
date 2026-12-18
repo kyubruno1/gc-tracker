@@ -40,11 +40,29 @@ import {
   calculateVisualSetEffects,
   getVisualPresetItems,
 } from '../constants/visualCatalog';
+import { resolveEquipmentImageSrc } from '../constants/equipmentImages';
 import {
   calculateCharacterStats,
   calculateCharacterStatsBreakdown,
 } from '../utils/calculations';
 import { exportCharacterCardPng } from '../utils/exportCharacterCard';
+
+function PetSlotThumb({ pet }) {
+  const [imgErr, setImgErr] = useState(false);
+  const src = pet ? resolveEquipmentImageSrc(pet, 'pet') : null;
+  useEffect(() => {
+    setImgErr(false);
+  }, [src]);
+  if (!src || imgErr) return <SubTabIcon id="pet" />;
+  return (
+    <img
+      src={src}
+      alt={pet.name || 'Mascote'}
+      onError={() => setImgErr(true)}
+      className="w-16 h-16 object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.6)]"
+    />
+  );
+}
 
 const EquipmentCustomizeModal = lazy(() =>
   import('../components/modals/EquipmentCustomizeModal').then((m) => ({
@@ -1796,7 +1814,7 @@ export function CharactersTab({
                           ✓ Equipado
                         </span>
                       )}
-                      <SubTabIcon id="pet" />
+                      <PetSlotThumb pet={charState.pet} />
                       <span className="text-sm font-bold">
                         {charState.pet ? charState.pet.name : 'Selecionar Pet'}
                       </span>

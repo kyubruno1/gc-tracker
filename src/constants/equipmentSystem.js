@@ -1,4 +1,16 @@
 export const EQUIPMENT_RARITIES = {
+  normal: {
+    id: 'normal',
+    label: 'Normal',
+    cardSlots: 0,
+    propertySlots: 1,
+    maxStoneLevel: 17,
+    borderClass: 'border-zinc-400/75',
+    bgClass: 'from-zinc-600/30 via-slate-800/55 to-slate-950/90',
+    badgeClass: 'bg-zinc-500/20 text-zinc-200 border-zinc-400/50',
+    textClass: 'text-zinc-200',
+    glowHex: '#a1a1aa',
+  },
   raro: {
     id: 'raro',
     label: 'Raro',

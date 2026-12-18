@@ -63,7 +63,7 @@ const TODO_GROUPS = [
     badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35',
     items: [
       'Adicionar temporadas restantes além do SR 2ª até 11ª Temporada (ex.: 1ª Temporada e 12ª+ Temporadas).',
-      'Catalogar peças dos slots visuais de Traje, Colar Visual e Tornozeleira Visual.',
+      'Catalogar peças dos slots visuais de Colar Visual e Tornozeleira Visual.',
     ],
   },
   {

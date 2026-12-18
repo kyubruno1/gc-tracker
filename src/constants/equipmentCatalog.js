@@ -236,6 +236,7 @@ export const DEFAULT_SLOT_ITEMS = {
         level: 90,
         tier: 'Raro',
         rarity: 'raro',
+        image: 'colar/colar_do_julgamento_radiante.webp',
         fixedProperties: true,
         stats: { attack: 600, hp: 25 },
         properties: [
@@ -249,6 +250,7 @@ export const DEFAULT_SLOT_ITEMS = {
         level: 0,
         tier: 'Épico',
         rarity: 'epico',
+        image: 'colar/colar_de_cash.webp',
         noProperties: true,
         stats: { attack: 595 },
       },
@@ -257,7 +259,8 @@ export const DEFAULT_SLOT_ITEMS = {
         name: 'Colar do Vento (+9)',
         level: 0,
         tier: 'Normal',
-        rarity: 'raro',
+        rarity: 'normal',
+        image: 'colar/colar_do_vento.webp',
         noProperties: true,
         stats: { attack: 505 },
       },
@@ -339,6 +342,7 @@ export const DEFAULT_SLOT_ITEMS = {
         level: 0,
         tier: 'Lendário',
         rarity: 'lendario',
+        image: 'tornozeleira/tornozeleira_do_zoro.webp',
         noProperties: true,
         stats: { defense: 501 },
       },
@@ -347,7 +351,8 @@ export const DEFAULT_SLOT_ITEMS = {
         name: 'Tornozeleira Defensiva (+9)',
         level: 0,
         tier: 'Normal',
-        rarity: 'raro',
+        rarity: 'normal',
+        image: 'tornozeleira/tornozeleira_defensiva.webp',
         noProperties: true,
         stats: { defense: 391 },
       },
@@ -382,7 +387,7 @@ export const DEFAULT_SLOT_ITEMS = {
   },
   pet: {
     pet: [
-      { id: 'pet_padrao', name: 'Mascote', tier: 'Padrão', stats: { attack: 26, defense: 28, hp: 28 } },
+      { id: 'pet_padrao', name: 'Mascote', tier: 'Padrão', image: 'pet/mascote.webp', stats: { attack: 26, defense: 28, hp: 28 } },
     ],
   },
   runes: {

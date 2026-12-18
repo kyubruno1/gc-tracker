@@ -984,16 +984,129 @@ const VISUAL_EVENTO_PROPERTIES_BY_SLOT = {
   escudos: [{ key: 'specialAttack', value: 55 }],
 };
 
+// Catálogo de Trajes Visuais (slot 'traje' — propriedades fixas extraídas da loja/inventário)
+export const VISUAL_TRAJE_CATALOG = [
+  {
+    id: 'vis_traje_rudolph_fofinho',
+    name: 'Visual de Rudolph Fofinho',
+    tier: 'Traje • Épico',
+    rarity: 'epico',
+    fixedProperties: true,
+    noBaseStats: true,
+    image: 'traje/visual_de_rudolph_fofinho.png',
+    stats: {},
+    properties: [{ key: 'specialAttack', value: 55 }],
+  },
+  {
+    id: 'vis_traje_fofura_natalina',
+    name: 'Visual de Fofura Natalina',
+    tier: 'Traje • Épico',
+    rarity: 'epico',
+    fixedProperties: true,
+    noBaseStats: true,
+    image: 'traje/visual_de_fofura_natalina.png',
+    stats: {},
+    properties: [{ key: 'specialAttack', value: 55 }],
+  },
+  {
+    id: 'vis_traje_caixinha',
+    name: 'Visual da Caixinha',
+    tier: 'Traje • Épico',
+    rarity: 'epico',
+    fixedProperties: true,
+    noBaseStats: true,
+    image: 'traje/visual_da_caixinha.png',
+    stats: {},
+    properties: [{ key: 'specialAttack', value: 55 }],
+  },
+  {
+    id: 'vis_traje_fofura',
+    name: 'Visual de Fofura',
+    tier: 'Traje • Épico',
+    rarity: 'epico',
+    fixedProperties: true,
+    noBaseStats: true,
+    image: 'traje/visual_de_fofura.png',
+    stats: {},
+    properties: [{ key: 'specialAttack', value: 55 }],
+  },
+  {
+    id: 'vis_traje_capsula',
+    name: 'Visual de Cápsula',
+    tier: 'Traje • Épico',
+    rarity: 'epico',
+    fixedProperties: true,
+    noBaseStats: true,
+    image: 'traje/visual_de_capsula.png',
+    stats: {},
+    properties: [{ key: 'specialAttack', value: 25 }],
+  },
+  {
+    id: 'vis_traje_transparente',
+    name: 'Traje Visual Transparente',
+    tier: 'Traje • Raro',
+    rarity: 'raro',
+    fixedProperties: true,
+    noBaseStats: true,
+    image: 'traje/traje_visual_transparente.png',
+    stats: {},
+    properties: [{ key: 'specialAttack', value: 40 }],
+  },
+  {
+    id: 'vis_traje_dinossauro',
+    name: 'Visual de Dinossauro',
+    tier: 'Traje • Normal',
+    rarity: 'normal',
+    fixedProperties: true,
+    noBaseStats: true,
+    image: 'traje/visual_de_dinossauro.png',
+    stats: {},
+    properties: [{ key: 'specialAttack', value: 25 }],
+  },
+  {
+    id: 'vis_traje_ratinho',
+    name: 'Traje de Ratinho',
+    tier: 'Traje • Normal',
+    rarity: 'normal',
+    fixedProperties: true,
+    noBaseStats: true,
+    image: 'traje/traje_de_ratinho.png',
+    stats: {},
+    properties: [{ key: 'specialAttack', value: 25 }],
+  },
+  {
+    id: 'vis_traje_palito_chocolate',
+    name: 'Visual de Palito de Chocolate',
+    tier: 'Traje • Normal',
+    rarity: 'normal',
+    fixedProperties: true,
+    noBaseStats: true,
+    image: 'traje/visual_de_palito_de_chocolate.png',
+    stats: {},
+    properties: [{ key: 'specialAttack', value: 25 }],
+  },
+];
+
+function buildEventoVisualImagePath(slotKey) {
+  const cfg = VISUAL_IMAGE_NAMING[slotKey];
+  if (!cfg) return null;
+  return `evento/${cfg.prefix}_evento.png`;
+}
+
 function normalizeVisualSetSlot(slotKey) {
   if (slotKey && slotKey.startsWith('arma')) return 'arma';
   return slotKey;
 }
 
 export function getVisualCatalogItemsForSlot(slotKey) {
+  if (slotKey === 'traje') {
+    return VISUAL_TRAJE_CATALOG;
+  }
+
   const normSlot = normalizeVisualSetSlot(slotKey);
   const displayLabel = VISUAL_SLOT_DISPLAY_NAMES[slotKey];
 
-  // Slots que ainda não têm catálogo sazonal (traje, colar, tornozeleira)
+  // Slots que ainda não têm catálogo (colar, tornozeleira)
   if (!displayLabel) {
     return [];
   }
@@ -1060,7 +1173,7 @@ export function getVisualCatalogItemsForSlot(slotKey) {
       rarity: 'epico',
       fixedProperties: true,
       noBaseStats: true,
-      image: null,
+      image: buildEventoVisualImagePath(slotKey),
       stats: {},
       properties: eventoProps,
     });

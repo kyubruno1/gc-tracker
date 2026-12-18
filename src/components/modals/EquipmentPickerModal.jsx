@@ -47,7 +47,7 @@ function formatPickerProperty(p) {
 function PickerItemThumb({ item, category, slotKey, characterId }) {
   const [imgErr, setImgErr] = useState(false);
   const imgSrc =
-    category === 'equipment'
+    category === 'equipment' || category === 'pet'
       ? resolveEquipmentImageSrc(item, slotKey, characterId)
       : category === 'visual'
       ? resolveVisualImageSrc(item)
