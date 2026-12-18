@@ -231,6 +231,34 @@ export const VISUAL_SETS = {
       },
     ],
   },
+  visual_s10: {
+    id: 'visual_s10',
+    season: 10,
+    name: '10ª Temporada Pacote Visual',
+    maxPieces: 12,
+    bonuses: [
+      {
+        pieces: 4,
+        label: 'Acerto Crítico +2.00%, Resistência a Contaminação +2.50%',
+        stats: { critChance: 2, contaminationResist: 2.5 },
+      },
+      {
+        pieces: 8,
+        label: 'Recuperação de MP/AP +5.00%, Resistência a Contaminação +2.50%',
+        stats: { mpRecovery: 5, contaminationResist: 2.5 },
+      },
+      {
+        pieces: 10,
+        label: 'Ataque +400, Resistência a Contaminação +2.50%',
+        stats: { attack: 400, contaminationResist: 2.5 },
+      },
+      {
+        pieces: 12,
+        label: 'Dano Crítico +10.00%, Resistência a Contaminação +2.50%',
+        stats: { critDamage: 10, contaminationResist: 2.5 },
+      },
+    ],
+  },
 };
 
 export const VISUAL_EXTRA_PROPERTY_LABELS = {
@@ -696,6 +724,58 @@ const SR_S9_PROPERTIES_BY_SLOT = {
   ],
 };
 
+// Propriedades fixas do SR 10ª Temporada (extraídas do vídeo sr s10.mkv)
+const SR_S10_PROPERTIES_BY_SLOT = {
+  elmo: [
+    { key: 'hp', value: 40 },
+    { key: 'critChance', value: 3 },
+  ],
+  cota: [
+    { key: 'hpDrain', value: 140 },
+    { key: 'specialAttack', value: 85 },
+  ],
+  calca: [
+    { key: 'hpRecovery', value: 4 },
+    { key: 'specialAttack', value: 85 },
+  ],
+  luva: [
+    { key: 'attack', value: 40 },
+    { key: 'critChance', value: 2.5 },
+  ],
+  bota: [
+    { key: 'moveSpeed', value: 2.2 },
+    { key: 'attack', value: 40 },
+  ],
+  capa: [
+    { key: 'mpRecovery', value: 4 },
+    { key: 'critDamage', value: 3 },
+  ],
+  arma: [
+    { key: 'allStats', value: 30 },
+    { key: 'critDamage', value: 3 },
+  ],
+  diadema: [
+    { key: 'attack', value: 40 },
+    { key: 'critChance', value: 3 },
+  ],
+  mascara: [
+    { key: 'specialAttack', value: 85 },
+    { key: 'critDamage', value: 3 },
+  ],
+  asas: [
+    { key: 'hellSpearDamage', value: 140 },
+    { key: 'mpRecovery', value: 4 },
+  ],
+  facas: [
+    { key: 'critDamage', value: 3 },
+    { key: 'attack', value: 40 },
+  ],
+  escudos: [
+    { key: 'critChance', value: 3 },
+    { key: 'defense', value: 50 },
+  ],
+};
+
 const VISUAL_SEASONS_CONFIG = [
   {
     season: 2,
@@ -745,6 +825,13 @@ const VISUAL_SEASONS_CONFIG = [
     presetId: 'sr_s9',
     srPropertiesBySlot: SR_S9_PROPERTIES_BY_SLOT,
   },
+  {
+    season: 10,
+    setId: 'visual_s10',
+    presetId: 'sr_s10',
+    srPropertiesBySlot: SR_S10_PROPERTIES_BY_SLOT,
+    hasNonSrImage: false,
+  },
 ];
 
 const VISUAL_SLOT_DISPLAY_NAMES = {
@@ -783,7 +870,7 @@ export function getVisualCatalogItemsForSlot(slotKey) {
   for (const cfg of VISUAL_SEASONS_CONFIG) {
     const props = cfg.srPropertiesBySlot[normSlot];
     if (!props) continue;
-    const { season, setId } = cfg;
+    const { season, setId, hasNonSrImage } = cfg;
     items.push(
       {
         id: `vis_${slotKey}_s${season}_sr`,
@@ -807,7 +894,7 @@ export function getVisualCatalogItemsForSlot(slotKey) {
         rarity: 'epico',
         fixedProperties: true,
         noBaseStats: true,
-        image: buildVisualImagePath(slotKey, season, false),
+        image: hasNonSrImage === false ? null : buildVisualImagePath(slotKey, season, false),
         stats: {},
         properties: [],
       }

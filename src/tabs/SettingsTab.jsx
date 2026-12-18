@@ -23,7 +23,7 @@ const CREDITS_LIST = [
   },
   {
     name: 'Grand Chase Classic (KOG) & Levantamento In-Game',
-    role: 'Assets visuais, status base Lv. 90, pacotes, títulos, Coleção de Heróis de Vermécia, Visual Chase e SR S2–S9.',
+    role: 'Assets visuais, status base Lv. 90, pacotes, títulos, Coleção de Heróis de Vermécia, Visual Chase e SR S2–S10.',
     url: null,
   },
 ];
@@ -59,10 +59,10 @@ const TODO_GROUPS = [
   },
   {
     title: 'Visuais (Sistema de Recompensas & Loja)',
-    badge: 'S2–S9 prontos',
+    badge: 'S2–S10 prontos',
     badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35',
     items: [
-      'Adicionar temporadas restantes além do SR 2ª até 9ª Temporada (ex.: 1ª Temporada e futuras temporadas).',
+      'Adicionar temporadas restantes além do SR 2ª até 10ª Temporada (ex.: 1ª Temporada e 11ª+ Temporadas).',
       'Catalogar peças dos slots visuais de Traje, Colar Visual e Tornozeleira Visual.',
     ],
   },
