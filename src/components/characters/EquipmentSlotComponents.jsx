@@ -11,6 +11,7 @@ import {
   inferEquipmentRarity,
 } from '../../constants/equipmentSystem';
 import { getTitleRarityMeta } from '../../constants/titlesCatalog';
+import { resolveVisualImageSrc } from '../../constants/visualCatalog';
 
 export function SubTabIcon({ id }) {
   switch (id) {
@@ -255,6 +256,7 @@ export function EquipmentSlotButton({
   disabled = false,
   compact = false,
   enableCustomize = false,
+  isVisual = false,
   onOpenCards,
   onOpenStone,
   onOpenProperties,
@@ -265,8 +267,13 @@ export function EquipmentSlotButton({
   const [hovered, setHovered] = useState(false);
   const [imgErr, setImgErr] = useState(false);
 
-  const equipImgSrc =
-    item && enableCustomize ? resolveEquipmentImageSrc(item, slotKey, characterId) : null;
+  const equipImgSrc = item
+    ? isVisual
+      ? resolveVisualImageSrc(item)
+      : enableCustomize
+      ? resolveEquipmentImageSrc(item, slotKey, characterId)
+      : null
+    : null;
 
   useEffect(() => {
     setImgErr(false);
@@ -290,11 +297,12 @@ export function EquipmentSlotButton({
   }
 
   const equipped = Boolean(item);
-  const rarityId = equipped && enableCustomize ? inferEquipmentRarity(item) : null;
+  const showVisualStyle = enableCustomize || isVisual;
+  const rarityId = equipped && showVisualStyle ? inferEquipmentRarity(item) : null;
   const rarityMeta = rarityId ? getEquipmentRarityMeta(rarityId) : null;
   const uiFrameSrc = rarityId ? getUiRarityFrameSrc(rarityId, 'slot') : null;
   const showEquipImg = Boolean(equipped && equipImgSrc && !imgErr);
-  const fortifiable = enableCustomize && canSlotHaveStoneAndCards(slotKey);
+  const fortifiable = enableCustomize && !isVisual && canSlotHaveStoneAndCards(slotKey);
   const hasStone =
     fortifiable && (Boolean(item?.stone && typeof item.stone === 'object') || Number(item?.enhancement) > 0);
   const stoneLevel = hasStone ? Number(item?.stone?.level ?? item?.enhancement) || 0 : 0;
@@ -313,7 +321,7 @@ export function EquipmentSlotButton({
           ).length
       : 0;
 
-  const editableProps = equipped && enableCustomize && canItemEditProperties(slotKey, item);
+  const editableProps = equipped && enableCustomize && !isVisual && canItemEditProperties(slotKey, item);
   const filledPropCount =
     editableProps && Array.isArray(item.properties) && rarityMeta
       ? item.properties.slice(0, rarityMeta.propertySlots).filter((p) => p && p.key).length
@@ -443,7 +451,7 @@ export function EquipmentSlotButton({
       </button>
 
       {/* BOTÕES DE HOVER (Azul: Cartas | Âmbar: Pedra | Roxo: Propriedades) */}
-      {equipped && enableCustomize && hovered && (
+      {equipped && enableCustomize && !isVisual && hovered && (
         <div className="absolute -top-2.5 -right-2 z-30 flex items-center gap-1">
           {fortifiable && (
             <button
@@ -504,13 +512,14 @@ export function EquipmentSlotButton({
       )}
 
       {/* POPUP DE HOVER (igual ao jogo) */}
-      {equipped && enableCustomize && hovered && (
+      {equipped && showVisualStyle && hovered && (
         <EquipmentHoverTooltip
           item={item}
           slotKey={slotKey}
           slotLabel={label}
           setCounts={setCounts}
           crossGradeOverrides={crossGradeOverrides}
+          isVisual={isVisual}
           align={tooltipAlign}
         />
       )}

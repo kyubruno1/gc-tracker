@@ -10,6 +10,11 @@ import {
   inferEquipmentRarity,
   inferEquipmentSetId,
 } from '../../constants/equipmentSystem';
+import {
+  VISUAL_EXTRA_PROPERTY_LABELS,
+  VISUAL_SETS,
+  inferVisualSetId,
+} from '../../constants/visualCatalog';
 
 export function EquipmentHoverTooltip({
   item,
@@ -17,18 +22,19 @@ export function EquipmentHoverTooltip({
   slotLabel,
   setCounts,
   crossGradeOverrides,
+  isVisual = false,
   align = 'right',
 }) {
   if (!item) return null;
 
   const rarityId = inferEquipmentRarity(item);
   const rarityMeta = getEquipmentRarityMeta(rarityId);
-  const rawSetId = inferEquipmentSetId(item);
+  const rawSetId = isVisual ? inferVisualSetId(item) : inferEquipmentSetId(item);
   const setId = (rawSetId && crossGradeOverrides?.[rawSetId]) || rawSetId;
-  const setDef = setId ? EQUIPMENT_SETS[setId] : null;
+  const setDef = setId ? (isVisual ? VISUAL_SETS[setId] : EQUIPMENT_SETS[setId]) : null;
   const setEquippedCount = setId ? setCounts?.[setId] || 0 : 0;
 
-  const fortifiable = canSlotHaveStoneAndCards(slotKey);
+  const fortifiable = !isVisual && canSlotHaveStoneAndCards(slotKey);
   const hasStone =
     fortifiable && (Boolean(item.stone && typeof item.stone === 'object') || Number(item.enhancement) > 0);
   const stoneLevel = hasStone ? Number(item.stone?.level ?? item.enhancement) || 0 : 0;
@@ -47,7 +53,7 @@ export function EquipmentHoverTooltip({
   const displayHp = baseHp + (stoneBonus?.statKey === 'hp' ? stoneBonus.value : 0);
 
   const activeProps = Array.isArray(item.properties)
-    ? item.properties.slice(0, rarityMeta.propertySlots).filter((p) => p && p.key)
+    ? item.properties.slice(0, isVisual ? 10 : rarityMeta.propertySlots).filter((p) => p && p.key)
     : [];
 
   const cardSlots = fortifiable
@@ -58,6 +64,20 @@ export function EquipmentHoverTooltip({
     align === 'left'
       ? 'right-full mr-3 top-0'
       : 'left-full ml-3 top-0';
+
+  const formatPropLine = (prop) => {
+    if (prop.label) return prop.label;
+    const extra = VISUAL_EXTRA_PROPERTY_LABELS[prop.key];
+    if (extra) {
+      const sign = extra.signedNegative ? '-' : '+ ';
+      const valStr = extra.isPercent
+        ? `${Number(prop.value).toFixed(2)}%`
+        : Math.round(Number(prop.value) || 0).toLocaleString('pt-BR');
+      return `${extra.label} ${sign}${valStr}`;
+    }
+    const def = EQUIPMENT_PROPERTY_MAP[prop.key];
+    return `${def?.label || prop.key} + ${formatEquipStatValue(prop.key, prop.value)}`;
+  };
 
   return (
     <div
@@ -72,7 +92,10 @@ export function EquipmentHoverTooltip({
             {item.name}
           </div>
           <div className="mt-1 flex items-center justify-between text-xs">
-            <span className="text-zinc-400">{slotLabel}</span>
+            <span className="text-zinc-400">
+              {slotLabel}
+              {isVisual && item.season ? ` • ${item.season}ª Temporada` : ''}
+            </span>
             <span className={`px-1.5 py-0.5 rounded border text-[11px] font-bold ${rarityMeta.badgeClass}`}>
               {rarityMeta.label}
             </span>
@@ -80,36 +103,38 @@ export function EquipmentHoverTooltip({
         </div>
 
         <div className="p-3 space-y-2.5 text-xs">
-          {/* Atributos Base + Fortificação */}
-          <div className="space-y-1 border-b border-zinc-800/80 pb-2">
-            <div className="flex items-center justify-between">
-              <span className="text-zinc-400">Ataque</span>
-              <span className="font-mono font-bold text-zinc-100">
-                {displayAttack.toLocaleString('pt-BR')}
-                {stoneBonus?.statKey === 'attack' && stoneBonus.value > 0 && (
-                  <span className="text-emerald-300 ml-1">(+{stoneBonus.value.toLocaleString('pt-BR')})</span>
-                )}
-              </span>
+          {/* Atributos Base + Fortificação (oculto em itens visuais sem status base) */}
+          {!item.noBaseStats && (
+            <div className="space-y-1 border-b border-zinc-800/80 pb-2">
+              <div className="flex items-center justify-between">
+                <span className="text-zinc-400">Ataque</span>
+                <span className="font-mono font-bold text-zinc-100">
+                  {displayAttack.toLocaleString('pt-BR')}
+                  {stoneBonus?.statKey === 'attack' && stoneBonus.value > 0 && (
+                    <span className="text-emerald-300 ml-1">(+{stoneBonus.value.toLocaleString('pt-BR')})</span>
+                  )}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-zinc-400">Defesa</span>
+                <span className="font-mono font-bold text-zinc-100">
+                  {displayDefense.toLocaleString('pt-BR')}
+                  {stoneBonus?.statKey === 'defense' && stoneBonus.value > 0 && (
+                    <span className="text-emerald-300 ml-1">(+{stoneBonus.value.toLocaleString('pt-BR')})</span>
+                  )}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-zinc-400">HP</span>
+                <span className="font-mono font-bold text-zinc-100">
+                  {displayHp.toLocaleString('pt-BR')}
+                  {stoneBonus?.statKey === 'hp' && stoneBonus.value > 0 && (
+                    <span className="text-emerald-300 ml-1">(+{stoneBonus.value.toLocaleString('pt-BR')})</span>
+                  )}
+                </span>
+              </div>
             </div>
-            <div className="flex items-center justify-between">
-              <span className="text-zinc-400">Defesa</span>
-              <span className="font-mono font-bold text-zinc-100">
-                {displayDefense.toLocaleString('pt-BR')}
-                {stoneBonus?.statKey === 'defense' && stoneBonus.value > 0 && (
-                  <span className="text-emerald-300 ml-1">(+{stoneBonus.value.toLocaleString('pt-BR')})</span>
-                )}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-zinc-400">HP</span>
-              <span className="font-mono font-bold text-zinc-100">
-                {displayHp.toLocaleString('pt-BR')}
-                {stoneBonus?.statKey === 'hp' && stoneBonus.value > 0 && (
-                  <span className="text-emerald-300 ml-1">(+{stoneBonus.value.toLocaleString('pt-BR')})</span>
-                )}
-              </span>
-            </div>
-          </div>
+          )}
 
           {/* Slots de Cartas */}
           {fortifiable && (
@@ -155,17 +180,14 @@ export function EquipmentHoverTooltip({
                 <div className="text-zinc-500 italic">Nenhuma propriedade configurada</div>
               ) : (
                 <div className="space-y-0.5">
-                  {activeProps.map((prop, idx) => {
-                    const def = EQUIPMENT_PROPERTY_MAP[prop.key];
-                    return (
-                      <div
-                        key={`${prop.key}_${idx}`}
-                        className={rarityId === 'ancestral' ? 'text-amber-300 font-medium' : 'text-sky-300 font-medium'}
-                      >
-                        {def?.label || prop.key} + {formatEquipStatValue(prop.key, prop.value)}
-                      </div>
-                    );
-                  })}
+                  {activeProps.map((prop, idx) => (
+                    <div
+                      key={`${prop.key}_${idx}`}
+                      className={rarityId === 'ancestral' ? 'text-amber-300 font-medium' : 'text-sky-300 font-medium'}
+                    >
+                      {formatPropLine(prop)}
+                    </div>
+                  ))}
                 </div>
               )}
             </div>

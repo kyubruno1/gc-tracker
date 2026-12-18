@@ -1,0 +1,325 @@
+/**
+ * Catálogo de Equipamentos Visuais (Coordi) por Temporada.
+ * - Visuais não possuem atributos base (ATQ/DEF/HP); concedem apenas propriedades fixas
+ *   e ativam o Efeito de Conjunto da Temporada com QUALQUER peça visual da mesma temporada
+ *   (seja SR ou visual comum/evento da temporada).
+ * - Imagens em public/visual/<pasta>/<arquivo>.png
+ */
+
+export const VISUAL_SETS = {
+  visual_s2: {
+    id: 'visual_s2',
+    season: 2,
+    name: '2ª Temporada Pacote Visual',
+    maxPieces: 12,
+    bonuses: [
+      {
+        pieces: 4,
+        label: 'Dano Crítico Recebido -10%',
+        stats: { critDamageReduction: 10 },
+      },
+      {
+        pieces: 8,
+        label: 'Ataque +100',
+        stats: { attack: 100 },
+      },
+      {
+        pieces: 10,
+        label: 'Ataque Especial +300',
+        stats: { specialAttack: 300 },
+      },
+      {
+        pieces: 12,
+        label: 'Lança Infernal, dano +500, Todos os atributos +70',
+        stats: { hellSpearDamage: 500, attack: 70, defense: 70, hp: 70 },
+      },
+    ],
+  },
+};
+
+export const VISUAL_EXTRA_PROPERTY_LABELS = {
+  allStats: { label: 'Todos os atributos', isPercent: false },
+  grabDmgReduction: { label: 'Dano Recebido de Agarrão', isPercent: true, signedNegative: true },
+  abnormalResist: { label: 'Resistência à status anormais', isPercent: true },
+};
+
+// Mapeamento de slotKey -> pasta + prefixo/separador real dentro de public/visual/
+const VISUAL_IMAGE_NAMING = {
+  elmo: { dir: 'elmo', prefix: 'elmo', sep: '_' },
+  cota: { dir: 'cota', prefix: 'cota', sep: '_' },
+  calca: { dir: 'calca', prefix: 'calca', sep: '_' },
+  luva: { dir: 'luvas', prefix: 'luvas', sep: '-' },
+  bota: { dir: 'bota', prefix: 'bota', sep: '-' },
+  capa: { dir: 'capa', prefix: 'capa', sep: '-' },
+  arma1: { dir: 'armas', prefix: 'armas', sep: '_' },
+  arma2: { dir: 'armas', prefix: 'armas', sep: '_' },
+  arma3: { dir: 'armas', prefix: 'armas', sep: '_' },
+  arma4: { dir: 'armas', prefix: 'armas', sep: '_' },
+  diadema: { dir: 'diadema', prefix: 'diadema', sep: '_' },
+  mascara: { dir: 'mascara', prefix: 'mascara', sep: '_' },
+  asas: { dir: 'asas', prefix: 'asas', sep: '_' },
+  facas: { dir: 'facas', prefix: 'facas', sep: '_' },
+  escudos: { dir: 'escudos', prefix: 'escudos', sep: '_' },
+};
+
+export function buildVisualImagePath(slotKey, season, isSr = false) {
+  const cfg = VISUAL_IMAGE_NAMING[slotKey];
+  if (!cfg) return null;
+  const { dir, prefix, sep } = cfg;
+  return `${dir}/${prefix}${sep}s${season}${isSr ? `${sep}sr` : ''}.png`;
+}
+
+export function resolveVisualImageSrc(item) {
+  if (!item || typeof item !== 'object') return null;
+  if (item.image) {
+    return item.image.startsWith('./') || item.image.startsWith('/')
+      ? item.image
+      : `./visual/${item.image}`;
+  }
+  return null;
+}
+
+// Propriedades fixas oficiais do SR 2ª Temporada (extraídas do vídeo sr s2.mkv)
+const SR_S2_PROPERTIES_BY_SLOT = {
+  elmo: [
+    { key: 'petMpRecovery', value: 2 },
+    { key: 'defense', value: 40 },
+  ],
+  cota: [
+    { key: 'hpDrain', value: 140 },
+    { key: 'attack', value: 40 },
+  ],
+  calca: [
+    { key: 'hpRecovery', value: 4 },
+    { key: 'hp', value: 40 },
+  ],
+  luva: [
+    { key: 'specialAttack', value: 85 },
+    { key: 'critChance', value: 2.5 },
+  ],
+  bota: [
+    { key: 'grabDmgReduction', value: 3, label: 'Dano Recebido de Agarrão -3%' },
+    { key: 'specialAttack', value: 85 },
+  ],
+  capa: [
+    { key: 'allStats', value: 17 },
+    { key: 'mpRecovery', value: 4 },
+  ],
+  arma: [
+    { key: 'critDamage', value: 3 },
+    { key: 'hellSpearDamage', value: 100 },
+  ],
+  diadema: [
+    { key: 'allStats', value: 17 },
+    { key: 'mpRecovery', value: 4 },
+  ],
+  mascara: [
+    { key: 'abnormalResist', value: 2.5, label: 'Resistência à status anormais +2.50%' },
+    { key: 'hpRecovery', value: 4 },
+  ],
+  asas: [
+    { key: 'critDamageReduction', value: 3 },
+    { key: 'attack', value: 40 },
+  ],
+  facas: [
+    { key: 'moveSpeed', value: 2.2 },
+    { key: 'hp', value: 40 },
+  ],
+  escudos: [
+    { key: 'critDamage', value: 3 },
+    { key: 'attack', value: 40 },
+  ],
+};
+
+const VISUAL_SLOT_DISPLAY_NAMES = {
+  elmo: 'Elmo Visual',
+  cota: 'Cota Visual',
+  calca: 'Calças Visuais',
+  luva: 'Luvas Visuais',
+  bota: 'Botas Visuais',
+  capa: 'Capa Visual',
+  arma1: 'Arma Visual (1ª Classe)',
+  arma2: 'Arma Visual (2ª Classe)',
+  arma3: 'Arma Visual (3ª Classe)',
+  arma4: 'Arma Visual (4ª Classe)',
+  diadema: 'Diadema Visual',
+  mascara: 'Máscara Visual',
+  asas: 'Asas Visuais',
+  facas: 'Facas Visuais',
+  escudos: 'Escudos Visuais',
+};
+
+function normalizeVisualSetSlot(slotKey) {
+  if (slotKey && slotKey.startsWith('arma')) return 'arma';
+  return slotKey;
+}
+
+export function getVisualCatalogItemsForSlot(slotKey) {
+  const normSlot = normalizeVisualSetSlot(slotKey);
+  const displayLabel = VISUAL_SLOT_DISPLAY_NAMES[slotKey];
+
+  // Slots que ainda não têm catálogo sazonal (traje, colar, tornozeleira)
+  if (!displayLabel || !SR_S2_PROPERTIES_BY_SLOT[normSlot]) {
+    return [];
+  }
+
+  return [
+    {
+      id: `vis_${slotKey}_s2_sr`,
+      name: `${displayLabel} — SR (2ª Temporada)`,
+      season: 2,
+      setId: 'visual_s2',
+      tier: '2ª Temp. • Lendário',
+      rarity: 'lendario',
+      fixedProperties: true,
+      noBaseStats: true,
+      image: buildVisualImagePath(slotKey, 2, true),
+      stats: {},
+      properties: SR_S2_PROPERTIES_BY_SLOT[normSlot],
+    },
+    {
+      id: `vis_${slotKey}_s2`,
+      name: `${displayLabel} (2ª Temporada)`,
+      season: 2,
+      setId: 'visual_s2',
+      tier: '2ª Temporada',
+      rarity: 'epico',
+      fixedProperties: true,
+      noBaseStats: true,
+      image: buildVisualImagePath(slotKey, 2, false),
+      stats: {},
+      properties: [],
+    },
+  ];
+}
+
+export const VISUAL_SET_PRESETS = [
+  {
+    id: 'sr_s2',
+    name: 'SR 2ª Temporada (Lendário)',
+    season: 2,
+    rarity: 'lendario',
+    pieceCount: 12,
+    description: 'Conjunto completo SR 2ª Temporada (12 peças com arma 1ª classe)',
+  },
+];
+
+const VISUAL_PRESET_SLOTS = [
+  'elmo',
+  'cota',
+  'calca',
+  'luva',
+  'bota',
+  'capa',
+  'arma1',
+  'diadema',
+  'mascara',
+  'asas',
+  'facas',
+  'escudos',
+];
+
+export function getVisualPresetItems(presetId) {
+  if (presetId !== 'sr_s2') return {};
+  const out = {};
+  for (const slotKey of VISUAL_PRESET_SLOTS) {
+    const list = getVisualCatalogItemsForSlot(slotKey);
+    const srItem = list.find((it) => it.id === `vis_${slotKey}_s2_sr`);
+    if (srItem) out[slotKey] = srItem;
+  }
+  return out;
+}
+
+export function inferVisualSetId(item) {
+  if (!item || typeof item !== 'object') return null;
+  if (item.setId && VISUAL_SETS[item.setId]) return item.setId;
+  if (item.season && VISUAL_SETS[`visual_s${item.season}`]) {
+    return `visual_s${item.season}`;
+  }
+  const id = (item.id || '').toLowerCase();
+  const match = id.match(/_s(\d+)(?:_sr)?$/);
+  if (match && VISUAL_SETS[`visual_s${match[1]}`]) {
+    return `visual_s${match[1]}`;
+  }
+  return null;
+}
+
+/**
+ * Extrai os status de um item visual (propriedades fixas + fallback em item.stats).
+ * Expande 'allStats' ("Todos os atributos +N") em attack, defense e hp.
+ */
+export function extractVisualItemStats(item) {
+  const out = {};
+  if (!item || typeof item !== 'object') return out;
+
+  const add = (key, val) => {
+    const num = Number(val);
+    if (!key || !Number.isFinite(num) || num === 0) return;
+    if (key === 'allStats') {
+      out.attack = (out.attack || 0) + num;
+      out.defense = (out.defense || 0) + num;
+      out.hp = (out.hp || 0) + num;
+      return;
+    }
+    out[key] = (out[key] || 0) + num;
+  };
+
+  if (item.stats && typeof item.stats === 'object') {
+    for (const [k, v] of Object.entries(item.stats)) {
+      add(k, v);
+    }
+  }
+
+  if (Array.isArray(item.properties)) {
+    for (const prop of item.properties) {
+      if (prop && prop.key) {
+        add(prop.key, prop.value);
+      }
+    }
+  }
+
+  return out;
+}
+
+/**
+ * Calcula os Efeitos de Conjunto dos Visuais equipados por Temporada.
+ * Conta no máximo 1 peça por tipo de slot (arma1..arma4 contam juntas como 1 slot de Arma Visual).
+ */
+export function calculateVisualSetEffects(visualMap) {
+  const seenSlotsBySet = {};
+
+  if (visualMap && typeof visualMap === 'object') {
+    for (const [slotKey, item] of Object.entries(visualMap)) {
+      if (!item || typeof item !== 'object') continue;
+      const setId = inferVisualSetId(item);
+      if (!setId) continue;
+      const normSlot = normalizeVisualSetSlot(slotKey);
+      if (!seenSlotsBySet[setId]) seenSlotsBySet[setId] = new Set();
+      seenSlotsBySet[setId].add(normSlot);
+    }
+  }
+
+  const counts = {};
+  const activeSets = [];
+  const statusBonuses = {};
+
+  for (const [setId, slotSet] of Object.entries(seenSlotsBySet)) {
+    const count = slotSet.size;
+    counts[setId] = count;
+    const setDef = VISUAL_SETS[setId];
+    if (!setDef) continue;
+    const activeTiers = setDef.bonuses.filter((b) => count >= b.pieces);
+    activeSets.push({
+      ...setDef,
+      equippedCount: count,
+      activeTiers,
+    });
+    for (const tier of activeTiers) {
+      for (const [statKey, val] of Object.entries(tier.stats)) {
+        statusBonuses[statKey] = (statusBonuses[statKey] || 0) + val;
+      }
+    }
+  }
+
+  return { counts, activeSets, statusBonuses };
+}
