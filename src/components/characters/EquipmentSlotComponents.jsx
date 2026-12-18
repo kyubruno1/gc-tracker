@@ -8,6 +8,7 @@ import {
   canItemEditProperties,
   canSlotHaveStoneAndCards,
   getEquipmentRarityMeta,
+  getStoneLevelStyle,
   inferEquipmentRarity,
 } from '../../constants/equipmentSystem';
 import { getTitleRarityMeta } from '../../constants/titlesCatalog';
@@ -306,6 +307,7 @@ export function EquipmentSlotButton({
   const hasStone =
     fortifiable && (Boolean(item?.stone && typeof item.stone === 'object') || Number(item?.enhancement) > 0);
   const stoneLevel = hasStone ? Number(item?.stone?.level ?? item?.enhancement) || 0 : 0;
+  const stoneStyle = hasStone ? getStoneLevelStyle(stoneLevel) : null;
 
   // Indicadores discretos direto no slot: cartas preenchidas e propriedades incompletas
   const totalCardSlots = equipped && fortifiable && rarityMeta ? rarityMeta.cardSlots : 0;
@@ -410,10 +412,15 @@ export function EquipmentSlotButton({
                 onError={() => setImgErr(true)}
                 className="relative z-10 w-[86%] h-[86%] object-contain drop-shadow-[0_2px_5px_rgba(0,0,0,0.85)]"
               />
-              {hasStone && (
+              {hasStone && stoneStyle && (
                 <span
-                  className="absolute -bottom-1.5 -left-1.5 z-20 px-1.5 py-0.5 rounded-md text-[10px] font-mono font-black text-white shadow border border-black/40"
-                  style={{ backgroundColor: rarityMeta ? rarityMeta.glowHex : charAccent }}
+                  className="absolute -bottom-1.5 -left-1.5 z-20 px-1.5 py-[3px] rounded-md text-xs sm:text-[13px] leading-none font-mono font-black shadow-md border"
+                  style={{
+                    color: stoneStyle.textColor,
+                    backgroundColor: stoneStyle.bgColor,
+                    borderColor: stoneStyle.borderColor,
+                    textShadow: '0 1px 2px rgba(0,0,0,0.9)',
+                  }}
                 >
                   +{stoneLevel}
                 </span>
@@ -427,10 +434,15 @@ export function EquipmentSlotButton({
               <span className="relative z-10 mt-1 text-[11px] font-semibold text-zinc-100 leading-tight line-clamp-2 break-words drop-shadow">
                 {item.name}
               </span>
-              {hasStone && (
+              {hasStone && stoneStyle && (
                 <span
-                  className="absolute -bottom-1.5 -left-1.5 z-20 px-1.5 py-0.5 rounded-md text-[10px] font-mono font-black text-white shadow border border-black/40"
-                  style={{ backgroundColor: rarityMeta ? rarityMeta.glowHex : charAccent }}
+                  className="absolute -bottom-1.5 -left-1.5 z-20 px-1.5 py-[3px] rounded-md text-xs sm:text-[13px] leading-none font-mono font-black shadow-md border"
+                  style={{
+                    color: stoneStyle.textColor,
+                    backgroundColor: stoneStyle.bgColor,
+                    borderColor: stoneStyle.borderColor,
+                    textShadow: '0 1px 2px rgba(0,0,0,0.9)',
+                  }}
                 >
                   +{stoneLevel}
                 </span>

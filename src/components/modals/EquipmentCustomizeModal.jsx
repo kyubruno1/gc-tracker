@@ -6,9 +6,11 @@ import {
   findStonePropertyById,
   formatEquipStatValue,
   getAllowedPropertiesForItem,
+  getAncestralPropertyRollGrade,
   getEquipmentRarityMeta,
   getFortificationStatBonus,
   getStandardPropertyDefault,
+  getStoneLevelStyle,
   getStonePropertyPool,
   inferEquipmentLevel,
   inferEquipmentRarity,
@@ -522,6 +524,10 @@ export function EquipmentCustomizeModal({
                       .filter(Boolean)
                   );
                   const fixedValue = def ? getStandardPropertyDefault(def.key, itemLevel, item) : 0;
+                  const ancestralRollGrade =
+                    isAncestral && !isCustomItem && def
+                      ? getAncestralPropertyRollGrade(def.key, prop.value, slotKey)
+                      : null;
 
                   return (
                     <div
@@ -532,7 +538,9 @@ export function EquipmentCustomizeModal({
                         <select
                           value={prop.key}
                           onChange={(e) => handlePropKeyChange(idx, e.target.value)}
-                          className="bg-zinc-950 border border-zinc-700/80 rounded-lg px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:ring-2 focus:ring-purple-500/60"
+                          className={`bg-zinc-950 border border-zinc-700/80 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/60 ${
+                            ancestralRollGrade ? `${ancestralRollGrade.textClass} font-semibold` : 'text-zinc-100'
+                          }`}
                         >
                           <option value="">— Propriedade {idx + 1} —</option>
                           {allowedProperties
@@ -543,7 +551,7 @@ export function EquipmentCustomizeModal({
                                 ? ` (${opt.isPercent ? `${opt.ancestralMin.toFixed(2)}~${opt.ancestralMax.toFixed(2)}%` : `${opt.ancestralMin}~${opt.ancestralMax}`})`
                                 : ` (+${formatEquipStatValue(opt.key, optVal)})`;
                               return (
-                                <option key={opt.key} value={opt.key}>
+                                <option key={opt.key} value={opt.key} className="text-zinc-100 bg-zinc-950">
                                   {opt.label}
                                   {suffix}
                                 </option>
@@ -572,7 +580,9 @@ export function EquipmentCustomizeModal({
                                   handlePropValueChange(idx, clampAncestralProp(def, prop.value));
                                 }
                               }}
-                              className="w-full bg-zinc-950 border border-zinc-700/80 disabled:opacity-40 rounded-lg px-3 py-2 text-right font-mono text-sm font-bold text-amber-200 focus:outline-none focus:ring-2 focus:ring-purple-500/60"
+                              className={`w-full bg-zinc-950 border border-zinc-700/80 disabled:opacity-40 rounded-lg px-3 py-2 text-right font-mono text-sm font-bold focus:outline-none focus:ring-2 focus:ring-purple-500/60 ${
+                                ancestralRollGrade ? ancestralRollGrade.textClass : 'text-amber-200'
+                              }`}
                             />
                             {def?.isPercent && (
                               <span className="text-sm font-mono text-zinc-400">%</span>
@@ -587,6 +597,13 @@ export function EquipmentCustomizeModal({
 
                       {isAncestral && !isCustomItem && def && (
                         <div className="flex items-center gap-2">
+                          {ancestralRollGrade && (
+                            <span
+                              className={`px-1.5 py-0.5 rounded border text-[10px] font-bold uppercase tracking-wider shrink-0 ${ancestralRollGrade.badgeClass}`}
+                            >
+                              {ancestralRollGrade.label}
+                            </span>
+                          )}
                           <button
                             type="button"
                             onClick={() => handlePropValueChange(idx, def.ancestralMin)}
@@ -601,7 +618,7 @@ export function EquipmentCustomizeModal({
                             step={def.step}
                             value={clampAncestralProp(def, prop.value)}
                             onChange={(e) => handlePropValueChange(idx, Number(e.target.value))}
-                            className="flex-1 accent-rose-500 cursor-pointer"
+                            className="flex-1 accent-indigo-500 cursor-pointer"
                           />
                           <button
                             type="button"
@@ -981,7 +998,11 @@ export function EquipmentCustomizeModal({
                       </div>
                     )}
                   </div>
-                  <span className={`font-mono font-black ${hasStone ? 'text-2xl text-amber-300' : 'text-sm text-zinc-400'}`}>
+                  <span
+                    className={`font-mono font-black ${
+                      hasStone ? `text-2xl ${getStoneLevelStyle(stoneLevel).textClass}` : 'text-sm text-zinc-400'
+                    }`}
+                  >
                     {hasStone ? `+${stoneLevel}` : 'Sem pedra'}
                   </span>
                 </div>

@@ -108,6 +108,7 @@ export function EquipmentPickerModal({
   const [showCustomForm, setShowCustomForm] = useState(false);
   const [customName, setCustomName] = useState('');
   const [customRarity, setCustomRarity] = useState('epico');
+  const [customImage, setCustomImage] = useState('');
   const [customStats, setCustomStats] = useState({ attack: '', defense: '', hp: '' });
   const [customProps, setCustomProps] = useState(() =>
     Array.from({ length: 5 }, () => ({ key: '', value: '' }))
@@ -119,6 +120,7 @@ export function EquipmentPickerModal({
       setShowCustomForm(false);
       setCustomName('');
       setCustomRarity('epico');
+      setCustomImage('');
       setCustomStats({ attack: '', defense: '', hp: '' });
       setCustomProps(Array.from({ length: 5 }, () => ({ key: '', value: '' })));
     }
@@ -140,6 +142,21 @@ export function EquipmentPickerModal({
     () => (open ? getCatalogItemsForSlot(category, slotKey) : []),
     [open, category, slotKey]
   );
+
+  const availableImages = useMemo(() => {
+    if (!open || (category !== 'equipment' && category !== 'visual')) return [];
+    const seen = new Map();
+    for (const item of catalogItems) {
+      const src =
+        category === 'equipment'
+          ? resolveEquipmentImageSrc(item, slotKey, characterId)
+          : resolveVisualImageSrc(item);
+      if (src && !seen.has(src)) {
+        seen.set(src, { src, label: item.name });
+      }
+    }
+    return Array.from(seen.values());
+  }, [open, category, slotKey, characterId, catalogItems]);
 
   const filteredItems = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -181,10 +198,11 @@ export function EquipmentPickerModal({
       tier: supportsGradeAndProps ? customRarityMeta.label : 'Personalizado',
       rarity: supportsGradeAndProps ? customRarity : undefined,
       isCustom: true,
+      ...(customImage ? { image: customImage } : {}),
       stats,
       ...(properties.length > 0 ? { properties } : {}),
     };
-  }, [customName, customStats, customProps, customRarity, customRarityMeta, supportsGradeAndProps, category, slotKey]);
+  }, [customName, customImage, customStats, customProps, customRarity, customRarityMeta, supportsGradeAndProps, category, slotKey]);
 
   const customTaPreview = useMemo(() => {
     if (!open || !showCustomForm || !customDraftItem || typeof getDeltaTotalAttack !== 'function') {
@@ -376,6 +394,51 @@ export function EquipmentPickerModal({
                     className="w-full bg-zinc-900 border border-zinc-800 hover:border-zinc-700 rounded-lg px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
                   />
                 </div>
+
+                {availableImages.length > 0 && (
+                  <div className="space-y-1.5">
+                    <label className="block text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">
+                      Imagem do item (opcional)
+                    </label>
+                    <div className="flex flex-wrap items-center gap-1.5 max-h-28 overflow-y-auto p-1 rounded-lg bg-zinc-900/60 border border-zinc-800/80">
+                      <button
+                        type="button"
+                        onClick={() => setCustomImage('')}
+                        title="Sem imagem"
+                        className={`h-10 px-2 rounded-lg border text-[11px] font-semibold transition-all ${
+                          !customImage
+                            ? 'border-indigo-400 bg-indigo-500/20 text-indigo-100'
+                            : 'border-zinc-800 bg-zinc-950/70 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700'
+                        }`}
+                      >
+                        Nenhuma
+                      </button>
+                      {availableImages.map((imgOpt) => {
+                        const isPicked = customImage === imgOpt.src;
+                        return (
+                          <button
+                            key={imgOpt.src}
+                            type="button"
+                            onClick={() => setCustomImage(imgOpt.src)}
+                            title={imgOpt.label}
+                            className={`w-10 h-10 rounded-lg border p-1 flex items-center justify-center transition-all ${
+                              isPicked
+                                ? 'border-indigo-400 bg-indigo-500/25 ring-2 ring-indigo-400/50'
+                                : 'border-zinc-800 bg-zinc-950/80 hover:border-zinc-600'
+                            }`}
+                          >
+                            <img
+                              src={imgOpt.src}
+                              alt={imgOpt.label}
+                              loading="lazy"
+                              className="w-full h-full object-contain"
+                            />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
 
                 {supportsGradeAndProps && (
                   <div className="space-y-1.5">

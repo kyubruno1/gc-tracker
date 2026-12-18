@@ -5,8 +5,10 @@ import {
   canSlotHaveStoneAndCards,
   findStonePropertyById,
   formatEquipStatValue,
+  getAncestralPropertyRollGrade,
   getEquipmentRarityMeta,
   getFortificationStatBonus,
+  getStoneLevelStyle,
   inferEquipmentRarity,
   inferEquipmentSetId,
 } from '../../constants/equipmentSystem';
@@ -38,6 +40,7 @@ export function EquipmentHoverTooltip({
   const hasStone =
     fortifiable && (Boolean(item.stone && typeof item.stone === 'object') || Number(item.enhancement) > 0);
   const stoneLevel = hasStone ? Number(item.stone?.level ?? item.enhancement) || 0 : 0;
+  const stoneStyle = hasStone ? getStoneLevelStyle(stoneLevel) : null;
   const stoneBonus = hasStone ? getFortificationStatBonus(slotKey, stoneLevel, rarityId) : null;
   const stoneProp = hasStone
     ? findStonePropertyById(slotKey, rarityId, item.stone?.propertyId)
@@ -88,7 +91,11 @@ export function EquipmentHoverTooltip({
         {/* Cabeçalho com nome e raridade */}
         <div className="px-3.5 py-2.5 bg-[#0c1426] border-b border-zinc-800/90">
           <div className={`text-sm font-bold leading-snug ${rarityMeta.textClass}`}>
-            {hasStone ? `(+${stoneLevel}) ` : ''}
+            {hasStone && (
+              <span className={`font-mono font-black mr-1 ${stoneStyle.textClass}`}>
+                (+{stoneLevel})
+              </span>
+            )}
             {item.name}
           </div>
           <div className="mt-1 flex items-center justify-between text-xs">
@@ -180,14 +187,20 @@ export function EquipmentHoverTooltip({
                 <div className="text-zinc-500 italic">Nenhuma propriedade configurada</div>
               ) : (
                 <div className="space-y-0.5">
-                  {activeProps.map((prop, idx) => (
-                    <div
-                      key={`${prop.key}_${idx}`}
-                      className={rarityId === 'ancestral' ? 'text-amber-300 font-medium' : 'text-sky-300 font-medium'}
-                    >
-                      {formatPropLine(prop)}
-                    </div>
-                  ))}
+                  {activeProps.map((prop, idx) => {
+                    const rollGrade =
+                      rarityId === 'ancestral'
+                        ? getAncestralPropertyRollGrade(prop.key, prop.value, slotKey)
+                        : null;
+                    return (
+                      <div
+                        key={`${prop.key}_${idx}`}
+                        className={rollGrade ? `${rollGrade.textClass} font-medium` : 'text-sky-300 font-medium'}
+                      >
+                        {formatPropLine(prop)}
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>
