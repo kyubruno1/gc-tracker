@@ -35,12 +35,45 @@ export const VISUAL_SETS = {
       },
     ],
   },
+  visual_s3: {
+    id: 'visual_s3',
+    season: 3,
+    name: '3ª Temporada Pacote Visual',
+    maxPieces: 12,
+    bonuses: [
+      {
+        pieces: 4,
+        label: 'Ataque Especial +250',
+        stats: { specialAttack: 250 },
+      },
+      {
+        pieces: 8,
+        label: 'Lança Infernal, dano +400',
+        stats: { hellSpearDamage: 400 },
+      },
+      {
+        pieces: 10,
+        label: 'Ataque +150',
+        stats: { attack: 150 },
+      },
+      {
+        pieces: 12,
+        label: 'Dano Crítico +10.00%, Todos os atributos +70',
+        stats: { critDamage: 10, attack: 70, defense: 70, hp: 70 },
+      },
+    ],
+  },
 };
 
 export const VISUAL_EXTRA_PROPERTY_LABELS = {
   allStats: { label: 'Todos os atributos', isPercent: false },
   grabDmgReduction: { label: 'Dano Recebido de Agarrão', isPercent: true, signedNegative: true },
   abnormalResist: { label: 'Resistência à status anormais', isPercent: true },
+  petMpRecovery: { label: 'Rec. de MP do Mascote', isPercent: true },
+  hpDrain: { label: 'Absorção de HP', isPercent: false },
+  mpDrain: { label: 'Absorção de MP/AP', isPercent: false },
+  critDamageReduction: { label: 'Dano Crítico Recebido', isPercent: true, signedNegative: true },
+  moveSpeed: { label: 'Velocidade de Movimento', isPercent: true },
 };
 
 // Mapeamento de slotKey -> pasta + prefixo/separador real dentro de public/visual/
@@ -131,6 +164,73 @@ const SR_S2_PROPERTIES_BY_SLOT = {
   ],
 };
 
+// Propriedades fixas oficiais do SR 3ª Temporada (extraídas do vídeo sr s3.mkv)
+const SR_S3_PROPERTIES_BY_SLOT = {
+  elmo: [
+    { key: 'hpDrain', value: 140 },
+    { key: 'hp', value: 40 },
+  ],
+  cota: [
+    { key: 'allStats', value: 17 },
+    { key: 'attack', value: 40 },
+  ],
+  calca: [
+    { key: 'specialAttack', value: 85 },
+    { key: 'defense', value: 40 },
+  ],
+  luva: [
+    { key: 'hellSpearDamage', value: 140 },
+    { key: 'critDamage', value: 3 },
+  ],
+  bota: [
+    { key: 'grabDmgReduction', value: 3, label: 'Dano Recebido de Agarrão -3%' },
+    { key: 'hp', value: 40 },
+  ],
+  capa: [
+    { key: 'critDamageReduction', value: 3 },
+    { key: 'hpRecovery', value: 4 },
+  ],
+  arma: [
+    { key: 'allStats', value: 25 },
+    { key: 'attack', value: 40 },
+  ],
+  diadema: [
+    { key: 'mpDrain', value: 140 },
+    { key: 'mpRecovery', value: 4 },
+  ],
+  mascara: [
+    { key: 'allStats', value: 17 },
+    { key: 'hpRecovery', value: 4 },
+  ],
+  asas: [
+    { key: 'critDamage', value: 3 },
+    { key: 'attack', value: 40 },
+  ],
+  facas: [
+    { key: 'moveSpeed', value: 2.2 },
+    { key: 'defense', value: 40 },
+  ],
+  escudos: [
+    { key: 'hellSpearDamage', value: 140 },
+    { key: 'attack', value: 40 },
+  ],
+};
+
+const VISUAL_SEASONS_CONFIG = [
+  {
+    season: 2,
+    setId: 'visual_s2',
+    presetId: 'sr_s2',
+    srPropertiesBySlot: SR_S2_PROPERTIES_BY_SLOT,
+  },
+  {
+    season: 3,
+    setId: 'visual_s3',
+    presetId: 'sr_s3',
+    srPropertiesBySlot: SR_S3_PROPERTIES_BY_SLOT,
+  },
+];
+
 const VISUAL_SLOT_DISPLAY_NAMES = {
   elmo: 'Elmo Visual',
   cota: 'Cota Visual',
@@ -159,50 +259,55 @@ export function getVisualCatalogItemsForSlot(slotKey) {
   const displayLabel = VISUAL_SLOT_DISPLAY_NAMES[slotKey];
 
   // Slots que ainda não têm catálogo sazonal (traje, colar, tornozeleira)
-  if (!displayLabel || !SR_S2_PROPERTIES_BY_SLOT[normSlot]) {
+  if (!displayLabel) {
     return [];
   }
 
-  return [
-    {
-      id: `vis_${slotKey}_s2_sr`,
-      name: `${displayLabel} — SR (2ª Temporada)`,
-      season: 2,
-      setId: 'visual_s2',
-      tier: '2ª Temp. • Lendário',
-      rarity: 'lendario',
-      fixedProperties: true,
-      noBaseStats: true,
-      image: buildVisualImagePath(slotKey, 2, true),
-      stats: {},
-      properties: SR_S2_PROPERTIES_BY_SLOT[normSlot],
-    },
-    {
-      id: `vis_${slotKey}_s2`,
-      name: `${displayLabel} (2ª Temporada)`,
-      season: 2,
-      setId: 'visual_s2',
-      tier: '2ª Temporada',
-      rarity: 'epico',
-      fixedProperties: true,
-      noBaseStats: true,
-      image: buildVisualImagePath(slotKey, 2, false),
-      stats: {},
-      properties: [],
-    },
-  ];
+  const items = [];
+  for (const cfg of VISUAL_SEASONS_CONFIG) {
+    const props = cfg.srPropertiesBySlot[normSlot];
+    if (!props) continue;
+    const { season, setId } = cfg;
+    items.push(
+      {
+        id: `vis_${slotKey}_s${season}_sr`,
+        name: `${displayLabel} — SR (${season}ª Temporada)`,
+        season,
+        setId,
+        tier: `${season}ª Temp. • Lendário`,
+        rarity: 'lendario',
+        fixedProperties: true,
+        noBaseStats: true,
+        image: buildVisualImagePath(slotKey, season, true),
+        stats: {},
+        properties: props,
+      },
+      {
+        id: `vis_${slotKey}_s${season}`,
+        name: `${displayLabel} (${season}ª Temporada)`,
+        season,
+        setId,
+        tier: `${season}ª Temporada`,
+        rarity: 'epico',
+        fixedProperties: true,
+        noBaseStats: true,
+        image: buildVisualImagePath(slotKey, season, false),
+        stats: {},
+        properties: [],
+      }
+    );
+  }
+  return items;
 }
 
-export const VISUAL_SET_PRESETS = [
-  {
-    id: 'sr_s2',
-    name: 'SR 2ª Temporada (Lendário)',
-    season: 2,
-    rarity: 'lendario',
-    pieceCount: 12,
-    description: 'Conjunto completo SR 2ª Temporada (12 peças com arma 1ª classe)',
-  },
-];
+export const VISUAL_SET_PRESETS = VISUAL_SEASONS_CONFIG.map(({ season, presetId }) => ({
+  id: presetId,
+  name: `SR ${season}ª Temporada (Lendário)`,
+  season,
+  rarity: 'lendario',
+  pieceCount: 12,
+  description: `Conjunto completo SR ${season}ª Temporada (12 peças com arma 1ª classe)`,
+}));
 
 const VISUAL_PRESET_SLOTS = [
   'elmo',
@@ -220,11 +325,12 @@ const VISUAL_PRESET_SLOTS = [
 ];
 
 export function getVisualPresetItems(presetId) {
-  if (presetId !== 'sr_s2') return {};
+  const cfg = VISUAL_SEASONS_CONFIG.find((c) => c.presetId === presetId);
+  if (!cfg) return {};
   const out = {};
   for (const slotKey of VISUAL_PRESET_SLOTS) {
     const list = getVisualCatalogItemsForSlot(slotKey);
-    const srItem = list.find((it) => it.id === `vis_${slotKey}_s2_sr`);
+    const srItem = list.find((it) => it.id === `vis_${slotKey}_s${cfg.season}_sr`);
     if (srItem) out[slotKey] = srItem;
   }
   return out;
