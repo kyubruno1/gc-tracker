@@ -1230,7 +1230,7 @@ export function CharactersTab({
                             Equipar Pacote Visual
                           </div>
                         </div>
-                        <div className="p-2 space-y-1">
+                        <div className="p-2 space-y-1 max-h-96 overflow-y-auto">
                           {VISUAL_SET_PRESETS.map((preset) => {
                             const rMeta = getEquipmentRarityMeta(preset.rarity);
                             return (
