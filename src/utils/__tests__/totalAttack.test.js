@@ -254,5 +254,32 @@ describe('visualCatalog (SR 2ª Temporada & Pacote Visual por Temporada)', () =>
     expect(res.statusBonuses.defense).toBe(70);
     expect(res.statusBonuses.hp).toBe(70);
   });
+
+  it('builds SR 4ª Temporada 12-piece preset with exact item properties and full visual_s4 set bonus', () => {
+    const preset = getVisualPresetItems('sr_s4');
+    expect(Object.keys(preset)).toHaveLength(12);
+
+    // Arma SR S4: Todos os atributos +17 + Dano Crítico +3%
+    const armaStats = extractVisualItemStats(preset.arma1);
+    expect(armaStats.attack).toBe(17);
+    expect(armaStats.defense).toBe(17);
+    expect(armaStats.hp).toBe(17);
+    expect(armaStats.critDamage).toBe(3);
+
+    // Cota SR S4: Acerto Crítico +3% + Ataque +40
+    const cotaStats = extractVisualItemStats(preset.cota);
+    expect(cotaStats.critChance).toBe(3);
+    expect(cotaStats.attack).toBe(40);
+
+    // Full 12-piece 4ª Temporada Pacote Visual set bonus
+    const res = calculateVisualSetEffects(preset);
+    expect(res.counts.visual_s4).toBe(12);
+    expect(res.statusBonuses.attack).toBe(180); // 100 (4p) + 80 (12p)
+    expect(res.statusBonuses.specialAttack).toBe(250);
+    expect(res.statusBonuses.hellSpearDamage).toBe(500);
+    expect(res.statusBonuses.critDamage).toBe(10);
+    expect(res.statusBonuses.defense).toBe(80);
+    expect(res.statusBonuses.hp).toBe(80);
+  });
 });
 

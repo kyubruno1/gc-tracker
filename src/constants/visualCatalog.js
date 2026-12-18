@@ -63,6 +63,34 @@ export const VISUAL_SETS = {
       },
     ],
   },
+  visual_s4: {
+    id: 'visual_s4',
+    season: 4,
+    name: '4ª Temporada Pacote Visual',
+    maxPieces: 12,
+    bonuses: [
+      {
+        pieces: 4,
+        label: 'Ataque +100',
+        stats: { attack: 100 },
+      },
+      {
+        pieces: 8,
+        label: 'Ataque Especial +250',
+        stats: { specialAttack: 250 },
+      },
+      {
+        pieces: 10,
+        label: 'Lança Infernal, dano +500',
+        stats: { hellSpearDamage: 500 },
+      },
+      {
+        pieces: 12,
+        label: 'Dano Crítico +10.00%, Todos os atributos +80',
+        stats: { critDamage: 10, attack: 80, defense: 80, hp: 80 },
+      },
+    ],
+  },
 };
 
 export const VISUAL_EXTRA_PROPERTY_LABELS = {
@@ -216,6 +244,58 @@ const SR_S3_PROPERTIES_BY_SLOT = {
   ],
 };
 
+// Propriedades fixas oficiais do SR 4ª Temporada (extraídas do vídeo sr s4.mkv)
+const SR_S4_PROPERTIES_BY_SLOT = {
+  elmo: [
+    { key: 'critDamage', value: 3 },
+    { key: 'defense', value: 50 },
+  ],
+  cota: [
+    { key: 'critChance', value: 3 },
+    { key: 'attack', value: 40 },
+  ],
+  calca: [
+    { key: 'mpRecovery', value: 4 },
+    { key: 'hp', value: 40 },
+  ],
+  luva: [
+    { key: 'specialAttack', value: 85 },
+    { key: 'attack', value: 40 },
+  ],
+  bota: [
+    { key: 'moveSpeed', value: 2.2 },
+    { key: 'defense', value: 50 },
+  ],
+  capa: [
+    { key: 'allStats', value: 17 },
+    { key: 'hpRecovery', value: 4 },
+  ],
+  arma: [
+    { key: 'allStats', value: 17 },
+    { key: 'critDamage', value: 3 },
+  ],
+  diadema: [
+    { key: 'abnormalResist', value: 2.5, label: 'Resistência à status anormais +2.50%' },
+    { key: 'hpRecovery', value: 4 },
+  ],
+  mascara: [
+    { key: 'critChance', value: 3 },
+    { key: 'hp', value: 40 },
+  ],
+  asas: [
+    { key: 'mpDrain', value: 140 },
+    { key: 'attack', value: 40 },
+  ],
+  facas: [
+    { key: 'petMpRecovery', value: 2 },
+    { key: 'hellSpearDamage', value: 140 },
+  ],
+  escudos: [
+    { key: 'hpDrain', value: 140 },
+    { key: 'specialAttack', value: 85 },
+  ],
+};
+
 const VISUAL_SEASONS_CONFIG = [
   {
     season: 2,
@@ -228,6 +308,12 @@ const VISUAL_SEASONS_CONFIG = [
     setId: 'visual_s3',
     presetId: 'sr_s3',
     srPropertiesBySlot: SR_S3_PROPERTIES_BY_SLOT,
+  },
+  {
+    season: 4,
+    setId: 'visual_s4',
+    presetId: 'sr_s4',
+    srPropertiesBySlot: SR_S4_PROPERTIES_BY_SLOT,
   },
 ];
 
