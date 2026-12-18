@@ -222,4 +222,37 @@ describe('visualCatalog (SR 2ª Temporada & Pacote Visual por Temporada)', () =>
     expect(res.statusBonuses.defense).toBe(70);
     expect(res.statusBonuses.hp).toBe(70);
   });
+
+  it('builds SR 3ª Temporada 12-piece preset with exact item properties and full visual_s3 set bonus', () => {
+    const preset = getVisualPresetItems('sr_s3');
+    expect(Object.keys(preset)).toHaveLength(12);
+
+    // Arma SR S3: Todos os atributos +25 + Ataque +40 => attack 65, defense 25, hp 25
+    const armaStats = extractVisualItemStats(preset.arma1);
+    expect(armaStats.attack).toBe(65);
+    expect(armaStats.defense).toBe(25);
+    expect(armaStats.hp).toBe(25);
+
+    // Cota SR S3: Todos os atributos +17 + Ataque +40 => attack 57, defense 17, hp 17
+    const cotaStats = extractVisualItemStats(preset.cota);
+    expect(cotaStats.attack).toBe(57);
+    expect(cotaStats.defense).toBe(17);
+    expect(cotaStats.hp).toBe(17);
+
+    // Luvas SR S3: Lança Infernal +140, Dano Crítico +3%
+    const luvaStats = extractVisualItemStats(preset.luva);
+    expect(luvaStats.hellSpearDamage).toBe(140);
+    expect(luvaStats.critDamage).toBe(3);
+
+    // Full 12-piece 3ª Temporada Pacote Visual set bonus
+    const res = calculateVisualSetEffects(preset);
+    expect(res.counts.visual_s3).toBe(12);
+    expect(res.statusBonuses.specialAttack).toBe(250);
+    expect(res.statusBonuses.hellSpearDamage).toBe(400);
+    expect(res.statusBonuses.attack).toBe(220); // 150 (10p) + 70 (12p)
+    expect(res.statusBonuses.critDamage).toBe(10);
+    expect(res.statusBonuses.defense).toBe(70);
+    expect(res.statusBonuses.hp).toBe(70);
+  });
 });
+
