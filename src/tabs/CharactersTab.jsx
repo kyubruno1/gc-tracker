@@ -197,7 +197,7 @@ export function CharactersTab({
     return { ...saveData.characters, [selectedChar.id]: simState.draft };
   }, [isSimulating, selectedChar, saveData.characters, simState?.draft]);
 
-  const { stats, sources: statSources } = useMemo(
+  const { stats, sources: statSources, sourceDetails: statSourceDetails } = useMemo(
     () =>
       calculateCharacterStatsBreakdown(
         charState,
@@ -1968,6 +1968,7 @@ export function CharactersTab({
                   isPercent={breakdownStat.isPercent}
                   totalValue={stats[breakdownStat.key]}
                   sources={statSources}
+                  sourceDetails={statSourceDetails}
                   onClose={() => setBreakdownStat(null)}
                 />
               )}

@@ -74,7 +74,10 @@ export async function exportCharacterCardPng({ char, charState, stats }) {
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
-  const charImg = await loadImage(`./chars/${char.id}.webp`);
+  const charImg =
+    (await loadImage(`./characters/${char.id}.webp`)) ||
+    (await loadImage(`./characters/${char.id}.png`)) ||
+    (await loadImage(`./avatars/${char.id}.webp`));
   if (charImg) {
     ctx.save();
     drawRoundedRect(ctx, 40, 40, 372, H - 80, 18);
