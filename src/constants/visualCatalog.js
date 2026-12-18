@@ -147,6 +147,34 @@ export const VISUAL_SETS = {
       },
     ],
   },
+  visual_s7: {
+    id: 'visual_s7',
+    season: 7,
+    name: '7ª Temporada Pacote Visual',
+    maxPieces: 12,
+    bonuses: [
+      {
+        pieces: 4,
+        label: 'Ataque Especial +215, Resistência a Contaminação +2.50%',
+        stats: { specialAttack: 215, contaminationResist: 2.5 },
+      },
+      {
+        pieces: 8,
+        label: 'Recuperação de MP/AP +5.00%, Resistência a Contaminação +2.50%',
+        stats: { mpRecovery: 5, contaminationResist: 2.5 },
+      },
+      {
+        pieces: 10,
+        label: 'Ataque +400, Resistência a Contaminação +2.50%',
+        stats: { attack: 400, contaminationResist: 2.5 },
+      },
+      {
+        pieces: 12,
+        label: 'Acerto Crítico +3.00%, Lança Infernal, dano +1000',
+        stats: { critChance: 3, hellSpearDamage: 1000 },
+      },
+    ],
+  },
 };
 
 export const VISUAL_EXTRA_PROPERTY_LABELS = {
@@ -456,6 +484,58 @@ const SR_S6_PROPERTIES_BY_SLOT = {
   ],
 };
 
+// Propriedades fixas oficiais do SR 7ª Temporada (extraídas do vídeo sr s7.mkv)
+const SR_S7_PROPERTIES_BY_SLOT = {
+  elmo: [
+    { key: 'critDamage', value: 3 },
+    { key: 'defense', value: 50 },
+  ],
+  cota: [
+    { key: 'hellSpearDamage', value: 140 },
+    { key: 'critDamage', value: 3 },
+  ],
+  calca: [
+    { key: 'hpRecovery', value: 4 },
+    { key: 'hp', value: 40 },
+  ],
+  luva: [
+    { key: 'hellSpearDamage', value: 140 },
+    { key: 'attack', value: 40 },
+  ],
+  bota: [
+    { key: 'mpRecovery', value: 4 },
+    { key: 'allStats', value: 17 },
+  ],
+  capa: [
+    { key: 'attack', value: 40 },
+    { key: 'critChance', value: 3 },
+  ],
+  arma: [
+    { key: 'allStats', value: 30 },
+    { key: 'critChance', value: 3 },
+  ],
+  diadema: [
+    { key: 'allStats', value: 17 },
+    { key: 'mpRecovery', value: 4 },
+  ],
+  mascara: [
+    { key: 'hellSpearDamage', value: 140 },
+    { key: 'attack', value: 40 },
+  ],
+  asas: [
+    { key: 'mpRecovery', value: 4 },
+    { key: 'critDamage', value: 3 },
+  ],
+  facas: [
+    { key: 'attack', value: 40 },
+    { key: 'defense', value: 50 },
+  ],
+  escudos: [
+    { key: 'petMpRecovery', value: 2 },
+    { key: 'hpRecovery', value: 4 },
+  ],
+};
+
 const VISUAL_SEASONS_CONFIG = [
   {
     season: 2,
@@ -486,6 +566,12 @@ const VISUAL_SEASONS_CONFIG = [
     setId: 'visual_s6',
     presetId: 'sr_s6',
     srPropertiesBySlot: SR_S6_PROPERTIES_BY_SLOT,
+  },
+  {
+    season: 7,
+    setId: 'visual_s7',
+    presetId: 'sr_s7',
+    srPropertiesBySlot: SR_S7_PROPERTIES_BY_SLOT,
   },
 ];
 

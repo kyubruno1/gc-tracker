@@ -338,5 +338,34 @@ describe('visualCatalog (SR 2ª Temporada & Pacote Visual por Temporada)', () =>
     expect(res.statusBonuses.defense).toBe(85);
     expect(res.statusBonuses.hp).toBe(85);
   });
+
+  it('builds SR 7ª Temporada 12-piece preset with exact item properties and full visual_s7 set bonus', () => {
+    const preset = getVisualPresetItems('sr_s7');
+    expect(Object.keys(preset)).toHaveLength(12);
+
+    // Arma SR S7: Todos os atributos +30 + Acerto Crítico +3%
+    const armaStats = extractVisualItemStats(preset.arma1);
+    expect(armaStats.attack).toBe(30);
+    expect(armaStats.defense).toBe(30);
+    expect(armaStats.hp).toBe(30);
+    expect(armaStats.critChance).toBe(3);
+
+    // Botas SR S7: Rec. MP/AP +4% + Todos os atributos +17
+    const botaStats = extractVisualItemStats(preset.bota);
+    expect(botaStats.mpRecovery).toBe(4);
+    expect(botaStats.attack).toBe(17);
+    expect(botaStats.defense).toBe(17);
+    expect(botaStats.hp).toBe(17);
+
+    // Full 12-piece 7ª Temporada Pacote Visual set bonus
+    const res = calculateVisualSetEffects(preset);
+    expect(res.counts.visual_s7).toBe(12);
+    expect(res.statusBonuses.specialAttack).toBe(215);
+    expect(res.statusBonuses.mpRecovery).toBe(5);
+    expect(res.statusBonuses.attack).toBe(400);
+    expect(res.statusBonuses.critChance).toBe(3);
+    expect(res.statusBonuses.hellSpearDamage).toBe(1000);
+    expect(res.statusBonuses.contaminationResist).toBe(7.5); // 2.5 + 2.5 + 2.5
+  });
 });
 
