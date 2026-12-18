@@ -30,6 +30,7 @@ import {
   getUnlockedSecondarySlots,
 } from '../../constants/runeCatalog';
 import {
+  CHARACTER_BASE_STATS_LV90,
   calculateAwakeningBonuses,
   calculateAwakeningWeeksRemaining,
   calculateCharacterStats,
@@ -102,11 +103,12 @@ describe('calculations utilities', () => {
 
     const stats = calculateCharacterStats(elesis, 'MP');
     expect(stats.equippedCount).toBe(4);
-    expect(stats.attack).toBe(10000);
-    expect(stats.defense).toBe(2000);
-    expect(stats.critChance).toBe(5.5);
+    expect(stats.attack).toBe(CHARACTER_BASE_STATS_LV90.attack + 10000);
+    expect(stats.defense).toBe(CHARACTER_BASE_STATS_LV90.defense + 2000);
+    expect(stats.critChance).toBe(CHARACTER_BASE_STATS_LV90.critChance + 5.5);
     expect(stats.specialAttack).toBe(1000);
-    expect(stats.hp).toBe(500);
+    expect(stats.hp).toBe(CHARACTER_BASE_STATS_LV90.hp + 500);
+    expect(stats.hellSpearChance).toBe(CHARACTER_BASE_STATS_LV90.hellSpearChance);
     expect(stats.totalAttack).toBeGreaterThan(20000);
     expect(stats.errorMargin).toBe(Math.floor(stats.totalAttack * 3e-4));
 
@@ -130,7 +132,7 @@ describe('calculations utilities', () => {
       initial.accountCollections,
       initial.characters
     );
-    expect(withCollections.attack).toBe(45 + 1140 + 50);
+    expect(withCollections.attack).toBe(CHARACTER_BASE_STATS_LV90.attack + 45 + 1140 + 50);
     expect(withCollections.critDamage).toBe(63.1);
     expect(withCollections.totalAttack).toBeGreaterThan(0);
   });
@@ -235,7 +237,7 @@ describe('calculations utilities', () => {
     expect(awk.stats.mp4Dmg).toBe(4.78);
 
     const stats = calculateCharacterStats(lass, 'MP');
-    expect(stats.attack).toBe(654);
+    expect(stats.attack).toBe(CHARACTER_BASE_STATS_LV90.attack + 654);
     expect(stats.critDamage).toBe(42.44);
     expect(stats.totalAttack).toBeGreaterThan(0);
   });
@@ -296,9 +298,9 @@ describe('calculations utilities', () => {
     elesis.visual.arma4 = { id: 'vis_arma4', name: 'Sabres Visual 4ª', stats: { specialAttack: 300 } };
 
     const stats = calculateCharacterStats(elesis, 'MP');
-    expect(stats.attack).toBe(2550);
+    expect(stats.attack).toBe(CHARACTER_BASE_STATS_LV90.attack + 2550);
     expect(stats.specialAttack).toBe(0);
-    expect(stats.critChance).toBeCloseTo(2.2);
+    expect(stats.critChance).toBeCloseTo(CHARACTER_BASE_STATS_LV90.critChance + 2.2);
     expect(stats.bossDmg).toBe(10);
     expect(stats.bossDmgReduction).toBe(5);
     expect(stats.hpDrain).toBe(45);
@@ -443,11 +445,11 @@ describe('calculations utilities', () => {
 
     // Check full calculateCharacterStats integration
     const stats = calculateCharacterStats(lire, 'MP');
-    expect(stats.attack).toBe(1484 + 365);
-    expect(stats.defense).toBe(661);
+    expect(stats.attack).toBe(CHARACTER_BASE_STATS_LV90.attack + 1484 + 365);
+    expect(stats.defense).toBe(CHARACTER_BASE_STATS_LV90.defense + 661);
     expect(stats.specialAttack).toBe(374);
     expect(stats.hellSpearDamage).toBe(171);
-    expect(stats.critChance).toBe(0); // locked secondary slot on r1 excluded
+    expect(stats.critChance).toBe(CHARACTER_BASE_STATS_LV90.critChance); // locked secondary slot on r1 excluded
     expect(stats.critDamage).toBeCloseTo(12.14 + 50.05 + 18.8, 2);
     expect(stats.equippedCount).toBe(5);
     expect(stats.totalAttack).toBeGreaterThan(0);
@@ -531,9 +533,9 @@ describe('calculations utilities', () => {
     expect(setEffects.statusBonuses).toEqual({ mpRecovery: 17.4 });
 
     const charStats = calculateCharacterStats(elesis, 'MP');
-    expect(charStats.attack).toBe(5000 + 866 + 1717);
+    expect(charStats.attack).toBe(CHARACTER_BASE_STATS_LV90.attack + 5000 + 866 + 1717);
     expect(charStats.specialAttack).toBe(1326);
-    expect(charStats.critChance).toBeCloseTo(4.5, 2);
+    expect(charStats.critChance).toBeCloseTo(CHARACTER_BASE_STATS_LV90.critChance + 4.5, 2);
     // 30 (prop) + 145 (4x Uno cards) + 3 (+18 Ancestral) + 10 (stone prop) = 188
     expect(charStats.critDamage).toBeCloseTo(188.0, 2);
     // 18 (prop) + 17.4 (2pc Void set) = 35.4
@@ -624,7 +626,7 @@ describe('calculations utilities', () => {
     elesis.chasePoints = chaseAlloc;
 
     const stats = calculateCharacterStats(elesis, 'MP');
-    expect(stats.attack).toBe(60);
+    expect(stats.attack).toBe(CHARACTER_BASE_STATS_LV90.attack + 60);
     expect(stats.allSkillDmg).toBe(20);
     expect(stats.polarize).toBe(7.5);
     expect(stats.bossDmg).toBe(12.5);
@@ -656,13 +658,31 @@ describe('calculations utilities', () => {
     elesis.title = apocalipse;
 
     const stats = calculateCharacterStats(elesis, 'MP');
-    expect(stats.attack).toBe(200);
-    expect(stats.defense).toBe(260);
-    expect(stats.hp).toBe(260);
-    expect(stats.critChance).toBe(1);
+    expect(stats.attack).toBe(CHARACTER_BASE_STATS_LV90.attack + 200);
+    expect(stats.defense).toBe(CHARACTER_BASE_STATS_LV90.defense + 260);
+    expect(stats.hp).toBe(CHARACTER_BASE_STATS_LV90.hp + 260);
+    expect(stats.critChance).toBe(CHARACTER_BASE_STATS_LV90.critChance + 1);
     expect(stats.critDamage).toBe(10);
     expect(stats.mpRecovery).toBe(5.5);
     expect(stats.contaminationResist).toBe(5);
     expect(stats.totalAttack).toBeGreaterThan(0);
+  });
+
+  it('applies official universal Lv. 90 base stats to unequipped characters while keeping manual powerRange fallback', () => {
+    const initial = createInitialData(Date.UTC(2026, 11, 18, 5, 0, 0));
+    const naked = calculateCharacterStats(initial.characters.ai, 'MP');
+    expect(naked.attack).toBe(9800);
+    expect(naked.defense).toBe(6200);
+    expect(naked.hp).toBe(1700);
+    expect(naked.critChance).toBe(3);
+    expect(naked.hellSpearChance).toBe(10);
+    expect(naked.critDamage).toBe(0);
+    expect(naked.specialAttack).toBe(0);
+    expect(naked.contaminationResist).toBe(0);
+    expect(naked.hasConfiguredStats).toBe(false);
+    expect(naked.totalAttack).toBeGreaterThan(0);
+
+    const resolved = resolveCharacterPower(initial.characters.ai, 'MP');
+    expect(resolved.isAuto).toBe(false);
   });
 });

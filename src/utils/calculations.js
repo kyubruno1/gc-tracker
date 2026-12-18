@@ -467,8 +467,21 @@ export function calculateAwakeningBonuses(awakening) {
 }
 
 /**
- * Calcula os atributos agregados e o Ataque Total do personagem com base nos slots equipados
- * + bônus de Despertar + bônus globais de Coleções da Conta, usando a fórmula oficial de Total-Attack-BR (MP vs AP).
+ * Status base universais de qualquer personagem Nv. 90 no Grand Chase Classic
+ * (verificados in-game comparando Elesis, Mari, Uno e Ai sem equipamentos).
+ */
+export const CHARACTER_BASE_STATS_LV90 = {
+  attack: 9800,
+  defense: 6200,
+  hp: 1700,
+  critChance: 3,
+  hellSpearChance: 10,
+};
+
+/**
+ * Calcula os atributos agregados e o Ataque Total do personagem com base no status base Nv. 90
+ * + slots equipados + bônus de Despertar + Ponto Chase + bônus globais de Coleções da Conta,
+ * usando a fórmula oficial de Total-Attack-BR (MP vs AP).
  */
 export function calculateCharacterStats(
   charState,
@@ -521,8 +534,17 @@ export function calculateCharacterStats(
   };
 
   if (!charState) {
-    return { ...base, totalAttack: 0, errorMargin: 0, equippedCount: 0, rank: '—' };
+    return {
+      ...base,
+      totalAttack: 0,
+      errorMargin: 0,
+      equippedCount: 0,
+      hasConfiguredStats: false,
+      rank: '—',
+    };
   }
+
+  Object.assign(base, CHARACTER_BASE_STATS_LV90);
 
   let equippedCount = 0;
   const collectStats = (item) => {
@@ -601,29 +623,34 @@ export function calculateCharacterStats(
   }
 
   // Soma bônus de Despertar (Núcleo Principal + Núcleos de Apoio configurados)
+  let hasBonusStats = false;
   const awakeningBonuses = calculateAwakeningBonuses(charState.awakening);
   for (const [key, val] of Object.entries(awakeningBonuses.stats)) {
-    if (key in base && Number.isFinite(val)) {
+    if (key in base && Number.isFinite(val) && val !== 0) {
       base[key] += val;
+      hasBonusStats = true;
     }
   }
 
   // Soma bônus de Ponto Chase (Chaser Level alocado no personagem)
   const chaseBonuses = calculateChaseBonuses(charState.chasePoints);
   for (const [key, val] of Object.entries(chaseBonuses.stats)) {
-    if (key in base && Number.isFinite(val)) {
+    if (key in base && Number.isFinite(val) && val !== 0) {
       base[key] += val;
+      hasBonusStats = true;
     }
   }
 
   // Soma bônus globais de Coleções da Conta (Cartas, Heróis de Vermécia, Visual Chase)
   const collectionBonuses = computeAccountCollectionBonuses(accountCollections, charactersState);
   for (const [key, val] of Object.entries(collectionBonuses)) {
-    if (key in base && Number.isFinite(val)) {
+    if (key in base && Number.isFinite(val) && val !== 0) {
       base[key] += val;
+      hasBonusStats = true;
     }
   }
 
+  const hasConfiguredStats = equippedCount > 0 || hasBonusStats;
   const { totalAttack, errorMargin } = calculateTotalAttack(base, characterType);
 
   const getRank = (atk) => {
@@ -640,6 +667,7 @@ export function calculateCharacterStats(
     totalAttack,
     errorMargin,
     equippedCount,
+    hasConfiguredStats,
     rank: getRank(totalAttack),
   };
 }
@@ -666,7 +694,7 @@ export function getPowerTierBadge(minK) {
 
 /**
  * Resolve o poder efetivo do personagem:
- * - Quando há equipamentos ou coleções produzindo Ataque Total > 0, usa o Ataque Total calculado.
+ * - Quando há equipamentos, despertar, ponto chase ou coleções configurados, usa o Ataque Total calculado.
  * - Caso contrário, mantém a faixa manual selecionada (powerRange) como fallback.
  */
 export function resolveCharacterPower(
@@ -681,7 +709,7 @@ export function resolveCharacterPower(
     accountCollections,
     charactersState
   );
-  if (stats.totalAttack > 0) {
+  if (stats.hasConfiguredStats && stats.totalAttack > 0) {
     const powerK = Math.floor(stats.totalAttack / 1000);
     const rangeObj = getPowerRangeForTotalAttack(stats.totalAttack);
     return {
