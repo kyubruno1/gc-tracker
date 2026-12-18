@@ -26,22 +26,22 @@ export const RUNE_RARITIES = {
     label: 'Épico',
     initialSecondarySlots: 2,
     primaryMultiplier: 0.92,
-    borderClass: 'border-purple-400/85',
-    bgClass: 'from-purple-600/35 via-fuchsia-950/55 to-slate-950/90',
-    badgeClass: 'bg-purple-500/20 text-purple-200 border-purple-400/55',
-    textClass: 'text-purple-300',
-    glowHex: '#c084fc',
+    borderClass: 'border-amber-400/90',
+    bgClass: 'from-amber-600/35 via-orange-950/55 to-slate-950/90',
+    badgeClass: 'bg-amber-500/20 text-amber-200 border-amber-400/60',
+    textClass: 'text-amber-300',
+    glowHex: '#f59e0b',
   },
   lendario: {
     id: 'lendario',
     label: 'Lendário',
     initialSecondarySlots: 3,
     primaryMultiplier: 1.0,
-    borderClass: 'border-amber-400/90',
-    bgClass: 'from-amber-600/35 via-orange-950/55 to-slate-950/90',
-    badgeClass: 'bg-amber-500/20 text-amber-200 border-amber-400/60',
-    textClass: 'text-amber-300',
-    glowHex: '#f59e0b',
+    borderClass: 'border-purple-400/85',
+    bgClass: 'from-purple-600/35 via-fuchsia-950/55 to-slate-950/90',
+    badgeClass: 'bg-purple-500/20 text-purple-200 border-purple-400/55',
+    textClass: 'text-purple-300',
+    glowHex: '#c084fc',
   },
 };
 
@@ -76,8 +76,8 @@ export const RUNE_PRIMARY_ENHANCEMENT_MULT = [
   1.0, 1.026, 1.052, 1.078, 1.104, 1.13, 1.156, 1.182, 1.208, 1.234, 1.3,
 ];
 
-// Multiplicador oficial de aprimoramento do atributo secundário (+0, +1, +2)
-export const RUNE_SECONDARY_ENHANCEMENT_MULT = [1.0, 1.15, 1.3];
+// Multiplicador oficial de aprimoramento do atributo secundário (+0 até +4; +15% por melhoria)
+export const RUNE_SECONDARY_ENHANCEMENT_MULT = [1.0, 1.15, 1.3, 1.45, 1.6];
 
 // Custo oficial em Pedras Sombrias por Tier [+0->+1, +1->+2, ..., +9->+10]
 export const RUNE_DARK_STONES = [
@@ -447,7 +447,7 @@ export function calculateRuneSecondaryValue(statKey, tierId = 'T4', upgrades = 0
   const def = RUNE_STAT_CATALOG[statKey];
   if (!def || !def.secondaryBase) return 0;
   const tierIdx = getTierIndex(tierId);
-  const upg = Math.max(0, Math.min(2, Math.floor(Number(upgrades) || 0)));
+  const upg = Math.max(0, Math.min(4, Math.floor(Number(upgrades) || 0)));
 
   const raw = def.secondaryBase * RUNE_SECOND_TIER_MULT[tierIdx] * RUNE_SECONDARY_ENHANCEMENT_MULT[upg];
   return def.isPercent ? Number(raw.toFixed(2)) : Math.floor(raw);

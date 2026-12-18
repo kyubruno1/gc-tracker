@@ -76,7 +76,7 @@ function clampSecondaryUpgradesToBudget(secondaryStats, unlockedCount, maxBudget
     if (idx >= unlockedCount || !sec.key) {
       return { ...sec, upgrades: 0 };
     }
-    const desired = Math.max(0, Math.min(2, Math.floor(Number(sec.upgrades) || 0)));
+    const desired = Math.max(0, Math.min(4, Math.floor(Number(sec.upgrades) || 0)));
     const granted = Math.min(desired, remaining);
     remaining -= granted;
     return { ...sec, upgrades: granted };
@@ -111,7 +111,7 @@ export function RuneConfigModal({
       const rawSecondaries = [0, 1, 2].map((i) => {
         const s = currentRune.secondaryStats?.[i];
         const key = s && RUNE_STAT_CATALOG[s.key] && s.key !== pKey ? s.key : '';
-        const upgrades = key ? Math.max(0, Math.min(2, Math.floor(Number(s.upgrades) || 0))) : 0;
+        const upgrades = key ? Math.max(0, Math.min(4, Math.floor(Number(s.upgrades) || 0))) : 0;
         return { key, upgrades, value: 0 };
       });
 
@@ -237,7 +237,7 @@ export function RuneConfigModal({
         (sum, s, i) => (i !== slotIdx && i < unlockedCount && s.key ? sum + (s.upgrades || 0) : sum),
         0
       );
-      const maxAllowedHere = Math.min(2, Math.max(0, maxUpgradeBudget - otherUsed));
+      const maxAllowedHere = Math.min(4, Math.max(0, maxUpgradeBudget - otherUsed));
       const nextUpg = Math.max(0, Math.min(maxAllowedHere, targetUpgrades));
       if (nextUpg === currentUpg) return prev;
       nextSec[slotIdx] = { ...nextSec[slotIdx], upgrades: nextUpg };
@@ -257,7 +257,7 @@ export function RuneConfigModal({
       if (idx >= unlockedCount || !s.key) {
         return { key: '', upgrades: 0, value: 0 };
       }
-      const upg = Math.max(0, Math.min(2, Math.floor(Number(s.upgrades) || 0)));
+      const upg = Math.max(0, Math.min(4, Math.floor(Number(s.upgrades) || 0)));
       return {
         key: s.key,
         upgrades: upg,
@@ -531,7 +531,7 @@ export function RuneConfigModal({
             </div>
           </div>
 
-          {/* PROPRIEDADES SECUNDÁRIAS (14 OPÇÕES OFICIAIS + MELHORIA +0/+1/+2) */}
+          {/* PROPRIEDADES SECUNDÁRIAS (14 OPÇÕES OFICIAIS + MELHORIA +0 até +4) */}
           <div className="rounded-xl border border-zinc-800 bg-[#090e1b] p-3.5 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-bold uppercase tracking-wider text-indigo-200">
@@ -542,7 +542,7 @@ export function RuneConfigModal({
                 <strong className="font-mono text-emerald-300">
                   {remainingUpgradeBudget}
                 </strong>{' '}
-                (máx +2 por linha)
+                (total máx: {maxUpgradeBudget})
               </span>
             </div>
 
@@ -585,7 +585,7 @@ export function RuneConfigModal({
                       : sum,
                   0
                 );
-                const maxUpgradesHere = Math.min(2, Math.max(0, maxUpgradeBudget - otherUsedUpgrades));
+                const maxUpgradesHere = Math.min(4, Math.max(0, maxUpgradeBudget - otherUsedUpgrades));
                 const computedSecVal = sec.key
                   ? calculateRuneSecondaryValue(sec.key, draft.tier, sec.upgrades || 0)
                   : 0;
@@ -610,9 +610,9 @@ export function RuneConfigModal({
                       ))}
                     </select>
 
-                    {/* Seletor de melhorias (+0 / +1 / +2) */}
-                    <div className="inline-flex items-center gap-1 bg-zinc-950 p-1 rounded-lg border border-zinc-800 justify-self-start sm:justify-self-auto">
-                      {[0, 1, 2].map((upg) => {
+                    {/* Seletor de melhorias (+0 até +4) */}
+                    <div className="inline-flex items-center gap-0.5 bg-zinc-950 p-1 rounded-lg border border-zinc-800 justify-self-start sm:justify-self-auto">
+                      {[0, 1, 2, 3, 4].map((upg) => {
                         const isSelected = (sec.upgrades || 0) === upg;
                         const disabled = !sec.key || upg > maxUpgradesHere;
                         return (
@@ -626,7 +626,7 @@ export function RuneConfigModal({
                                 ? 'Sem pontos de melhoria disponíveis (aprimore a runa)'
                                 : `Aplicar (+${upg}) nesta propriedade secundária`
                             }
-                            className={`px-2 py-1 rounded text-xs font-mono font-bold transition-colors ${
+                            className={`px-1.5 py-1 rounded text-xs font-mono font-bold transition-colors ${
                               isSelected && sec.key
                                 ? 'bg-indigo-600 text-white'
                                 : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/80 disabled:opacity-30 disabled:cursor-not-allowed'

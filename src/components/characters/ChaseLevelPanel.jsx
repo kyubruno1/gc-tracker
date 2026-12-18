@@ -1,50 +1,31 @@
 import React, { useMemo, useState } from 'react';
 import {
+  ALL_CHASE_NODES,
   CHASE_COLUMNS,
   calculateChaseBonuses,
+  createDefaultChaseAllocations,
   formatChaseValue,
   sanitizeChaseAllocations,
 } from '../../constants/chaseCatalog';
-import { calculateMonsterCardBonuses } from '../../utils/calculations';
+
+const MAX_TOTAL_CHASE_POINTS = ALL_CHASE_NODES.reduce((sum, n) => sum + n.maxPoints, 0);
 
 export function ChaseLevelPanel({
   char,
   charState,
-  accountCollections,
   updateCharacter,
-  onUpdateChaseAccount,
   onApplyChaseToAll,
 }) {
   const [appliedAllFeedback, setAppliedAllFeedback] = useState(false);
 
-  const chaseAccount = accountCollections?.chase || { level: 0, extraPoints: 0 };
-  const chaseLevel = Math.max(0, Math.floor(Number(chaseAccount.level) || 0));
-  const extraPoints = Math.max(0, Math.floor(Number(chaseAccount.extraPoints) || 0));
-
-  const monsterCardChasePoints = useMemo(
-    () => calculateMonsterCardBonuses(accountCollections?.monsterCards?.totalLevel ?? 0).chasePoints || 0,
-    [accountCollections?.monsterCards?.totalLevel]
-  );
-
-  const totalPoints = chaseLevel + monsterCardChasePoints + extraPoints;
   const allocations = useMemo(
     () => sanitizeChaseAllocations(charState?.chasePoints),
     [charState?.chasePoints]
   );
   const { spentPoints } = useMemo(() => calculateChaseBonuses(allocations), [allocations]);
-  const availablePoints = totalPoints - spentPoints;
-  const isOverBudget = availablePoints < 0;
 
   const setNodePoints = (node, nextRaw) => {
-    const currentVal = allocations[node.key] || 0;
-    const clampedNode = Math.max(0, Math.min(node.maxPoints, Math.floor(Number(nextRaw) || 0)));
-    const delta = clampedNode - currentVal;
-    // Impede ultrapassar o total quando o usuário está aumentando (exceto se totalPoints === 0 e estiver reduzindo)
-    let finalVal = clampedNode;
-    if (delta > 0 && totalPoints > 0) {
-      const maxAdd = Math.max(0, availablePoints);
-      finalVal = currentVal + Math.min(delta, maxAdd);
-    }
+    const finalVal = Math.max(0, Math.min(node.maxPoints, Math.floor(Number(nextRaw) || 0)));
 
     updateCharacter(char.id, (prev) => ({
       ...prev,
@@ -65,6 +46,13 @@ export function ChaseLevelPanel({
     });
   };
 
+  const resetAll = () => {
+    updateCharacter(char.id, (prev) => ({
+      ...prev,
+      chasePoints: createDefaultChaseAllocations(),
+    }));
+  };
+
   const handleApplyToAll = () => {
     if (!onApplyChaseToAll) return;
     onApplyChaseToAll(allocations);
@@ -74,76 +62,31 @@ export function ChaseLevelPanel({
 
   return (
     <div className="space-y-3.5">
-      {/* CABEÇALHO PONTO CHASE (Nível da Conta + Pontos Disponíveis) */}
+      {/* CABEÇALHO PONTO CHASE (Livre, sem trava de C-Lv ou extras) */}
       <div className="rounded-xl border border-indigo-500/35 bg-[#0a1020]/95 p-3.5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          {/* C-Lv da Conta */}
-          <div className="flex items-center gap-2 rounded-lg border border-amber-400/40 bg-amber-500/10 px-3 py-1.5">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
-              C-Lv.
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex items-center gap-2 rounded-lg border border-indigo-500/40 bg-indigo-500/10 px-3 py-1.5 text-xs font-mono font-bold text-indigo-200">
+            <span className="font-sans uppercase tracking-wider text-[11px] text-indigo-300">
+              Pontos alocados:
             </span>
-            <input
-              type="number"
-              min={0}
-              max={999}
-              aria-label="Chaser Level (C-Lv)"
-              value={chaseLevel}
-              onChange={(e) => {
-                const v = Math.max(0, Math.min(999, Math.floor(Number(e.target.value) || 0)));
-                onUpdateChaseAccount?.({ level: v });
-              }}
-              className="w-16 bg-zinc-950 border border-amber-400/40 rounded-md px-2 py-0.5 text-center font-mono text-sm font-black text-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-400/60"
-            />
+            <span className="text-sm text-white">
+              {spentPoints.toLocaleString('pt-BR')} / {MAX_TOTAL_CHASE_POINTS.toLocaleString('pt-BR')}
+            </span>
           </div>
-
-          {/* Bônus de Cartas de Monstro (automático) */}
-          <div
-            title="Pontos Chase recebidos automaticamente da Coleção de Cartas de Monstros"
-            className="flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-950/80 px-2.5 py-1.5 text-xs"
-          >
-            <span className="text-zinc-400">Cartas:</span>
-            <span className="font-mono font-bold text-fuchsia-300">+{monsterCardChasePoints}</span>
-          </div>
-
-          {/* Pontos extras (Visual / Conquistas / Eventos) */}
-          <label
-            title="Pontos Chase extras recebidos de outras coleções, conquistas ou eventos"
-            className="flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-950/80 px-2.5 py-1.5 text-xs"
-          >
-            <span className="text-zinc-400">Extras:</span>
-            <input
-              type="number"
-              min={0}
-              max={500}
-              aria-label="Pontos Chase extras"
-              value={extraPoints}
-              onChange={(e) => {
-                const v = Math.max(0, Math.min(500, Math.floor(Number(e.target.value) || 0)));
-                onUpdateChaseAccount?.({ extraPoints: v });
-              }}
-              className="w-14 bg-zinc-900 border border-zinc-700/80 rounded px-1.5 py-0.5 text-center font-mono text-xs font-bold text-zinc-100 focus:outline-none focus:ring-1 focus:ring-indigo-400/70"
-            />
-          </label>
+          <span className="text-xs text-zinc-400">
+            Alocação livre até o máximo de cada atributo
+          </span>
         </div>
 
-        {/* Saldo de Pontos + Aplicar em Todos */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div
-            className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-mono font-bold ${
-              isOverBudget
-                ? 'border-rose-500/60 bg-rose-500/15 text-rose-300'
-                : availablePoints > 0
-                  ? 'border-emerald-500/45 bg-emerald-500/10 text-emerald-300'
-                  : 'border-zinc-700 bg-zinc-900/90 text-zinc-200'
-            }`}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={spentPoints === 0}
+            onClick={resetAll}
+            className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-900 hover:bg-zinc-800 disabled:opacity-35 text-zinc-300 border border-zinc-700/80 transition-colors"
           >
-            <span className="font-sans uppercase tracking-wider text-[11px] opacity-85">
-              Ponto:
-            </span>
-            <span className="text-sm">
-              {availablePoints} / {totalPoints}
-            </span>
-          </div>
+            ↺ Resetar tudo
+          </button>
 
           {onApplyChaseToAll && (
             <button
@@ -179,7 +122,7 @@ export function ChaseLevelPanel({
                   {col.nodes.map((node) => {
                     const pts = allocations[node.key] || 0;
                     const atMax = pts >= node.maxPoints;
-                    const canAdd = !atMax && (totalPoints === 0 || availablePoints > 0);
+                    const canAdd = !atMax;
                     const totalFormatted = formatChaseValue(node, pts);
 
                     return (
@@ -272,7 +215,7 @@ export function ChaseLevelPanel({
                                 type="button"
                                 disabled={!canAdd}
                                 onClick={() => setNodePoints(node, node.maxPoints)}
-                                title="Preencher até o máximo disponível"
+                                title="Preencher até o máximo"
                                 className="px-1.5 h-6 rounded bg-amber-500/20 hover:bg-amber-500/35 disabled:opacity-35 border border-amber-400/45 text-[10px] font-bold text-amber-200"
                               >
                                 Máx
