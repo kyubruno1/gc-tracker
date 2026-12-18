@@ -281,5 +281,33 @@ describe('visualCatalog (SR 2ª Temporada & Pacote Visual por Temporada)', () =>
     expect(res.statusBonuses.defense).toBe(80);
     expect(res.statusBonuses.hp).toBe(80);
   });
+
+  it('builds SR 5ª Temporada 12-piece preset with exact item properties and full visual_s5 set bonus', () => {
+    const preset = getVisualPresetItems('sr_s5');
+    expect(Object.keys(preset)).toHaveLength(12);
+
+    // Arma SR S5: Todos os atributos +25 + Dano Crítico +3%
+    const armaStats = extractVisualItemStats(preset.arma1);
+    expect(armaStats.attack).toBe(25);
+    expect(armaStats.defense).toBe(25);
+    expect(armaStats.hp).toBe(25);
+    expect(armaStats.critDamage).toBe(3);
+
+    // Capa SR S5: Todos os atributos +17 + Ataque +40 => attack 57, defense 17, hp 17
+    const capaStats = extractVisualItemStats(preset.capa);
+    expect(capaStats.attack).toBe(57);
+    expect(capaStats.defense).toBe(17);
+    expect(capaStats.hp).toBe(17);
+
+    // Full 12-piece 5ª Temporada Pacote Visual set bonus
+    const res = calculateVisualSetEffects(preset);
+    expect(res.counts.visual_s5).toBe(12);
+    expect(res.statusBonuses.hellSpearDamage).toBe(300);
+    expect(res.statusBonuses.specialAttack).toBe(250);
+    expect(res.statusBonuses.attack).toBe(285); // 200 (10p) + 85 (12p)
+    expect(res.statusBonuses.critDamage).toBe(10);
+    expect(res.statusBonuses.defense).toBe(85);
+    expect(res.statusBonuses.hp).toBe(85);
+  });
 });
 

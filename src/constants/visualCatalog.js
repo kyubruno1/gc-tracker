@@ -91,6 +91,34 @@ export const VISUAL_SETS = {
       },
     ],
   },
+  visual_s5: {
+    id: 'visual_s5',
+    season: 5,
+    name: '5ª Temporada Pacote Visual',
+    maxPieces: 12,
+    bonuses: [
+      {
+        pieces: 4,
+        label: 'Lança Infernal, dano +300',
+        stats: { hellSpearDamage: 300 },
+      },
+      {
+        pieces: 8,
+        label: 'Ataque Especial +250',
+        stats: { specialAttack: 250 },
+      },
+      {
+        pieces: 10,
+        label: 'Ataque +200',
+        stats: { attack: 200 },
+      },
+      {
+        pieces: 12,
+        label: 'Dano Crítico +10.00%, Todos os atributos +85',
+        stats: { critDamage: 10, attack: 85, defense: 85, hp: 85 },
+      },
+    ],
+  },
 };
 
 export const VISUAL_EXTRA_PROPERTY_LABELS = {
@@ -296,6 +324,58 @@ const SR_S4_PROPERTIES_BY_SLOT = {
   ],
 };
 
+// Propriedades fixas oficiais do SR 5ª Temporada (extraídas do vídeo sr s5.mkv)
+const SR_S5_PROPERTIES_BY_SLOT = {
+  elmo: [
+    { key: 'critChance', value: 3 },
+    { key: 'hp', value: 40 },
+  ],
+  cota: [
+    { key: 'defense', value: 50 },
+    { key: 'petMpRecovery', value: 2 },
+  ],
+  calca: [
+    { key: 'critDamage', value: 3 },
+    { key: 'hpRecovery', value: 4 },
+  ],
+  luva: [
+    { key: 'specialAttack', value: 85 },
+    { key: 'attack', value: 40 },
+  ],
+  bota: [
+    { key: 'defense', value: 50 },
+    { key: 'mpRecovery', value: 4 },
+  ],
+  capa: [
+    { key: 'allStats', value: 17 },
+    { key: 'attack', value: 40 },
+  ],
+  arma: [
+    { key: 'allStats', value: 25 },
+    { key: 'critDamage', value: 3 },
+  ],
+  diadema: [
+    { key: 'hp', value: 40 },
+    { key: 'hellSpearDamage', value: 140 },
+  ],
+  mascara: [
+    { key: 'hpDrain', value: 140 },
+    { key: 'specialAttack', value: 85 },
+  ],
+  asas: [
+    { key: 'mpDrain', value: 140 },
+    { key: 'attack', value: 40 },
+  ],
+  facas: [
+    { key: 'allStats', value: 17 },
+    { key: 'hpRecovery', value: 4 },
+  ],
+  escudos: [
+    { key: 'critChance', value: 3 },
+    { key: 'moveSpeed', value: 2.2 },
+  ],
+};
+
 const VISUAL_SEASONS_CONFIG = [
   {
     season: 2,
@@ -314,6 +394,12 @@ const VISUAL_SEASONS_CONFIG = [
     setId: 'visual_s4',
     presetId: 'sr_s4',
     srPropertiesBySlot: SR_S4_PROPERTIES_BY_SLOT,
+  },
+  {
+    season: 5,
+    setId: 'visual_s5',
+    presetId: 'sr_s5',
+    srPropertiesBySlot: SR_S5_PROPERTIES_BY_SLOT,
   },
 ];
 
