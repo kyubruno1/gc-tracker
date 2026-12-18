@@ -57,6 +57,11 @@ const TitlePickerModal = lazy(() =>
     default: m.TitlePickerModal,
   }))
 );
+const UpgradePlannerModal = lazy(() =>
+  import('../components/modals/UpgradePlannerModal').then((m) => ({
+    default: m.UpgradePlannerModal,
+  }))
+);
 
 const SUBTAB_HINTS = {
   equipment: 'Clique no slot para trocar • Passe o mouse para Cartas (azul), Pedra (âmbar) e Propriedades (roxo)',
@@ -99,6 +104,7 @@ export function CharactersTab({
   const [sidebarSortByAt, setSidebarSortByAt] = useState(false);
   const [simState, setSimState] = useState(null);
   const [breakdownStat, setBreakdownStat] = useState(null);
+  const [upgradePlannerOpen, setUpgradePlannerOpen] = useState(false);
 
   useEffect(() => {
     if (focusCharId && filteredCharacters.some((c) => c.id === focusCharId)) {
@@ -190,6 +196,25 @@ export function CharactersTab({
 
   const handleDiscardSimulation = () => {
     setSimState(null);
+  };
+
+  const handleSimulateUpgrade = (suggestion) => {
+    if (!selectedChar || !realCharState || typeof suggestion?.applyUpgrade !== 'function') return;
+    setSimState((prev) => {
+      const baseSnapshot =
+        prev && prev.charId === selectedChar.id ? prev.snapshot : cloneCharState(realCharState);
+      const currentDraft =
+        prev && prev.charId === selectedChar.id
+          ? cloneCharState(prev.draft)
+          : cloneCharState(realCharState);
+      const nextDraft = suggestion.applyUpgrade(currentDraft);
+      return {
+        charId: selectedChar.id,
+        snapshot: baseSnapshot,
+        draft: nextDraft,
+      };
+    });
+    setUpgradePlannerOpen(false);
   };
 
   const effectiveCharactersMap = useMemo(() => {
@@ -1339,6 +1364,16 @@ export function CharactersTab({
 
             <button
               type="button"
+              onClick={() => setUpgradePlannerOpen(true)}
+              title="Analisa a build atual e ranqueia os upgrades que mais dão Ataque Total (pedras, cartas, Vazio, despertar, runas e título)"
+              className="px-3 py-1.5 rounded-lg text-sm font-semibold border border-emerald-500/45 bg-zinc-950 hover:bg-emerald-500/15 hover:border-emerald-400/70 text-emerald-200 transition-colors inline-flex items-center gap-1.5"
+            >
+              <span>📈</span>
+              <span>Upgrades</span>
+            </button>
+
+            <button
+              type="button"
               onClick={handleExportCard}
               title="Gerar e baixar um Card PNG estilizado deste personagem (pronto para Discord)"
               className="px-3 py-1.5 rounded-lg text-sm font-semibold border border-sky-500/40 bg-zinc-950 hover:bg-sky-500/15 hover:border-sky-400/70 text-sky-200 transition-colors inline-flex items-center gap-1.5"
@@ -2089,6 +2124,18 @@ export function CharactersTab({
               setTitlePickerOpen(false);
             }}
             onClose={() => setTitlePickerOpen(false)}
+          />
+        )}
+
+        {upgradePlannerOpen && (
+          <UpgradePlannerModal
+            open={upgradePlannerOpen}
+            onClose={() => setUpgradePlannerOpen(false)}
+            character={selectedChar}
+            charState={charState}
+            accountCollections={saveData.accountCollections}
+            charactersState={saveData.characters}
+            onSimulateUpgrade={handleSimulateUpgrade}
           />
         )}
       </Suspense>
