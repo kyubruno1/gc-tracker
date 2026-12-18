@@ -295,7 +295,9 @@ export function EquipmentSlotButton({
   const uiFrameSrc = rarityId ? getUiRarityFrameSrc(rarityId, 'slot') : null;
   const showEquipImg = Boolean(equipped && equipImgSrc && !imgErr);
   const fortifiable = enableCustomize && canSlotHaveStoneAndCards(slotKey);
-  const stoneLevel = Number(item?.stone?.level) || Number(item?.enhancement) || 0;
+  const hasStone =
+    fortifiable && (Boolean(item?.stone && typeof item.stone === 'object') || Number(item?.enhancement) > 0);
+  const stoneLevel = hasStone ? Number(item?.stone?.level ?? item?.enhancement) || 0 : 0;
 
   // Indicadores discretos direto no slot: cartas preenchidas e propriedades incompletas
   const totalCardSlots = equipped && fortifiable && rarityMeta ? rarityMeta.cardSlots : 0;
@@ -400,7 +402,7 @@ export function EquipmentSlotButton({
                 onError={() => setImgErr(true)}
                 className="relative z-10 w-[86%] h-[86%] object-contain drop-shadow-[0_2px_5px_rgba(0,0,0,0.85)]"
               />
-              {stoneLevel > 0 && (
+              {hasStone && (
                 <span
                   className="absolute -bottom-1.5 -left-1.5 z-20 px-1.5 py-0.5 rounded-md text-[10px] font-mono font-black text-white shadow border border-black/40"
                   style={{ backgroundColor: rarityMeta ? rarityMeta.glowHex : charAccent }}
@@ -417,7 +419,7 @@ export function EquipmentSlotButton({
               <span className="relative z-10 mt-1 text-[11px] font-semibold text-zinc-100 leading-tight line-clamp-2 break-words drop-shadow">
                 {item.name}
               </span>
-              {stoneLevel > 0 && (
+              {hasStone && (
                 <span
                   className="absolute -bottom-1.5 -left-1.5 z-20 px-1.5 py-0.5 rounded-md text-[10px] font-mono font-black text-white shadow border border-black/40"
                   style={{ backgroundColor: rarityMeta ? rarityMeta.glowHex : charAccent }}
