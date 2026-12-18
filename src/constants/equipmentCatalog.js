@@ -392,11 +392,7 @@ export const DEFAULT_SLOT_ITEMS = {
   },
   pet: {
     pet: [
-      { id: 'pet_sirius', name: 'Sirius', tier: 'Endgame', stats: { attack: 2200, specialAttack: 900, critChance: 4.0, critDamage: 18, mpRecovery: 10 } },
-      { id: 'pet_sirioth', name: 'Sirioth', tier: 'Endgame', stats: { attack: 2100, specialAttack: 850, critChance: 3.8, critDamage: 16, mpRecovery: 9 } },
-      { id: 'pet_rurion', name: 'Rurion', tier: 'Lendário', stats: { attack: 1700, specialAttack: 650, critChance: 3.0, critDamage: 12, mpRecovery: 7 } },
-      { id: 'pet_chester', name: 'Chester', tier: 'Lendário', stats: { attack: 1500, specialAttack: 600, critChance: 2.5, critDamage: 10, mpRecovery: 6 } },
-      { id: 'pet_selion', name: 'Selion', tier: 'Lendário', stats: { attack: 1450, specialAttack: 550, critChance: 2.5, critDamage: 10, mpRecovery: 6 } },
+      { id: 'pet_padrao', name: 'Mascote', tier: 'Padrão', stats: { attack: 26, defense: 28, hp: 28 } },
     ],
   },
   runes: {

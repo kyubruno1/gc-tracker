@@ -306,6 +306,102 @@ export function CharactersTab({
     setBulkMenuOpen(false);
   };
 
+  // Limpezas em lote: remover todas as pedras, cartas, propriedades ou desequipar tudo
+  const handleBulkClearStones = () => {
+    updateCharacter(selectedChar.id, (prev) => {
+      const prevEq = prev.equipment || {};
+      const nextEq = { ...prevEq };
+      let changed = false;
+      for (const [slotKey, item] of Object.entries(prevEq)) {
+        if (!item || !canSlotHaveStoneAndCards(slotKey)) continue;
+        if (item.stone || item.enhancement) {
+          nextEq[slotKey] = { ...item, stone: null, enhancement: undefined };
+          changed = true;
+        }
+      }
+      return changed ? { ...prev, equipment: nextEq } : prev;
+    });
+    setBulkMenuOpen(false);
+  };
+
+  const handleBulkClearCards = () => {
+    updateCharacter(selectedChar.id, (prev) => {
+      const prevEq = prev.equipment || {};
+      const nextEq = { ...prevEq };
+      let changed = false;
+      for (const [slotKey, item] of Object.entries(prevEq)) {
+        if (!item || !canSlotHaveStoneAndCards(slotKey)) continue;
+        if (Array.isArray(item.cards) && item.cards.length > 0) {
+          nextEq[slotKey] = { ...item, cards: [] };
+          changed = true;
+        }
+      }
+      return changed ? { ...prev, equipment: nextEq } : prev;
+    });
+    setBulkMenuOpen(false);
+  };
+
+  const handleBulkClearProperties = () => {
+    updateCharacter(selectedChar.id, (prev) => {
+      const prevEq = prev.equipment || {};
+      const nextEq = { ...prevEq };
+      let changed = false;
+      for (const [slotKey, item] of Object.entries(prevEq)) {
+        if (!item || !canItemEditProperties(slotKey, item)) continue;
+        if (Array.isArray(item.properties) && item.properties.length > 0) {
+          nextEq[slotKey] = { ...item, properties: [] };
+          changed = true;
+        }
+      }
+      return changed ? { ...prev, equipment: nextEq } : prev;
+    });
+    setBulkMenuOpen(false);
+  };
+
+  const handleBulkUnequipAll = () => {
+    updateCharacter(selectedChar.id, (prev) => {
+      const prevEq = prev.equipment || {};
+      const nextEq = { ...prevEq };
+      const nextVoidSet = { ...(prev.voidSet || {}) };
+      const nextVoidAcc = { ...(prev.voidAcc || {}) };
+      const nextMilestones = { ...(prev.milestones || {}) };
+      let voidSetTouched = false;
+      let voidAccTouched = false;
+      let milestonesTouched = false;
+
+      for (const [slotKey, prevItem] of Object.entries(prevEq)) {
+        if (!prevItem) continue;
+        nextEq[slotKey] = null;
+
+        const voidMapping = EQUIPMENT_SLOT_TO_VOID_PIECE[slotKey];
+        if (voidMapping && isVoidEquipmentItem(prevItem)) {
+          if (voidMapping.group === 'voidSet') {
+            nextVoidSet[voidMapping.key] = false;
+            voidSetTouched = true;
+          } else if (voidMapping.group === 'voidAcc') {
+            nextVoidAcc[voidMapping.key] = false;
+            voidAccTouched = true;
+          }
+        }
+
+        const earringMsKey = getEarringMilestoneKey(slotKey, prevItem);
+        if (earringMsKey) {
+          nextMilestones[earringMsKey] = false;
+          milestonesTouched = true;
+        }
+      }
+
+      return {
+        ...prev,
+        equipment: nextEq,
+        ...(voidSetTouched ? { voidSet: nextVoidSet } : {}),
+        ...(voidAccTouched ? { voidAcc: nextVoidAcc } : {}),
+        ...(milestonesTouched ? { milestones: nextMilestones } : {}),
+      };
+    });
+    setBulkMenuOpen(false);
+  };
+
   // Copia equipamentos (incluindo cartas, propriedades e pedras) de outro personagem
   const handleCopyEquipmentFrom = (sourceCharId) => {
     const sourceState = saveData.characters[sourceCharId];
@@ -730,6 +826,42 @@ export function CharactersTab({
                             Nenhum outro personagem possui equipamentos configurados ainda.
                           </div>
                         )}
+                      </div>
+
+                      <div className="px-3.5 py-2 bg-[#0a0f1d] border-y border-zinc-800">
+                        <div className="text-xs font-bold uppercase tracking-wider text-rose-300">
+                          Limpar em Lote
+                        </div>
+                      </div>
+                      <div className="p-2 grid grid-cols-2 gap-1.5">
+                        <button
+                          type="button"
+                          onClick={handleBulkClearStones}
+                          className="px-2.5 py-1.5 rounded-lg border border-zinc-800/90 bg-zinc-950/75 hover:bg-rose-950/40 hover:border-rose-500/45 text-xs font-semibold text-zinc-200 hover:text-rose-200 transition-colors text-left"
+                        >
+                          Retirar pedras
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleBulkClearCards}
+                          className="px-2.5 py-1.5 rounded-lg border border-zinc-800/90 bg-zinc-950/75 hover:bg-rose-950/40 hover:border-rose-500/45 text-xs font-semibold text-zinc-200 hover:text-rose-200 transition-colors text-left"
+                        >
+                          Retirar cartas
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleBulkClearProperties}
+                          className="px-2.5 py-1.5 rounded-lg border border-zinc-800/90 bg-zinc-950/75 hover:bg-rose-950/40 hover:border-rose-500/45 text-xs font-semibold text-zinc-200 hover:text-rose-200 transition-colors text-left"
+                        >
+                          Retirar props
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleBulkUnequipAll}
+                          className="px-2.5 py-1.5 rounded-lg border border-rose-500/35 bg-rose-950/35 hover:bg-rose-600/30 hover:border-rose-400/60 text-xs font-bold text-rose-200 transition-colors text-left"
+                        >
+                          Desequipar tudo
+                        </button>
                       </div>
                     </div>
                   </>

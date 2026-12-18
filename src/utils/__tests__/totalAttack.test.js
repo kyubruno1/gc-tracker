@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { calculateTotalAttack, normalizeCritRate } from '../totalAttack';
-import { calculateEquipmentSetEffects } from '../../constants/equipmentSystem';
+import {
+  calculateEquipmentSetEffects,
+  extractEquipmentItemStats,
+  getStonePropertyPool,
+} from '../../constants/equipmentSystem';
 import {
   EQUIPMENT_SET_PRESETS,
   getEarringMilestoneKey,
@@ -146,5 +150,38 @@ describe('getEarringMilestoneKey', () => {
         name: 'Brincos da Dimensão Completa',
       })
     ).toBeNull();
+  });
+});
+
+describe('extractEquipmentItemStats (+0 stone guard)', () => {
+  it('does not apply stone special property when stone level is 0', () => {
+    const critStoneProp = getStonePropertyPool('arma', 'ancestral').find(
+      (p) => p.statKey === 'critDamage'
+    );
+    expect(critStoneProp).toBeDefined();
+
+    const withZero = extractEquipmentItemStats(
+      {
+        id: 'eq_arma_void',
+        name: 'Arma do Devorador do Vazio',
+        rarity: 'ancestral',
+        stats: { attack: 3553 },
+        stone: { level: 0, propertyId: critStoneProp.id },
+      },
+      'arma'
+    );
+    expect(withZero.critDamage).toBeUndefined();
+
+    const withPlus17 = extractEquipmentItemStats(
+      {
+        id: 'eq_arma_void',
+        name: 'Arma do Devorador do Vazio',
+        rarity: 'ancestral',
+        stats: { attack: 3553 },
+        stone: { level: 17, propertyId: critStoneProp.id },
+      },
+      'arma'
+    );
+    expect(withPlus17.critDamage).toBeCloseTo(critStoneProp.value, 6);
   });
 });

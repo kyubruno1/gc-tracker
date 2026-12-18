@@ -31,9 +31,10 @@ export function EquipmentHoverTooltip({
   const fortifiable = canSlotHaveStoneAndCards(slotKey);
   const stoneLevel = fortifiable ? Number(item.stone?.level) || 0 : 0;
   const stoneBonus = fortifiable ? getFortificationStatBonus(slotKey, stoneLevel, rarityId) : null;
-  const stoneProp = fortifiable
-    ? findStonePropertyById(slotKey, rarityId, item.stone?.propertyId)
-    : null;
+  const stoneProp =
+    fortifiable && stoneLevel > 0
+      ? findStonePropertyById(slotKey, rarityId, item.stone?.propertyId)
+      : null;
   const hasAncestral18 = fortifiable && rarityId === 'ancestral' && stoneLevel >= 18;
 
   const baseAttack = Number(item.stats?.attack) || 0;
