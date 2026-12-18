@@ -23,7 +23,11 @@ import {
   calculateVisualSetEffects,
   extractVisualItemStats,
 } from '../constants/visualCatalog';
-import { calculateChaseBonuses } from '../constants/chaseCatalog';
+import {
+  ALL_CHASE_NODES,
+  calculateChaseBonuses,
+  sanitizeChaseAllocations,
+} from '../constants/chaseCatalog';
 import { calculateHeroCollectionBonuses } from '../constants/heroCollectionCatalog';
 import { calculateRuneSetEffects, extractRuneStats } from '../constants/runeCatalog';
 import { VISUAL_CHASE_CATALOG } from '../constants/visualChaseCatalog';
@@ -544,7 +548,30 @@ export function calculateCharacterStatsBreakdown(
     counterMpCostReduction: 0,
   };
 
+  const SLOT_LABELS = {
+    elmo: 'Elmo',
+    cota: 'Cota',
+    calca: 'Calças',
+    luva: 'Luvas',
+    bota: 'Botas',
+    capa: 'Capa',
+    arma: 'Arma',
+    arma1: 'Arma (1ª Classe)',
+    traje: 'Traje',
+    diadema: 'Diadema',
+    mascara: 'Máscara',
+    asas: 'Asas',
+    facas: 'Facas',
+    escudos: 'Escudos',
+    anel: 'Anel',
+    colar: 'Colar',
+    tornozeleira: 'Tornozeleira',
+    brinco: 'Brinco',
+    piercing: 'Piercing',
+  };
+
   const sources = Object.fromEntries(STAT_BREAKDOWN_SOURCES.map((s) => [s.id, {}]));
+  const sourceDetails = Object.fromEntries(STAT_BREAKDOWN_SOURCES.map((s) => [s.id, {}]));
 
   if (!charState) {
     return {
@@ -557,28 +584,34 @@ export function calculateCharacterStatsBreakdown(
         rank: '—',
       },
       sources,
+      sourceDetails,
     };
   }
 
-  const addStat = (sourceId, key, rawVal) => {
+  const addStat = (sourceId, key, rawVal, detailLabel = null) => {
     const val = Number(rawVal);
     if (!(key in base) || !Number.isFinite(val) || val === 0) return false;
     base[key] += val;
     sources[sourceId][key] = (sources[sourceId][key] || 0) + val;
+    if (detailLabel) {
+      if (!sourceDetails[sourceId][key]) sourceDetails[sourceId][key] = [];
+      sourceDetails[sourceId][key].push({ label: detailLabel, value: val });
+    }
     return true;
   };
 
   for (const [key, val] of Object.entries(CHARACTER_BASE_STATS_LV90)) {
-    addStat('base', key, val);
+    addStat('base', key, val, 'Status Base do Personagem (Nv. 90)');
   }
 
   let equippedCount = 0;
-  const collectStats = (sourceId, item) => {
+  const collectStats = (sourceId, item, fallbackLabel) => {
     if (!item || typeof item !== 'object') return;
     equippedCount += 1;
     const s = item.stats || {};
+    const label = item.name || fallbackLabel;
     for (const key of Object.keys(base)) {
-      addStat(sourceId, key, s[key]);
+      addStat(sourceId, key, s[key], label);
     }
   };
 
@@ -587,13 +620,20 @@ export function calculateCharacterStatsBreakdown(
       if (!item || typeof item !== 'object') continue;
       equippedCount += 1;
       const itemStats = extractEquipmentItemStats(item, slotKey);
+      const slotName = SLOT_LABELS[slotKey] || slotKey;
+      const itemLabel = item.name ? `${slotName}: ${item.name}` : slotName;
       for (const [key, val] of Object.entries(itemStats)) {
-        addStat('equipment', key, val);
+        addStat('equipment', key, val, itemLabel);
       }
     }
     const eqSetEffects = calculateEquipmentSetEffects(charState.equipment);
-    for (const [key, val] of Object.entries(eqSetEffects.statusBonuses)) {
-      addStat('equipmentSets', key, val);
+    for (const setInfo of eqSetEffects.activeSets) {
+      for (const tier of setInfo.activeTiers) {
+        const tierLabel = `${setInfo.name} (${tier.pieces}p)`;
+        for (const [key, val] of Object.entries(tier.stats || {})) {
+          addStat('equipmentSets', key, val, tierLabel);
+        }
+      }
     }
   }
   if (charState.visual && typeof charState.visual === 'object') {
@@ -602,59 +642,112 @@ export function calculateCharacterStatsBreakdown(
       if (slotKey === 'arma2' || slotKey === 'arma3' || slotKey === 'arma4') continue;
       equippedCount += 1;
       const visStats = extractVisualItemStats(item);
+      const slotName = SLOT_LABELS[slotKey] || slotKey;
+      const visLabel = item.name ? `${slotName}: ${item.name}` : slotName;
       for (const [key, val] of Object.entries(visStats)) {
-        addStat('visual', key, val);
+        addStat('visual', key, val, visLabel);
       }
     }
     const visSetEffects = calculateVisualSetEffects(charState.visual);
-    for (const [key, val] of Object.entries(visSetEffects.statusBonuses)) {
-      addStat('visual', key, val);
+    for (const setInfo of visSetEffects.activeSets) {
+      for (const tier of setInfo.activeTiers) {
+        const tierLabel = `Conjunto ${setInfo.name} (${tier.pieces}p)`;
+        for (const [key, val] of Object.entries(tier.stats || {})) {
+          addStat('visual', key, val, tierLabel);
+        }
+      }
     }
   }
   if (charState.pet) {
-    collectStats('pet', charState.pet);
+    collectStats('pet', charState.pet, 'Mascote');
   }
   if (charState.title) {
-    collectStats('title', charState.title);
+    collectStats('title', charState.title, 'Título');
   }
   if (Array.isArray(charState.runeItems)) {
-    charState.runeItems.forEach((item) => {
+    charState.runeItems.forEach((item, idx) => {
       if (!item || typeof item !== 'object') return;
       equippedCount += 1;
       const runeStats = extractRuneStats(item);
+      const runeLabel = item.name ? `Runa ${idx + 1}: ${item.name}` : `Runa ${idx + 1}`;
       for (const [key, val] of Object.entries(runeStats)) {
-        addStat('runes', key, val);
+        addStat('runes', key, val, runeLabel);
       }
     });
 
     const runeSetEffects = calculateRuneSetEffects(charState.runeItems);
-    for (const [key, val] of Object.entries(runeSetEffects.statusBonuses)) {
-      addStat('runes', key, val);
+    for (const setInfo of runeSetEffects.activeSets) {
+      if (!setInfo.statusBonus) continue;
+      const setLabel = `Conjunto Runa ${setInfo.name}${setInfo.stacks > 1 ? ` ×${setInfo.stacks}` : ''}`;
+      for (const [key, val] of Object.entries(setInfo.statusBonus)) {
+        addStat('runes', key, Math.round(val * setInfo.stacks * 100) / 100, setLabel);
+      }
     }
   }
 
   // Soma bônus de Despertar (Núcleo Principal + Núcleos de Apoio configurados)
   let hasBonusStats = false;
   const awakeningBonuses = calculateAwakeningBonuses(charState.awakening);
-  for (const [key, val] of Object.entries(awakeningBonuses.stats)) {
-    if (addStat('awakening', key, val)) {
+  for (const core of awakeningBonuses.mainCores || []) {
+    const branchLabel = core.branch === 'd1' ? 'Despertar 1' : 'Despertar 2';
+    if (addStat('awakening', core.statKey, core.value, `${branchLabel} · ${core.label}`)) {
+      hasBonusStats = true;
+    }
+  }
+  const CORE_TYPE_NAMES = {
+    criacao: 'Núcleo Criação',
+    destruicao: 'Núcleo Destruição',
+    harmonia: 'Núcleo Harmonia',
+  };
+  for (const core of awakeningBonuses.supportCores || []) {
+    const branchLabel = core.branch === 'd1' ? 'D1' : 'D2';
+    const typeName = CORE_TYPE_NAMES[core.coreType] || 'Núcleo de Apoio';
+    if (addStat('awakening', core.statKey, core.value, `${branchLabel} · ${typeName}`)) {
       hasBonusStats = true;
     }
   }
 
   // Soma bônus de Ponto Chase (Chaser Level alocado no personagem)
-  const chaseBonuses = calculateChaseBonuses(charState.chasePoints);
-  for (const [key, val] of Object.entries(chaseBonuses.stats)) {
-    if (addStat('chase', key, val)) {
+  const cleanChase = sanitizeChaseAllocations(charState.chasePoints);
+  for (const node of ALL_CHASE_NODES) {
+    const pts = cleanChase[node.key] || 0;
+    if (pts <= 0 || !node.statKey) continue;
+    const raw = pts * node.perPoint;
+    const val = node.isPercent ? Math.round(raw * 100) / 100 : Math.round(raw);
+    if (addStat('chase', node.statKey, val, `${node.label} (${pts} pts)`)) {
       hasBonusStats = true;
     }
   }
 
   // Soma bônus globais de Coleções da Conta (Cartas, Heróis de Vermécia, Visual Chase)
-  const collectionBonuses = computeAccountCollectionBonuses(accountCollections, charactersState);
-  for (const [key, val] of Object.entries(collectionBonuses)) {
-    if (addStat('collections', key, val)) {
-      hasBonusStats = true;
+  if (accountCollections && typeof accountCollections === 'object') {
+    const cardLevel = accountCollections.monsterCards?.totalLevel ?? 0;
+    const cardBonuses = calculateMonsterCardBonuses(cardLevel);
+    for (const [key, val] of Object.entries(cardBonuses)) {
+      if (addStat('collections', key, val, `Cartas de Monstro (Nv. ${cardLevel})`)) {
+        hasBonusStats = true;
+      }
+    }
+
+    const heroClassBonuses = calculateHeroCollectionBonuses(accountCollections.heroes?.classes);
+    for (const [key, val] of Object.entries(heroClassBonuses)) {
+      if (addStat('collections', key, val, 'Heróis de Vermécia (Classes)')) {
+        hasBonusStats = true;
+      }
+    }
+
+    const heroEffectBonuses = calculateHeroEffectBonuses(accountCollections, charactersState);
+    for (const [key, val] of Object.entries(heroEffectBonuses)) {
+      if (addStat('collections', key, val, 'Heróis de Vermécia (Nv.85 / Despertar)')) {
+        hasBonusStats = true;
+      }
+    }
+
+    const visualChaseBonuses = calculateVisualChaseBonuses(accountCollections.visualChase?.slotProgress);
+    for (const [key, val] of Object.entries(visualChaseBonuses)) {
+      if (addStat('collections', key, val, 'Visual Chase')) {
+        hasBonusStats = true;
+      }
     }
   }
 
@@ -680,6 +773,7 @@ export function calculateCharacterStatsBreakdown(
       rank: getRank(totalAttack),
     },
     sources,
+    sourceDetails,
   };
 }
 

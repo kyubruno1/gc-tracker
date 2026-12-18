@@ -697,7 +697,7 @@ describe('calculations utilities', () => {
     elesis.chasePoints.attack = 6; // +60
     initial.accountCollections.monsterCards.totalLevel = 50; // +45
 
-    const { stats, sources } = calculateCharacterStatsBreakdown(
+    const { stats, sources, sourceDetails } = calculateCharacterStatsBreakdown(
       elesis,
       'MP',
       initial.accountCollections,
@@ -711,6 +711,16 @@ describe('calculations utilities', () => {
     expect(sources.title.attack).toBe(200);
     expect(sources.chase.attack).toBe(60);
     expect(sources.collections.attack).toBe(45 + 1140);
+
+    expect(sourceDetails.equipment.attack).toEqual([
+      { label: 'Arma: Arma Void', value: 3000 },
+    ]);
+    expect(sourceDetails.collections.attack).toEqual(
+      expect.arrayContaining([
+        { label: 'Cartas de Monstro (Nv. 50)', value: 45 },
+        { label: 'Heróis de Vermécia (Classes)', value: 1140 },
+      ])
+    );
 
     const sumAttack = Object.values(sources).reduce((acc, s) => acc + (s.attack || 0), 0);
     expect(sumAttack).toBe(stats.attack);
