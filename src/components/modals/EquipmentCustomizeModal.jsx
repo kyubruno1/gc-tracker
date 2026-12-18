@@ -95,11 +95,14 @@ export function EquipmentCustomizeModal({
         : initialTab
     );
 
+    const isCustomInit = Boolean(
+      item.isCustom || (typeof item.id === 'string' && item.id.startsWith('custom_'))
+    );
     const initProps = Array.from({ length: 5 }, (_, i) => {
       const existing = item.properties?.[i];
       if (existing && EQUIPMENT_PROPERTY_MAP[existing.key] && allowedSet.has(existing.key)) {
         const val =
-          inferredRarity === 'ancestral'
+          inferredRarity === 'ancestral' || isCustomInit
             ? Number(existing.value) || 0
             : getStandardPropertyDefault(existing.key, level, item);
         return { key: existing.key, value: val };
@@ -209,6 +212,9 @@ export function EquipmentCustomizeModal({
   const itemLevel = inferEquipmentLevel(item, slotKey);
   const allowedProperties = getAllowedPropertiesForItem(item);
   const isAncestral = rarity === 'ancestral';
+  const isCustomItem = Boolean(
+    item?.isCustom || (typeof item?.id === 'string' && item.id.startsWith('custom_'))
+  );
   const stonePool = fortifiable ? getStonePropertyPool(slotKey, rarity) : [];
   const stoneBonus = fortifiable ? getFortificationStatBonus(slotKey, stoneLevel, rarity) : null;
   const currentSlotGroupLabel = getCardSlotGroupLabel(getCardSlotGroupForEquipmentSlot(slotKey));
@@ -342,9 +348,13 @@ export function EquipmentCustomizeModal({
         if (!p.key || !allowedSet.has(p.key)) return null;
         const def = EQUIPMENT_PROPERTY_MAP[p.key];
         if (!def) return null;
-        const value = isAncestral
-          ? clampAncestralProp(def, p.value)
-          : getStandardPropertyDefault(p.key, itemLevel, item);
+        const value = isCustomItem
+          ? def.isPercent
+            ? Math.max(0, Number((Number(p.value) || 0).toFixed(2)))
+            : Math.max(0, Math.round(Number(p.value) || 0))
+          : isAncestral
+            ? clampAncestralProp(def, p.value)
+            : getStandardPropertyDefault(p.key, itemLevel, item);
         return { key: p.key, value };
       })
       .filter(Boolean);
@@ -541,13 +551,13 @@ export function EquipmentCustomizeModal({
                             })}
                         </select>
 
-                        {isAncestral ? (
+                        {isAncestral || isCustomItem ? (
                           <div className="flex items-center gap-1.5">
                             <input
                               type="number"
                               disabled={!def}
-                              min={def ? def.ancestralMin : 0}
-                              max={def ? def.ancestralMax : undefined}
+                              min={isCustomItem ? 0 : def ? def.ancestralMin : 0}
+                              max={isCustomItem ? undefined : def ? def.ancestralMax : undefined}
                               step={def?.step || 0.01}
                               value={def ? prop.value : ''}
                               placeholder="0"
@@ -558,7 +568,7 @@ export function EquipmentCustomizeModal({
                                 )
                               }
                               onBlur={() => {
-                                if (def) {
+                                if (def && isAncestral && !isCustomItem) {
                                   handlePropValueChange(idx, clampAncestralProp(def, prop.value));
                                 }
                               }}
@@ -575,7 +585,7 @@ export function EquipmentCustomizeModal({
                         )}
                       </div>
 
-                      {isAncestral && def && (
+                      {isAncestral && !isCustomItem && def && (
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
