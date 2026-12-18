@@ -82,6 +82,9 @@ function sanitizeEquippedItem(item) {
   if (item.fixedProperties) {
     out.fixedProperties = true;
   }
+  if (item.isCustom) {
+    out.isCustom = true;
+  }
   if (item.noProperties) {
     out.noProperties = true;
   }

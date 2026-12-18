@@ -6,10 +6,13 @@ import {
 } from '../../constants/equipmentImages';
 import {
   EQUIPMENT_PROPERTY_MAP,
+  EQUIPMENT_RARITY_LIST,
   formatEquipStatValue,
   getEquipmentRarityMeta,
   inferEquipmentRarity,
 } from '../../constants/equipmentSystem';
+
+const ALL_EQUIPMENT_PROPERTIES = Object.values(EQUIPMENT_PROPERTY_MAP);
 import {
   VISUAL_EXTRA_PROPERTY_LABELS,
   resolveVisualImageSrc,
@@ -102,12 +105,22 @@ export function EquipmentPickerModal({
   onClose,
 }) {
   const [query, setQuery] = useState('');
+  const [showCustomForm, setShowCustomForm] = useState(false);
   const [customName, setCustomName] = useState('');
+  const [customRarity, setCustomRarity] = useState('epico');
+  const [customStats, setCustomStats] = useState({ attack: '', defense: '', hp: '' });
+  const [customProps, setCustomProps] = useState(() =>
+    Array.from({ length: 5 }, () => ({ key: '', value: '' }))
+  );
 
   useEffect(() => {
     if (open) {
       setQuery('');
+      setShowCustomForm(false);
       setCustomName('');
+      setCustomRarity('epico');
+      setCustomStats({ attack: '', defense: '', hp: '' });
+      setCustomProps(Array.from({ length: 5 }, () => ({ key: '', value: '' })));
     }
   }, [open, category, slotKey]);
 
@@ -138,18 +151,54 @@ export function EquipmentPickerModal({
     );
   }, [catalogItems, query]);
 
+  const customRarityMeta = getEquipmentRarityMeta(customRarity);
+  const supportsGradeAndProps = category === 'equipment' || category === 'visual';
+
+  const customDraftItem = useMemo(() => {
+    const trimmed = customName.trim();
+    if (!trimmed) return null;
+    const stats = {};
+    for (const k of ['attack', 'defense', 'hp']) {
+      const n = Number(customStats[k]);
+      if (Number.isFinite(n) && n > 0) stats[k] = Math.round(n);
+    }
+    const maxProps = supportsGradeAndProps ? customRarityMeta.propertySlots : 0;
+    const properties = customProps
+      .slice(0, maxProps)
+      .filter((p) => p.key && Number(p.value) > 0)
+      .map((p) => {
+        const def = EQUIPMENT_PROPERTY_MAP[p.key];
+        const num = Number(p.value);
+        return {
+          key: p.key,
+          value: def?.isPercent ? Number(num.toFixed(2)) : Math.round(num),
+        };
+      });
+
+    return {
+      id: `custom_${category}_${slotKey}_${Date.now()}`,
+      name: trimmed,
+      tier: supportsGradeAndProps ? customRarityMeta.label : 'Personalizado',
+      rarity: supportsGradeAndProps ? customRarity : undefined,
+      isCustom: true,
+      stats,
+      ...(properties.length > 0 ? { properties } : {}),
+    };
+  }, [customName, customStats, customProps, customRarity, customRarityMeta, supportsGradeAndProps, category, slotKey]);
+
+  const customTaPreview = useMemo(() => {
+    if (!open || !showCustomForm || !customDraftItem || typeof getDeltaTotalAttack !== 'function') {
+      return null;
+    }
+    return getDeltaTotalAttack(customDraftItem);
+  }, [open, showCustomForm, customDraftItem, getDeltaTotalAttack]);
+
   if (!open) return null;
 
   const handleCustomSubmit = (e) => {
     e.preventDefault();
-    const trimmed = customName.trim();
-    if (!trimmed) return;
-    onSelect({
-      id: `custom_${category}_${slotKey}_${Date.now()}`,
-      name: trimmed,
-      tier: 'Personalizado',
-      stats: {},
-    });
+    if (!customDraftItem) return;
+    onSelect(customDraftItem);
   };
 
   return (
@@ -300,30 +349,184 @@ export function EquipmentPickerModal({
             )}
           </div>
 
-          <form
-            onSubmit={handleCustomSubmit}
-            className="pt-2 border-t border-zinc-800/80 space-y-2"
-          >
-            <label className="block text-xs uppercase tracking-wider text-zinc-400 font-semibold">
-              Ou informe um item personalizado
-            </label>
-            <div className="flex items-center gap-2">
-              <input
-                type="text"
-                value={customName}
-                onChange={(e) => setCustomName(e.target.value)}
-                placeholder="Nome do equipamento..."
-                className="flex-1 bg-zinc-950 border border-zinc-800 hover:border-zinc-700 rounded-lg px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
-              />
-              <button
-                type="submit"
-                disabled={!customName.trim()}
-                className="px-3.5 py-2 rounded-lg text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white transition-colors shrink-0"
+          <div className="pt-2 border-t border-zinc-800/80 space-y-2.5">
+            <button
+              type="button"
+              onClick={() => setShowCustomForm((v) => !v)}
+              className="w-full flex items-center justify-between px-3 py-2 rounded-xl border border-indigo-500/35 bg-indigo-950/20 hover:bg-indigo-950/35 text-xs font-semibold text-indigo-200 transition-colors"
+            >
+              <span>✨ Criar item personalizado (grade, status e propriedades)</span>
+              <span className="font-mono text-[10px]">{showCustomForm ? '▲ Ocultar' : '▼ Abrir'}</span>
+            </button>
+
+            {showCustomForm && (
+              <form
+                onSubmit={handleCustomSubmit}
+                className="rounded-xl border border-zinc-800 bg-zinc-950/85 p-3.5 space-y-3"
               >
-                Usar
-              </button>
-            </div>
-          </form>
+                <div className="space-y-1">
+                  <label className="block text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">
+                    Nome do item
+                  </label>
+                  <input
+                    type="text"
+                    value={customName}
+                    onChange={(e) => setCustomName(e.target.value)}
+                    placeholder={`Ex.: ${slotLabel} personalizado...`}
+                    className="w-full bg-zinc-900 border border-zinc-800 hover:border-zinc-700 rounded-lg px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
+                  />
+                </div>
+
+                {supportsGradeAndProps && (
+                  <div className="space-y-1.5">
+                    <label className="block text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">
+                      Grade / Raridade
+                    </label>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                      {EQUIPMENT_RARITY_LIST.map((r) => {
+                        const active = customRarity === r.id;
+                        return (
+                          <button
+                            key={r.id}
+                            type="button"
+                            onClick={() => setCustomRarity(r.id)}
+                            className={`px-2 py-1.5 rounded-lg border text-xs font-semibold transition-all text-center ${
+                              active
+                                ? `${r.badgeClass} shadow-xs`
+                                : 'bg-zinc-900/70 border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700'
+                            }`}
+                          >
+                            <div>{r.label}</div>
+                            <div className="text-[10px] font-mono opacity-80">
+                              {r.propertySlots}p • {r.cardSlots}c
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">
+                    Status Base (opcional)
+                  </label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { key: 'attack', label: 'Ataque' },
+                      { key: 'defense', label: 'Defesa' },
+                      { key: 'hp', label: 'HP' },
+                    ].map((st) => (
+                      <div key={st.key}>
+                        <span className="block text-[10px] text-zinc-400 mb-0.5">{st.label}</span>
+                        <input
+                          type="number"
+                          min="0"
+                          value={customStats[st.key]}
+                          onChange={(e) =>
+                            setCustomStats((prev) => ({ ...prev, [st.key]: e.target.value }))
+                          }
+                          placeholder="0"
+                          className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs font-mono text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {supportsGradeAndProps && (
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <label className="text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">
+                        Propriedades ({customRarityMeta.propertySlots} slots — {customRarityMeta.label})
+                      </label>
+                    </div>
+                    <div className="space-y-1.5">
+                      {Array.from({ length: customRarityMeta.propertySlots }, (_, idx) => {
+                        const row = customProps[idx] || { key: '', value: '' };
+                        const def = row.key ? EQUIPMENT_PROPERTY_MAP[row.key] : null;
+                        return (
+                          <div key={idx} className="grid grid-cols-[1fr_110px] gap-2 items-center">
+                            <select
+                              value={row.key}
+                              onChange={(e) => {
+                                const nextKey = e.target.value;
+                                setCustomProps((prev) => {
+                                  const next = [...prev];
+                                  next[idx] = { key: nextKey, value: nextKey ? prev[idx]?.value || '' : '' };
+                                  return next;
+                                });
+                              }}
+                              className="bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
+                            >
+                              <option value="">— Propriedade {idx + 1} —</option>
+                              {ALL_EQUIPMENT_PROPERTIES.map((opt) => (
+                                <option key={opt.key} value={opt.key}>
+                                  {opt.label} {opt.isPercent ? '(%)' : ''}
+                                </option>
+                              ))}
+                            </select>
+                            <div className="flex items-center gap-1">
+                              <input
+                                type="number"
+                                min="0"
+                                step={def?.isPercent ? '0.01' : '1'}
+                                disabled={!row.key}
+                                value={row.value}
+                                onChange={(e) =>
+                                  setCustomProps((prev) => {
+                                    const next = [...prev];
+                                    next[idx] = { ...next[idx], value: e.target.value };
+                                    return next;
+                                  })
+                                }
+                                placeholder="0"
+                                className="w-full bg-zinc-900 border border-zinc-800 disabled:opacity-40 rounded-lg px-2 py-1.5 text-right text-xs font-mono text-amber-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
+                              />
+                              {def?.isPercent && (
+                                <span className="text-xs font-mono text-zinc-400">%</span>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {category === 'equipment' && (
+                  <p className="text-[11px] text-zinc-400">
+                    Após equipar, você também pode adicionar <strong className="text-zinc-200">Cartas</strong>,{' '}
+                    <strong className="text-zinc-200">Pedra</strong> e editar propriedades pelo hover do slot.
+                  </p>
+                )}
+
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <div>
+                    {customTaPreview && customTaPreview.delta !== 0 && (
+                      <span
+                        className={`text-xs font-mono font-bold px-2 py-1 rounded border ${
+                          customTaPreview.delta > 0
+                            ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
+                            : 'bg-rose-500/15 border-rose-400/40 text-rose-300'
+                        }`}
+                      >
+                        {customTaPreview.delta > 0 ? '+' : ''}
+                        {customTaPreview.delta.toLocaleString('pt-BR')} AT
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={!customName.trim()}
+                    className="px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white transition-colors shrink-0"
+                  >
+                    Equipar personalizado
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
         </div>
 
         <div className="px-5 py-3.5 border-t border-zinc-800 bg-[#0d1320] flex items-center justify-between gap-2">
