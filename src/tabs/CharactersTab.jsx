@@ -85,6 +85,11 @@ const BuildShareModal = lazy(() =>
     default: m.BuildShareModal,
   }))
 );
+const BuildCompareModal = lazy(() =>
+  import('../components/modals/BuildCompareModal').then((m) => ({
+    default: m.BuildCompareModal,
+  }))
+);
 
 const SUBTAB_HINTS = {
   equipment: 'Clique no slot para trocar • Passe o mouse para Cartas (azul), Pedra (âmbar) e Propriedades (roxo)',
@@ -129,6 +134,7 @@ export function CharactersTab({
   const [breakdownStat, setBreakdownStat] = useState(null);
   const [upgradePlannerOpen, setUpgradePlannerOpen] = useState(false);
   const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [compareModalOpen, setCompareModalOpen] = useState(false);
   const [profileCopyFeedback, setProfileCopyFeedback] = useState(false);
 
   useEffect(() => {
@@ -1580,6 +1586,16 @@ export function CharactersTab({
 
             <button
               type="button"
+              onClick={() => setCompareModalOpen(true)}
+              title="Comparar este personagem lado a lado com outro personagem ou com o outro Perfil [1]/[2]"
+              className="px-3 py-1.5 rounded-lg text-sm font-semibold border border-amber-500/40 bg-zinc-950 hover:bg-amber-500/15 hover:border-amber-400/70 text-amber-200 transition-colors inline-flex items-center gap-1.5"
+            >
+              <span>⚖️</span>
+              <span>Comparar</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setShareModalOpen(true)}
               title="Copiar código da build deste personagem para o Discord ou importar build de um amigo"
               className="px-3 py-1.5 rounded-lg text-sm font-semibold border border-indigo-500/40 bg-zinc-950 hover:bg-indigo-500/15 hover:border-indigo-400/70 text-indigo-200 transition-colors inline-flex items-center gap-1.5"
@@ -2429,6 +2445,17 @@ export function CharactersTab({
             charState={charState}
             onSimulateImportedBuild={handleSimulateImportedBuild}
             onApplyImportedBuild={handleApplyImportedBuild}
+          />
+        )}
+
+        {compareModalOpen && (
+          <BuildCompareModal
+            open={compareModalOpen}
+            onClose={() => setCompareModalOpen(false)}
+            leftChar={selectedChar}
+            leftCharState={charState}
+            charactersState={saveData.characters}
+            accountCollections={saveData.accountCollections}
           />
         )}
       </Suspense>

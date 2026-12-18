@@ -18,6 +18,9 @@ import { useDragReorder } from './hooks/useDragReorder';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { WeeklyTab } from './tabs/WeeklyTab';
 
+const AccountOverviewTab = lazy(() =>
+  import('./tabs/AccountOverviewTab').then((m) => ({ default: m.AccountOverviewTab }))
+);
 const AwakeningTab = lazy(() =>
   import('./tabs/AwakeningTab').then((m) => ({ default: m.AwakeningTab }))
 );
@@ -703,7 +706,18 @@ export default function App() {
               ))}
             </div>
 
-            {accountSubTab === 'characters' || accountSubTab === 'chase' ? (
+            {accountSubTab === 'overview' ? (
+              <AccountOverviewTab
+                orderedCharacters={orderedCharacters}
+                charactersState={saveData.characters}
+                accountCollections={saveData.accountCollections}
+                weeklyCriteria={weeklyCriteria}
+                onSelectCharacter={(charId) => {
+                  setFocusCharId(charId);
+                  setAccountSubTab('characters');
+                }}
+              />
+            ) : accountSubTab === 'characters' || accountSubTab === 'chase' ? (
               filteredCharacters.length === 0 ? (
                 <div className="rounded-xl border border-zinc-800 bg-[#111827] p-8 text-center text-sm text-zinc-400 space-y-2">
                   <p>Nenhum personagem corresponde aos filtros selecionados.</p>

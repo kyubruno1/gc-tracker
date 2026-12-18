@@ -79,6 +79,7 @@ export const TABS = [
 
 export const ACCOUNT_SUBTABS = [
   { id: 'characters', label: 'Personagens' },
+  { id: 'overview', label: 'Resumo' },
   { id: 'chase', label: 'Ponto Chase' },
   { id: 'monsterCards', label: 'Cartas de Monstro' },
   { id: 'heroes', label: 'Heróis de Vermécia' },
