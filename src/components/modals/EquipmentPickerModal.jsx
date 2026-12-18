@@ -5,9 +5,15 @@ import {
   resolveEquipmentImageSrc,
 } from '../../constants/equipmentImages';
 import {
+  EQUIPMENT_PROPERTY_MAP,
+  formatEquipStatValue,
   getEquipmentRarityMeta,
   inferEquipmentRarity,
 } from '../../constants/equipmentSystem';
+import {
+  VISUAL_EXTRA_PROPERTY_LABELS,
+  resolveVisualImageSrc,
+} from '../../constants/visualCatalog';
 
 const CATEGORY_LABELS = {
   equipment: 'Equipamento',
@@ -17,13 +23,38 @@ const CATEGORY_LABELS = {
   title: 'Título',
 };
 
+function formatPickerProperty(p) {
+  if (!p || !p.key) return null;
+  if (p.label) return p.label;
+  const extra = VISUAL_EXTRA_PROPERTY_LABELS[p.key];
+  if (extra) {
+    const sign = extra.signedNegative ? '-' : '+';
+    const valStr = extra.isPercent
+      ? `${Number(p.value).toFixed(2)}%`
+      : Math.round(Number(p.value) || 0).toLocaleString('pt-BR');
+    return `${extra.label} ${sign}${valStr}`;
+  }
+  const def = EQUIPMENT_PROPERTY_MAP[p.key];
+  if (def) {
+    return `${def.label} +${formatEquipStatValue(p.key, p.value)}`;
+  }
+  return null;
+}
+
 function PickerItemThumb({ item, category, slotKey, characterId }) {
   const [imgErr, setImgErr] = useState(false);
   const imgSrc =
-    category === 'equipment' ? resolveEquipmentImageSrc(item, slotKey, characterId) : null;
+    category === 'equipment'
+      ? resolveEquipmentImageSrc(item, slotKey, characterId)
+      : category === 'visual'
+      ? resolveVisualImageSrc(item)
+      : null;
   const rarityId = inferEquipmentRarity(item);
   const rarityMeta = getEquipmentRarityMeta(rarityId);
-  const uiFrameSrc = category === 'equipment' ? getUiRarityFrameSrc(rarityId, 'inv') : null;
+  const uiFrameSrc =
+    category === 'equipment' || category === 'visual'
+      ? getUiRarityFrameSrc(rarityId, 'inv')
+      : null;
 
   useEffect(() => {
     setImgErr(false);
@@ -171,7 +202,7 @@ export function EquipmentPickerModal({
               filteredItems.map((item) => {
                 const isSelected = currentItem?.id === item.id || currentItem?.name === item.name;
                 const rarityMeta =
-                  category === 'equipment'
+                  category === 'equipment' || category === 'visual'
                     ? getEquipmentRarityMeta(inferEquipmentRarity(item))
                     : null;
                 const taPreview =
@@ -228,12 +259,7 @@ export function EquipmentPickerModal({
                                 item.stats?.critDamage ? `DC +${item.stats.critDamage}%` : null,
                                 item.stats?.mpRecovery ? `MP +${item.stats.mpRecovery}%` : null,
                                 ...(Array.isArray(item.properties)
-                                  ? item.properties.map((p) => {
-                                      if (p.key === 'critChance') return `Crít +${p.value.toFixed(2)}%`;
-                                      if (p.key === 'critDamage') return `DC +${p.value.toFixed(2)}%`;
-                                      if (p.key === 'contaminationResist') return `Contam +${p.value.toFixed(2)}%`;
-                                      return null;
-                                    })
+                                  ? item.properties.map(formatPickerProperty)
                                   : []),
                               ]
                                 .filter(Boolean)

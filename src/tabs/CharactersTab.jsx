@@ -33,6 +33,11 @@ import {
   getEquipmentRarityMeta,
   inferEquipmentRarity,
 } from '../constants/equipmentSystem';
+import {
+  VISUAL_SET_PRESETS,
+  calculateVisualSetEffects,
+  getVisualPresetItems,
+} from '../constants/visualCatalog';
 import { calculateCharacterStats } from '../utils/calculations';
 
 const EquipmentCustomizeModal = lazy(() =>
@@ -136,6 +141,11 @@ export function CharactersTab({
   const equipmentSetEffects = useMemo(
     () => calculateEquipmentSetEffects(charState?.equipment),
     [charState?.equipment]
+  );
+
+  const visualSetEffects = useMemo(
+    () => calculateVisualSetEffects(charState?.visual),
+    [charState?.visual]
   );
 
   // Auditoria rápida dos equipamentos equipados (cartas vazias, propriedades incompletas, pedras +0)
@@ -276,6 +286,27 @@ export function CharactersTab({
     });
 
     setPresetMenuOpen(false);
+  };
+
+  const handleEquipVisualPreset = (presetId) => {
+    const presetItems = getVisualPresetItems(presetId);
+    const entries = Object.entries(presetItems);
+    if (entries.length === 0) return;
+    updateCharacter(selectedChar.id, (prev) => {
+      const nextVisual = { ...(prev.visual || {}) };
+      for (const [slotKey, item] of entries) {
+        nextVisual[slotKey] = item;
+      }
+      return { ...prev, visual: nextVisual };
+    });
+    setPresetMenuOpen(false);
+  };
+
+  const handleClearAllVisual = () => {
+    updateCharacter(selectedChar.id, (prev) => ({
+      ...prev,
+      visual: {},
+    }));
   };
 
   // Pedra em lote: '17' aplica +17 em todas as peças fortificáveis equipadas; 'max' aplica +18 nos Ancestrais e +17 nos demais
@@ -941,6 +972,75 @@ export function CharactersTab({
               </div>
             )}
 
+            {activeSubTab === 'visual' && (
+              <>
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setPresetMenuOpen((o) => !o)}
+                    className={`px-3 py-1.5 rounded-lg text-sm font-semibold border transition-colors inline-flex items-center gap-1.5 ${
+                      presetMenuOpen
+                        ? 'bg-purple-600/25 text-purple-100 border-purple-400/60'
+                        : 'bg-zinc-950 text-zinc-200 border-zinc-800 hover:border-purple-500/50 hover:text-white'
+                    }`}
+                  >
+                    <span>Equipar Visual</span>
+                    <span className="text-[10px] opacity-80">{presetMenuOpen ? '▲' : '▼'}</span>
+                  </button>
+
+                  {presetMenuOpen && (
+                    <>
+                      <div
+                        className="fixed inset-0 z-30"
+                        onClick={() => setPresetMenuOpen(false)}
+                      />
+                      <div className="absolute right-0 mt-2 w-80 z-40 rounded-xl border border-purple-500/35 bg-[#0e1424] shadow-2xl shadow-black/70 overflow-hidden">
+                        <div className="px-3.5 py-2.5 bg-[#0a0f1d] border-b border-zinc-800">
+                          <div className="text-xs font-bold uppercase tracking-wider text-purple-300">
+                            Equipar Pacote Visual
+                          </div>
+                        </div>
+                        <div className="p-2 space-y-1">
+                          {VISUAL_SET_PRESETS.map((preset) => {
+                            const rMeta = getEquipmentRarityMeta(preset.rarity);
+                            return (
+                              <button
+                                key={preset.id}
+                                type="button"
+                                onClick={() => handleEquipVisualPreset(preset.id)}
+                                className="w-full text-left px-3 py-2 rounded-lg border border-zinc-800/80 bg-zinc-950/75 hover:bg-zinc-900 hover:border-purple-500/50 transition-colors"
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className={`text-sm font-bold truncate ${rMeta.textClass}`}>
+                                    {preset.name}
+                                  </span>
+                                  <span
+                                    className={`text-[10px] font-mono px-1.5 py-0.5 rounded border shrink-0 ${rMeta.badgeClass}`}
+                                  >
+                                    {preset.pieceCount}p
+                                  </span>
+                                </div>
+                                <div className="text-[11px] text-zinc-400 mt-0.5">
+                                  {preset.description}
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleClearAllVisual}
+                  className="px-3 py-1.5 rounded-lg text-sm font-semibold border border-rose-500/35 bg-rose-950/30 hover:bg-rose-600/25 text-rose-200 transition-colors"
+                >
+                  Desequipar Visual
+                </button>
+              </>
+            )}
+
             <button
               type="button"
               onClick={() => toggleCharacterFavorite(selectedChar.id)}
@@ -959,7 +1059,9 @@ export function CharactersTab({
         {/* ÁREA DE EQUIPAMENTOS + SHOWCASE COM GLOW DO PERSONAGEM */}
         <div
           className={`rounded-2xl border border-zinc-800/90 bg-[#0b0f1b] shadow-xl shadow-black/30 ${
-            activeSubTab === 'equipment' ? 'overflow-visible' : 'overflow-hidden'
+            activeSubTab === 'equipment' || activeSubTab === 'visual'
+              ? 'overflow-visible'
+              : 'overflow-hidden'
           }`}
         >
           <div className="rounded-t-2xl px-4 py-3 bg-[#0d1320]/95 border-b border-zinc-800 flex flex-wrap items-center justify-between gap-2">
@@ -987,9 +1089,7 @@ export function CharactersTab({
           {(activeSubTab === 'equipment' || activeSubTab === 'visual') && (
             <div
               style={stageBackgroundStyle}
-              className={`relative px-4 py-6 sm:px-7 sm:py-6 transition-all duration-500 ${
-                isVisual ? 'overflow-hidden' : 'overflow-visible'
-              }`}
+              className="relative px-4 py-6 sm:px-7 sm:py-6 transition-all duration-500 overflow-visible"
             >
               <div className="relative z-10 grid grid-cols-1 md:grid-cols-[auto_1fr_auto] gap-5 items-stretch justify-items-center md:min-h-[492px]">
                 {/* COLUNA ESQUERDA */}
@@ -1002,6 +1102,9 @@ export function CharactersTab({
                         item={activeSlotMap[EQUIPMENT_LEFT_SLOTS[0].key]}
                         charAccent={selectedChar.bgHex}
                         compact
+                        isVisual
+                        setCounts={visualSetEffects.counts}
+                        tooltipAlign="right"
                         onClear={() => clearSlotDirect('visual', EQUIPMENT_LEFT_SLOTS[0].key)}
                         onClick={() =>
                           openPicker(
@@ -1018,6 +1121,9 @@ export function CharactersTab({
                         item={activeSlotMap[VISUAL_TRAJE_SLOT.key]}
                         charAccent={selectedChar.bgHex}
                         compact
+                        isVisual
+                        setCounts={visualSetEffects.counts}
+                        tooltipAlign="right"
                         onClear={() => clearSlotDirect('visual', VISUAL_TRAJE_SLOT.key)}
                         onClick={() =>
                           openPicker(
@@ -1037,6 +1143,9 @@ export function CharactersTab({
                         item={activeSlotMap[slot.key]}
                         charAccent={selectedChar.bgHex}
                         compact
+                        isVisual
+                        setCounts={visualSetEffects.counts}
+                        tooltipAlign="right"
                         onClear={() => clearSlotDirect('visual', slot.key)}
                         onClick={() =>
                           openPicker('visual', slot.key, slot.label, activeSlotMap[slot.key])
@@ -1105,6 +1214,9 @@ export function CharactersTab({
                               item={activeSlotMap[slot.key]}
                               charAccent={selectedChar.bgHex}
                               compact
+                              isVisual
+                              setCounts={visualSetEffects.counts}
+                              tooltipAlign="left"
                               onClear={() => clearSlotDirect('visual', slot.key)}
                               onClick={() =>
                                 openPicker('visual', slot.key, slot.label, activeSlotMap[slot.key])
@@ -1445,7 +1557,8 @@ export function CharactersTab({
                   {stats.rank}
                 </span>
               </div>
-              {equipmentSetEffects.activeSets.some((s) => s.activeTiers.length > 0) && (
+              {(equipmentSetEffects.activeSets.some((s) => s.activeTiers.length > 0) ||
+                visualSetEffects.activeSets.some((s) => s.activeTiers.length > 0)) && (
                 <div className="flex flex-wrap items-center gap-1.5">
                   {equipmentSetEffects.activeSets
                     .filter((s) => s.activeTiers.length > 0)
@@ -1453,6 +1566,16 @@ export function CharactersTab({
                       <span
                         key={s.id}
                         className="text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-400/40 text-emerald-300"
+                      >
+                        {s.name} ({s.equippedCount}/{s.maxPieces})
+                      </span>
+                    ))}
+                  {visualSetEffects.activeSets
+                    .filter((s) => s.activeTiers.length > 0)
+                    .map((s) => (
+                      <span
+                        key={s.id}
+                        className="text-xs font-semibold px-2 py-0.5 rounded-md bg-purple-500/15 border border-purple-400/40 text-purple-200"
                       >
                         {s.name} ({s.equippedCount}/{s.maxPieces})
                       </span>

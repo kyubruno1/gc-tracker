@@ -19,6 +19,10 @@ import {
   calculateEquipmentSetEffects,
   extractEquipmentItemStats,
 } from '../constants/equipmentSystem';
+import {
+  calculateVisualSetEffects,
+  extractVisualItemStats,
+} from '../constants/visualCatalog';
 import { calculateChaseBonuses } from '../constants/chaseCatalog';
 import { calculateHeroCollectionBonuses } from '../constants/heroCollectionCatalog';
 import { calculateRuneSetEffects, extractRuneStats } from '../constants/runeCatalog';
@@ -552,7 +556,22 @@ export function calculateCharacterStats(
     }
   }
   if (charState.visual && typeof charState.visual === 'object') {
-    Object.values(charState.visual).forEach(collectStats);
+    for (const item of Object.values(charState.visual)) {
+      if (!item || typeof item !== 'object') continue;
+      equippedCount += 1;
+      const visStats = extractVisualItemStats(item);
+      for (const [key, val] of Object.entries(visStats)) {
+        if (key in base && Number.isFinite(val)) {
+          base[key] += val;
+        }
+      }
+    }
+    const visSetEffects = calculateVisualSetEffects(charState.visual);
+    for (const [key, val] of Object.entries(visSetEffects.statusBonuses)) {
+      if (key in base && Number.isFinite(val)) {
+        base[key] += val;
+      }
+    }
   }
   if (charState.pet) {
     collectStats(charState.pet);

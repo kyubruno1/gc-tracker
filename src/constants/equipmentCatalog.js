@@ -1,3 +1,5 @@
+import { getVisualCatalogItemsForSlot } from './visualCatalog';
+
 export const EQUIPMENT_LEFT_SLOTS = [
   { key: 'elmo', label: 'Elmo' },
   { key: 'cota', label: 'Cota' },
@@ -412,6 +414,9 @@ export const DEFAULT_SLOT_ITEMS = {
 };
 
 export function getCatalogItemsForSlot(category, slotKey) {
+  if (category === 'visual') {
+    return getVisualCatalogItemsForSlot(slotKey);
+  }
   const catMap = DEFAULT_SLOT_ITEMS[category];
   if (!catMap) return [];
   if (catMap[slotKey]) return catMap[slotKey];

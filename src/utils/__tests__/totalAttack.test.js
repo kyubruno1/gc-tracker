@@ -10,6 +10,11 @@ import {
   getEarringMilestoneKey,
   getEquipmentPresetItems,
 } from '../../constants/equipmentCatalog';
+import {
+  calculateVisualSetEffects,
+  extractVisualItemStats,
+  getVisualPresetItems,
+} from '../../constants/visualCatalog';
 
 describe('totalAttack (TheAresius/Total-Attack-BR formula)', () => {
   it('normalizes crit rate accurately across 0-100%, 100-120%, and >120% ranges', () => {
@@ -183,5 +188,38 @@ describe('extractEquipmentItemStats (+0 stone guard)', () => {
       'arma'
     );
     expect(withPlus17.critDamage).toBeCloseTo(critStoneProp.value, 6);
+  });
+});
+
+describe('visualCatalog (SR 2ª Temporada & Pacote Visual por Temporada)', () => {
+  it('expands allStats (+17) into attack, defense, and hp for Capa and Diadema SR S2', () => {
+    const preset = getVisualPresetItems('sr_s2');
+    expect(Object.keys(preset)).toHaveLength(12);
+
+    const capaStats = extractVisualItemStats(preset.capa);
+    expect(capaStats.attack).toBe(17);
+    expect(capaStats.defense).toBe(17);
+    expect(capaStats.hp).toBe(17);
+    expect(capaStats.mpRecovery).toBe(4);
+  });
+
+  it('counts SR + non-SR Season 2 items together and deduplicates arma1..arma4 to 1 weapon slot', () => {
+    const preset = getVisualPresetItems('sr_s2');
+    const mixedVisual = {
+      ...preset,
+      // Equipping a 2nd weapon class should still count as 12 unique slots, not 13
+      arma2: { ...preset.arma1, id: 'vis_arma2_s2_sr' },
+      // Replacing elmo with a non-SR Season 2 visual still counts toward 2ª Temporada
+      elmo: { id: 'vis_elmo_s2', name: 'Elmo Visual (2ª Temporada)', season: 2, setId: 'visual_s2' },
+    };
+
+    const res = calculateVisualSetEffects(mixedVisual);
+    expect(res.counts.visual_s2).toBe(12);
+    expect(res.statusBonuses.critDamageReduction).toBe(10);
+    expect(res.statusBonuses.attack).toBe(170); // 100 (8p) + 70 (12p)
+    expect(res.statusBonuses.specialAttack).toBe(300);
+    expect(res.statusBonuses.hellSpearDamage).toBe(500);
+    expect(res.statusBonuses.defense).toBe(70);
+    expect(res.statusBonuses.hp).toBe(70);
   });
 });
