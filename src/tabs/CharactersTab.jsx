@@ -128,6 +128,20 @@ export function CharactersTab({
   }, [selectedCharId, activeSubTab]);
 
   useEffect(() => {
+    if (!presetMenuOpen && !bulkMenuOpen && !copyMenuOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setPresetMenuOpen(false);
+        setBulkMenuOpen(false);
+        setCopyMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [presetMenuOpen, bulkMenuOpen, copyMenuOpen]);
+
+  useEffect(() => {
     setSimState((prev) => (prev && prev.charId !== selectedCharId ? null : prev));
   }, [selectedCharId]);
 
@@ -422,6 +436,7 @@ export function CharactersTab({
       const nextEq = { ...prevEq };
       let changed = false;
 
+      let weaponHit17 = false;
       for (const [slotKey, item] of Object.entries(prevEq)) {
         if (!item || !canSlotHaveStoneAndCards(slotKey)) continue;
         const rarityMeta = getEquipmentRarityMeta(inferEquipmentRarity(item));
@@ -435,10 +450,20 @@ export function CharactersTab({
           },
           enhancement: targetLevel > 0 ? targetLevel : undefined,
         };
+        if (slotKey === 'arma' && targetLevel >= 17) {
+          weaponHit17 = true;
+        }
         changed = true;
       }
 
-      return changed ? { ...prev, equipment: nextEq } : prev;
+      if (!changed) return prev;
+      return {
+        ...prev,
+        equipment: nextEq,
+        ...(weaponHit17
+          ? { milestones: { ...(prev.milestones || {}), arma17: true } }
+          : {}),
+      };
     });
     setBulkMenuOpen(false);
   };
@@ -667,13 +692,23 @@ export function CharactersTab({
   const handleSaveCustomization = (updatedItem) => {
     if (!customizeState) return;
     const { slotKey } = customizeState;
-    updateCharacter(selectedChar.id, (prev) => ({
-      ...prev,
-      equipment: {
-        ...(prev.equipment || {}),
-        [slotKey]: updatedItem,
-      },
-    }));
+    updateCharacter(selectedChar.id, (prev) => {
+      const prevLevel = Number(prev.equipment?.arma?.stone?.level) || 0;
+      const nextLevel = Number(updatedItem?.stone?.level) || 0;
+      const patch = {
+        equipment: {
+          ...(prev.equipment || {}),
+          [slotKey]: updatedItem,
+        },
+      };
+      if (slotKey === 'arma' && (nextLevel >= 17) !== (prevLevel >= 17)) {
+        patch.milestones = {
+          ...(prev.milestones || {}),
+          arma17: nextLevel >= 17,
+        };
+      }
+      return { ...prev, ...patch };
+    });
     setCustomizeState(null);
   };
 
@@ -950,7 +985,7 @@ export function CharactersTab({
                     setPresetMenuOpen(false);
                     setBulkMenuOpen((o) => !o);
                   }}
-                  className={`px-3 py-1.5 rounded-lg text-sm font-semibold border transition-colors inline-flex items-center gap-1.5 ${
+                  className={`relative z-40 px-3 py-1.5 rounded-lg text-sm font-semibold border transition-colors inline-flex items-center gap-1.5 ${
                     bulkMenuOpen
                       ? 'bg-amber-500/20 text-amber-100 border-amber-400/60'
                       : 'bg-zinc-950 text-zinc-200 border-zinc-800 hover:border-amber-500/50 hover:text-white'
@@ -1100,7 +1135,7 @@ export function CharactersTab({
                     setBulkMenuOpen(false);
                     setPresetMenuOpen((o) => !o);
                   }}
-                  className={`px-3 py-1.5 rounded-lg text-sm font-semibold border transition-colors inline-flex items-center gap-1.5 ${
+                  className={`relative z-40 px-3 py-1.5 rounded-lg text-sm font-semibold border transition-colors inline-flex items-center gap-1.5 ${
                     presetMenuOpen
                       ? 'bg-indigo-600/25 text-indigo-100 border-indigo-400/60'
                       : 'bg-zinc-950 text-zinc-200 border-zinc-800 hover:border-indigo-500/50 hover:text-white'
@@ -1169,8 +1204,11 @@ export function CharactersTab({
                 <div className="relative">
                   <button
                     type="button"
-                    onClick={() => setPresetMenuOpen((o) => !o)}
-                    className={`px-3 py-1.5 rounded-lg text-sm font-semibold border transition-colors inline-flex items-center gap-1.5 ${
+                    onClick={() => {
+                      setCopyMenuOpen(false);
+                      setPresetMenuOpen((o) => !o);
+                    }}
+                    className={`relative z-40 px-3 py-1.5 rounded-lg text-sm font-semibold border transition-colors inline-flex items-center gap-1.5 ${
                       presetMenuOpen
                         ? 'bg-purple-600/25 text-purple-100 border-purple-400/60'
                         : 'bg-zinc-950 text-zinc-200 border-zinc-800 hover:border-purple-500/50 hover:text-white'
@@ -1230,7 +1268,7 @@ export function CharactersTab({
                       setPresetMenuOpen(false);
                       setCopyMenuOpen((o) => !o);
                     }}
-                    className={`px-3 py-1.5 rounded-lg text-sm font-semibold border transition-colors inline-flex items-center gap-1.5 ${
+                    className={`relative z-40 px-3 py-1.5 rounded-lg text-sm font-semibold border transition-colors inline-flex items-center gap-1.5 ${
                       copyMenuOpen
                         ? 'bg-sky-500/20 text-sky-100 border-sky-400/60'
                         : 'bg-zinc-950 text-zinc-200 border-zinc-800 hover:border-sky-500/50 hover:text-white'
@@ -1299,7 +1337,7 @@ export function CharactersTab({
                   <button
                     type="button"
                     onClick={() => setCopyMenuOpen((o) => !o)}
-                    className={`px-3 py-1.5 rounded-lg text-sm font-semibold border transition-colors inline-flex items-center gap-1.5 ${
+                    className={`relative z-40 px-3 py-1.5 rounded-lg text-sm font-semibold border transition-colors inline-flex items-center gap-1.5 ${
                       copyMenuOpen
                         ? 'bg-violet-500/25 text-violet-100 border-violet-400/60'
                         : 'bg-zinc-950 text-zinc-200 border-zinc-800 hover:border-violet-500/50 hover:text-white'
@@ -1747,19 +1785,28 @@ export function CharactersTab({
                             }
                           : undefined
                       }
-                      className={`w-40 h-40 rounded-2xl border-2 backdrop-blur-sm transition-all flex flex-col items-center justify-center p-3 text-center gap-2 ${
+                      className={`w-44 h-44 rounded-2xl border-2 backdrop-blur-sm transition-all flex flex-col items-center justify-center p-3 text-center gap-1.5 ${
                         charState.pet
-                          ? 'bg-[#12192b]/90 text-white hover:bg-[#172138]/95'
+                          ? 'bg-[#12192b]/95 text-white hover:bg-[#172138]/95'
                           : 'border-zinc-800/90 bg-[#0b101d]/75 hover:border-zinc-600 text-zinc-400'
                       }`}
                     >
+                      {charState.pet && (
+                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/50">
+                          ✓ Equipado
+                        </span>
+                      )}
                       <SubTabIcon id="pet" />
                       <span className="text-sm font-bold">
                         {charState.pet ? charState.pet.name : 'Selecionar Pet'}
                       </span>
-                      <span className="text-xs text-zinc-400">
-                        {charState.pet ? 'Clique para trocar' : '1 slot de mascote'}
-                      </span>
+                      {charState.pet ? (
+                        <span className="text-[11px] font-mono text-amber-300 leading-tight">
+                          ATQ +{charState.pet.stats?.attack ?? 26} • DEF +{charState.pet.stats?.defense ?? 28} • HP +{charState.pet.stats?.hp ?? 28}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-zinc-400">1 slot de mascote</span>
+                      )}
                     </button>
                     {charState.pet && (
                       <button
