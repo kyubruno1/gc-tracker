@@ -287,6 +287,24 @@ export const VISUAL_SETS = {
       },
     ],
   },
+  visual_evento: {
+    id: 'visual_evento',
+    season: null,
+    name: 'Pacote Visual de Evento',
+    maxPieces: 11,
+    bonuses: [
+      {
+        pieces: 6,
+        label: 'Ganho de EXP +5.00%, Recuperação de MP/AP +10.00%',
+        stats: { expBonus: 5, mpRecovery: 10 },
+      },
+      {
+        pieces: 11,
+        label: 'Ganho de EXP +10.00%, Ganho de GP +20.00%',
+        stats: { expBonus: 10, gpBonus: 20 },
+      },
+    ],
+  },
 };
 
 export const VISUAL_EXTRA_PROPERTY_LABELS = {
@@ -951,6 +969,21 @@ const VISUAL_CHASE_PROPERTIES_BY_SLOT = {
   escudos: [{ key: 'critChance', value: 3 }],
 };
 
+// Propriedades fixas do Visual de Evento (Épico, 11 peças sem arma — extraídas do vídeo ferroviario.mkv)
+const VISUAL_EVENTO_PROPERTIES_BY_SLOT = {
+  elmo: [{ key: 'hp', value: 30 }],
+  cota: [{ key: 'defense', value: 30 }],
+  calca: [{ key: 'defense', value: 30 }],
+  luva: [{ key: 'attack', value: 30 }],
+  bota: [{ key: 'hp', value: 30 }],
+  capa: [{ key: 'hp', value: 30 }],
+  diadema: [{ key: 'hpRecovery', value: 2.5 }],
+  mascara: [{ key: 'hpRecovery', value: 2.5 }],
+  asas: [{ key: 'mpRecovery', value: 2.5 }],
+  facas: [{ key: 'specialDefense', value: 90 }],
+  escudos: [{ key: 'specialAttack', value: 55 }],
+};
+
 function normalizeVisualSetSlot(slotKey) {
   if (slotKey && slotKey.startsWith('arma')) return 'arma';
   return slotKey;
@@ -1017,6 +1050,22 @@ export function getVisualCatalogItemsForSlot(slotKey) {
     });
   }
 
+  const eventoProps = VISUAL_EVENTO_PROPERTIES_BY_SLOT[normSlot];
+  if (eventoProps) {
+    items.push({
+      id: `vis_${slotKey}_evento`,
+      name: `${displayLabel} — Evento`,
+      setId: 'visual_evento',
+      tier: 'Evento • Épico',
+      rarity: 'epico',
+      fixedProperties: true,
+      noBaseStats: true,
+      image: null,
+      stats: {},
+      properties: eventoProps,
+    });
+  }
+
   return items;
 }
 
@@ -1036,6 +1085,14 @@ export const VISUAL_SET_PRESETS = [
     rarity: 'epico',
     pieceCount: 8,
     description: 'Conjunto Visual Chase (8 peças da 5ª Temporada: Elmo, Cota, Calças, Capa, Arma, Máscara, Facas e Escudos)',
+  },
+  {
+    id: 'visual_evento',
+    name: 'Visual de Evento (Épico)',
+    season: null,
+    rarity: 'epico',
+    pieceCount: 11,
+    description: 'Conjunto Visual de Evento (11 peças: Armadura, Capa e Acessórios — sem Arma)',
   },
 ];
 
@@ -1061,6 +1118,16 @@ export function getVisualPresetItems(presetId) {
       const list = getVisualCatalogItemsForSlot(slotKey);
       const chaseItem = list.find((it) => it.id === `vis_${slotKey}_chase`);
       if (chaseItem) out[slotKey] = chaseItem;
+    }
+    return out;
+  }
+
+  if (presetId === 'visual_evento') {
+    const out = {};
+    for (const slotKey of VISUAL_PRESET_SLOTS) {
+      const list = getVisualCatalogItemsForSlot(slotKey);
+      const eventoItem = list.find((it) => it.id === `vis_${slotKey}_evento`);
+      if (eventoItem) out[slotKey] = eventoItem;
     }
     return out;
   }
