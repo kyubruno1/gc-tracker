@@ -34,6 +34,7 @@ import {
   calculateAwakeningBonuses,
   calculateAwakeningWeeksRemaining,
   calculateCharacterStats,
+  calculateCharacterStatsBreakdown,
   calculateHeroEffectBonuses,
   calculateMonsterCardBonuses,
   calculateVisualChaseBonuses,
@@ -684,5 +685,34 @@ describe('calculations utilities', () => {
 
     const resolved = resolveCharacterPower(initial.characters.ai, 'MP');
     expect(resolved.isAuto).toBe(false);
+  });
+
+  it('computes accurate per-source stat breakdown (Raio-X) that sums exactly to total stats', () => {
+    const initial = createInitialData(Date.UTC(2026, 11, 18, 6, 0, 0));
+    const elesis = initial.characters.elesis;
+    elesis.equipment.arma = { id: 'eq_arma_void', name: 'Arma Void', rarity: 'ancestral', stats: { attack: 3000 } };
+    elesis.visual.cota = { id: 'vis_cota_s3_sr', name: 'Cota Visual SR', stats: { attack: 40 } };
+    elesis.pet = { id: 'pet_std', name: 'Mascote', stats: { attack: 26, defense: 28, hp: 28 } };
+    elesis.title = { id: 't1', name: 'Título', stats: { attack: 200 } };
+    elesis.chasePoints.attack = 6; // +60
+    initial.accountCollections.monsterCards.totalLevel = 50; // +45
+
+    const { stats, sources } = calculateCharacterStatsBreakdown(
+      elesis,
+      'MP',
+      initial.accountCollections,
+      initial.characters
+    );
+
+    expect(sources.base.attack).toBe(9800);
+    expect(sources.equipment.attack).toBe(3000);
+    expect(sources.visual.attack).toBe(40);
+    expect(sources.pet.attack).toBe(26);
+    expect(sources.title.attack).toBe(200);
+    expect(sources.chase.attack).toBe(60);
+    expect(sources.collections.attack).toBe(45 + 1140);
+
+    const sumAttack = Object.values(sources).reduce((acc, s) => acc + (s.attack || 0), 0);
+    expect(sumAttack).toBe(stats.attack);
   });
 });

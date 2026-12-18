@@ -478,12 +478,23 @@ export const CHARACTER_BASE_STATS_LV90 = {
   hellSpearChance: 10,
 };
 
+export const STAT_BREAKDOWN_SOURCES = [
+  { id: 'base', label: 'Base Nv. 90', barClass: 'bg-slate-400', textClass: 'text-slate-300' },
+  { id: 'equipment', label: 'Equipamentos (Peças + Cartas + Pedras)', barClass: 'bg-sky-400', textClass: 'text-sky-300' },
+  { id: 'equipmentSets', label: 'Conjuntos de Equipamento', barClass: 'bg-cyan-400', textClass: 'text-cyan-300' },
+  { id: 'visual', label: 'Visual (Peças + Conjuntos)', barClass: 'bg-purple-400', textClass: 'text-purple-300' },
+  { id: 'pet', label: 'Mascote', barClass: 'bg-rose-400', textClass: 'text-rose-300' },
+  { id: 'title', label: 'Título', barClass: 'bg-amber-400', textClass: 'text-amber-300' },
+  { id: 'runes', label: 'Runas (Peças + Conjuntos)', barClass: 'bg-violet-400', textClass: 'text-violet-300' },
+  { id: 'awakening', label: 'Despertar', barClass: 'bg-pink-400', textClass: 'text-pink-300' },
+  { id: 'chase', label: 'Ponto Chase', barClass: 'bg-emerald-400', textClass: 'text-emerald-300' },
+  { id: 'collections', label: 'Coleções da Conta', barClass: 'bg-orange-400', textClass: 'text-orange-300' },
+];
+
 /**
- * Calcula os atributos agregados e o Ataque Total do personagem com base no status base Nv. 90
- * + slots equipados + bônus de Despertar + Ponto Chase + bônus globais de Coleções da Conta,
- * usando a fórmula oficial de Total-Attack-BR (MP vs AP).
+ * Calcula os atributos agregados, o Ataque Total e o Raio-X (origem por fonte) do personagem.
  */
-export function calculateCharacterStats(
+export function calculateCharacterStatsBreakdown(
   charState,
   characterType = 'MP',
   accountCollections = null,
@@ -533,29 +544,41 @@ export function calculateCharacterStats(
     counterMpCostReduction: 0,
   };
 
+  const sources = Object.fromEntries(STAT_BREAKDOWN_SOURCES.map((s) => [s.id, {}]));
+
   if (!charState) {
     return {
-      ...base,
-      totalAttack: 0,
-      errorMargin: 0,
-      equippedCount: 0,
-      hasConfiguredStats: false,
-      rank: '—',
+      stats: {
+        ...base,
+        totalAttack: 0,
+        errorMargin: 0,
+        equippedCount: 0,
+        hasConfiguredStats: false,
+        rank: '—',
+      },
+      sources,
     };
   }
 
-  Object.assign(base, CHARACTER_BASE_STATS_LV90);
+  const addStat = (sourceId, key, rawVal) => {
+    const val = Number(rawVal);
+    if (!(key in base) || !Number.isFinite(val) || val === 0) return false;
+    base[key] += val;
+    sources[sourceId][key] = (sources[sourceId][key] || 0) + val;
+    return true;
+  };
+
+  for (const [key, val] of Object.entries(CHARACTER_BASE_STATS_LV90)) {
+    addStat('base', key, val);
+  }
 
   let equippedCount = 0;
-  const collectStats = (item) => {
+  const collectStats = (sourceId, item) => {
     if (!item || typeof item !== 'object') return;
     equippedCount += 1;
     const s = item.stats || {};
     for (const key of Object.keys(base)) {
-      const val = Number(s[key]);
-      if (Number.isFinite(val)) {
-        base[key] += val;
-      }
+      addStat(sourceId, key, s[key]);
     }
   };
 
@@ -565,16 +588,12 @@ export function calculateCharacterStats(
       equippedCount += 1;
       const itemStats = extractEquipmentItemStats(item, slotKey);
       for (const [key, val] of Object.entries(itemStats)) {
-        if (key in base && Number.isFinite(val)) {
-          base[key] += val;
-        }
+        addStat('equipment', key, val);
       }
     }
     const eqSetEffects = calculateEquipmentSetEffects(charState.equipment);
     for (const [key, val] of Object.entries(eqSetEffects.statusBonuses)) {
-      if (key in base && Number.isFinite(val)) {
-        base[key] += val;
-      }
+      addStat('equipmentSets', key, val);
     }
   }
   if (charState.visual && typeof charState.visual === 'object') {
@@ -584,23 +603,19 @@ export function calculateCharacterStats(
       equippedCount += 1;
       const visStats = extractVisualItemStats(item);
       for (const [key, val] of Object.entries(visStats)) {
-        if (key in base && Number.isFinite(val)) {
-          base[key] += val;
-        }
+        addStat('visual', key, val);
       }
     }
     const visSetEffects = calculateVisualSetEffects(charState.visual);
     for (const [key, val] of Object.entries(visSetEffects.statusBonuses)) {
-      if (key in base && Number.isFinite(val)) {
-        base[key] += val;
-      }
+      addStat('visual', key, val);
     }
   }
   if (charState.pet) {
-    collectStats(charState.pet);
+    collectStats('pet', charState.pet);
   }
   if (charState.title) {
-    collectStats(charState.title);
+    collectStats('title', charState.title);
   }
   if (Array.isArray(charState.runeItems)) {
     charState.runeItems.forEach((item) => {
@@ -608,17 +623,13 @@ export function calculateCharacterStats(
       equippedCount += 1;
       const runeStats = extractRuneStats(item);
       for (const [key, val] of Object.entries(runeStats)) {
-        if (key in base && Number.isFinite(val)) {
-          base[key] += val;
-        }
+        addStat('runes', key, val);
       }
     });
 
     const runeSetEffects = calculateRuneSetEffects(charState.runeItems);
     for (const [key, val] of Object.entries(runeSetEffects.statusBonuses)) {
-      if (key in base && Number.isFinite(val)) {
-        base[key] += val;
-      }
+      addStat('runes', key, val);
     }
   }
 
@@ -626,8 +637,7 @@ export function calculateCharacterStats(
   let hasBonusStats = false;
   const awakeningBonuses = calculateAwakeningBonuses(charState.awakening);
   for (const [key, val] of Object.entries(awakeningBonuses.stats)) {
-    if (key in base && Number.isFinite(val) && val !== 0) {
-      base[key] += val;
+    if (addStat('awakening', key, val)) {
       hasBonusStats = true;
     }
   }
@@ -635,8 +645,7 @@ export function calculateCharacterStats(
   // Soma bônus de Ponto Chase (Chaser Level alocado no personagem)
   const chaseBonuses = calculateChaseBonuses(charState.chasePoints);
   for (const [key, val] of Object.entries(chaseBonuses.stats)) {
-    if (key in base && Number.isFinite(val) && val !== 0) {
-      base[key] += val;
+    if (addStat('chase', key, val)) {
       hasBonusStats = true;
     }
   }
@@ -644,8 +653,7 @@ export function calculateCharacterStats(
   // Soma bônus globais de Coleções da Conta (Cartas, Heróis de Vermécia, Visual Chase)
   const collectionBonuses = computeAccountCollectionBonuses(accountCollections, charactersState);
   for (const [key, val] of Object.entries(collectionBonuses)) {
-    if (key in base && Number.isFinite(val) && val !== 0) {
-      base[key] += val;
+    if (addStat('collections', key, val)) {
       hasBonusStats = true;
     }
   }
@@ -663,13 +671,35 @@ export function calculateCharacterStats(
   };
 
   return {
-    ...base,
-    totalAttack,
-    errorMargin,
-    equippedCount,
-    hasConfiguredStats,
-    rank: getRank(totalAttack),
+    stats: {
+      ...base,
+      totalAttack,
+      errorMargin,
+      equippedCount,
+      hasConfiguredStats,
+      rank: getRank(totalAttack),
+    },
+    sources,
   };
+}
+
+/**
+ * Calcula os atributos agregados e o Ataque Total do personagem com base no status base Nv. 90
+ * + slots equipados + bônus de Despertar + Ponto Chase + bônus globais de Coleções da Conta,
+ * usando a fórmula oficial de Total-Attack-BR (MP vs AP).
+ */
+export function calculateCharacterStats(
+  charState,
+  characterType = 'MP',
+  accountCollections = null,
+  charactersState = null
+) {
+  return calculateCharacterStatsBreakdown(
+    charState,
+    characterType,
+    accountCollections,
+    charactersState
+  ).stats;
 }
 
 export function getPowerRangeForTotalAttack(totalAttack) {

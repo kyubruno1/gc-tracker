@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { AwakeningTreePanel } from '../components/characters/AwakeningTreePanel';
 import { ChaseLevelPanel } from '../components/characters/ChaseLevelPanel';
 import {
@@ -9,6 +9,8 @@ import {
   TrashIcon,
 } from '../components/characters/EquipmentSlotComponents';
 import { RunesPanel } from '../components/characters/RunesPanel';
+import { SimulatorBanner } from '../components/characters/SimulatorBanner';
+import { StatBreakdownPanel } from '../components/characters/StatBreakdownPanel';
 import { EquipmentPickerModal } from '../components/modals/EquipmentPickerModal';
 import { CharacterAvatar } from '../components/ui/CharacterAvatar';
 import {
@@ -38,7 +40,10 @@ import {
   calculateVisualSetEffects,
   getVisualPresetItems,
 } from '../constants/visualCatalog';
-import { calculateCharacterStats } from '../utils/calculations';
+import {
+  calculateCharacterStats,
+  calculateCharacterStatsBreakdown,
+} from '../utils/calculations';
 
 const EquipmentCustomizeModal = lazy(() =>
   import('../components/modals/EquipmentCustomizeModal').then((m) => ({
@@ -58,13 +63,18 @@ const SUBTAB_HINTS = {
   pet: 'Clique no slot para selecionar o mascote do personagem',
   runes: 'Clique em um dos 5 formatos de runa para configurar conjunto, raridade, nível e atributos',
   awakening: 'Clique nos núcleos em ordem para ativar e configurar propriedades',
-  chase: 'Defina o C-Lv da conta e distribua os Pontos Chase em Comum, Missão e Suporte',
+  chase: 'Distribua livremente os Pontos Chase em Comum, Missão e Suporte',
 };
+
+function cloneCharState(st) {
+  if (!st) return st;
+  return JSON.parse(JSON.stringify(st));
+}
 
 export function CharactersTab({
   filteredCharacters,
   saveData,
-  updateCharacter,
+  updateCharacter: commitCharacterUpdate,
   toggleCharacterFavorite,
   focusCharId,
   onUpdateChaseAccount,
@@ -84,6 +94,8 @@ export function CharactersTab({
   const [presetKeepEquipped, setPresetKeepEquipped] = useState(true);
   const [bulkMenuOpen, setBulkMenuOpen] = useState(false);
   const [sidebarSortByAt, setSidebarSortByAt] = useState(false);
+  const [simState, setSimState] = useState(null);
+  const [breakdownStat, setBreakdownStat] = useState(null);
 
   useEffect(() => {
     if (focusCharId && filteredCharacters.some((c) => c.id === focusCharId)) {
@@ -104,6 +116,10 @@ export function CharactersTab({
     setPresetMenuOpen(false);
     setBulkMenuOpen(false);
   }, [selectedCharId, activeSubTab]);
+
+  useEffect(() => {
+    setSimState((prev) => (prev && prev.charId !== selectedCharId ? null : prev));
+  }, [selectedCharId]);
 
   // Pré-calcula os status de todos os personagens exibidos (evita recálculo em dobro e suporta ordenação por AT)
   const sidebarEntries = useMemo(() => {
@@ -126,17 +142,73 @@ export function CharactersTab({
   const selectedChar =
     filteredCharacters.find((c) => c.id === selectedCharId) || filteredCharacters[0];
 
-  const charState = selectedChar ? saveData.characters[selectedChar.id] : null;
-  const stats = useMemo(
+  const realCharState = selectedChar ? saveData.characters[selectedChar.id] : null;
+  const isSimulating = Boolean(simState && selectedChar && simState.charId === selectedChar.id);
+  const charState = isSimulating ? simState.draft : realCharState;
+
+  const updateCharacter = useCallback(
+    (charId, updater) => {
+      if (isSimulating && charId === selectedChar?.id) {
+        setSimState((prev) => {
+          if (!prev || prev.charId !== charId) return prev;
+          const nextDraft = typeof updater === 'function' ? updater(prev.draft) : updater;
+          return { ...prev, draft: nextDraft };
+        });
+        return;
+      }
+      commitCharacterUpdate(charId, updater);
+    },
+    [isSimulating, selectedChar?.id, commitCharacterUpdate]
+  );
+
+  const handleToggleSimulation = () => {
+    if (!selectedChar || !realCharState) return;
+    if (isSimulating) {
+      setSimState(null);
+      return;
+    }
+    setSimState({
+      charId: selectedChar.id,
+      snapshot: cloneCharState(realCharState),
+      draft: cloneCharState(realCharState),
+    });
+  };
+
+  const handleApplySimulation = () => {
+    if (!isSimulating || !simState) return;
+    commitCharacterUpdate(simState.charId, () => cloneCharState(simState.draft));
+    setSimState(null);
+  };
+
+  const handleDiscardSimulation = () => {
+    setSimState(null);
+  };
+
+  const effectiveCharactersMap = useMemo(() => {
+    if (!isSimulating || !selectedChar) return saveData.characters;
+    return { ...saveData.characters, [selectedChar.id]: simState.draft };
+  }, [isSimulating, selectedChar, saveData.characters, simState?.draft]);
+
+  const { stats, sources: statSources } = useMemo(
     () =>
-      calculateCharacterStats(
+      calculateCharacterStatsBreakdown(
         charState,
         selectedChar?.resourceType || 'MP',
         saveData.accountCollections,
-        saveData.characters
+        effectiveCharactersMap
       ),
-    [charState, selectedChar?.resourceType, saveData.accountCollections, saveData.characters]
+    [charState, selectedChar?.resourceType, saveData.accountCollections, effectiveCharactersMap]
   );
+
+  const snapshotStats = useMemo(() => {
+    if (!isSimulating || !simState?.snapshot) return null;
+    return calculateCharacterStats(
+      simState.snapshot,
+      selectedChar?.resourceType || 'MP',
+      saveData.accountCollections,
+      saveData.characters
+    );
+  }, [isSimulating, simState?.snapshot, selectedChar?.resourceType, saveData.accountCollections, saveData.characters]);
 
   const equipmentSetEffects = useMemo(
     () => calculateEquipmentSetEffects(charState?.equipment),
@@ -620,28 +692,30 @@ export function CharactersTab({
   const fmtPct = (n) => `${(Number(n) || 0).toFixed(2)}%`;
 
   const statRows = [
-    { leftLabel: 'Ataque', leftVal: fmtNum(stats.attack), rightLabel: 'Defesa', rightVal: fmtNum(stats.defense) },
-    { leftLabel: 'Chance de Crítico', leftVal: fmtPct(stats.critChance), rightLabel: 'HP', rightVal: fmtNum(stats.hp) },
-    { leftLabel: 'Dano Crítico', leftVal: fmtPct(stats.critDamage), rightLabel: 'Redução de Dano Crítico Recebido', rightVal: fmtPct(stats.critDamageReduction) },
-    { leftLabel: 'Ataque Especial', leftVal: fmtNum(stats.specialAttack), rightLabel: 'Defesa Especial', rightVal: fmtNum(stats.specialDefense) },
-    { leftLabel: 'Recuperação de HP', leftVal: fmtPct(stats.hpRecovery), rightLabel: 'Recuperação de MP/AP', rightVal: fmtPct(stats.mpRecovery) },
-    { leftLabel: 'Chance de Lança Infernal', leftVal: fmtPct(stats.hellSpearChance), rightLabel: 'Redução do Custo de MP/AP do Contra-Ataque', rightVal: fmtPct(stats.counterMpCostReduction) },
-    { leftLabel: 'Dano da Lança Infernal', leftVal: fmtNum(stats.hellSpearDamage), rightLabel: 'EXP Adquirido', rightVal: fmtPct(stats.expBonus) },
-    { leftLabel: 'Resistência a Contaminação', leftVal: fmtPct(stats.contaminationResist), rightLabel: 'GP Adquirido', rightVal: fmtPct(stats.gpBonus) },
-    { leftLabel: 'Dano de Ataque pelas Costas', leftVal: fmtPct(stats.backAttackDmg), rightLabel: 'Absorção de HP', rightVal: fmtNum(stats.hpDrain) },
-    { leftLabel: 'Absorção de MP/AP', leftVal: fmtNum(stats.mpDrain), rightLabel: 'Dano de Habilidade Normal', rightVal: fmtPct(stats.normalSkillDmg) },
-    { leftLabel: 'Dano de Habilidade de Despertar', leftVal: fmtPct(stats.awakeningSkillDmg), rightLabel: 'Dano ao Atacar/Ser Atacado', rightVal: fmtPct(stats.polarize) },
-    { leftLabel: 'Dano Causado a Chefes', leftVal: fmtPct(stats.bossDmg), rightLabel: 'Redução de Dano de Chefes', rightVal: fmtPct(stats.bossDmgReduction) },
-    { leftLabel: 'Recuperação de MP de Mascote', leftVal: fmtPct(stats.petMpRecovery), rightLabel: 'Aumento de Velocidade de Movimento', rightVal: fmtPct(stats.moveSpeed) },
-    { leftLabel: 'Dano de Todas as Habilidades', leftVal: fmtPct(stats.allSkillDmg), rightLabel: 'Dano de Habilidade de 1ª Barra', rightVal: fmtPct(stats.mp1Dmg) },
-    { leftLabel: 'Dano de Habilidade de 2ª Barra', leftVal: fmtPct(stats.mp2Dmg), rightLabel: 'Dano de Habilidade de 3ª Barra', rightVal: fmtPct(stats.mp3Dmg) },
-    { leftLabel: 'Dano de Habilidade de 4ª Barra', leftVal: fmtPct(stats.mp4Dmg), rightLabel: 'Redução do Custo de MP/AP de Habilidade', rightVal: fmtPct(stats.mpCostReduction) },
-    { leftLabel: 'Red. de Custo de MP/AP de Hab. de 1ª Barra', leftVal: fmtPct(stats.mp1Cost), rightLabel: 'Red. de Custo de MP/AP de Hab. de 2ª Barra', rightVal: fmtPct(stats.mp2Cost) },
-    { leftLabel: 'Red. de Custo de MP/AP de Hab. de 3ª Barra', leftVal: fmtPct(stats.mp3Cost), rightLabel: 'Red. de Custo de MP/AP de Hab. de 4ª Barra', rightVal: fmtPct(stats.mp4Cost) },
-    { leftLabel: 'Redução do Tempo de Espera de Habilidade', leftVal: fmtPct(stats.generalCD), rightLabel: 'Red. de Tempo de Espera de Hab. de 1ª Barra', rightVal: fmtPct(stats.mp1CD) },
-    { leftLabel: 'Red. de Tempo de Espera de Hab. de 2ª Barra', leftVal: fmtPct(stats.mp2CD), rightLabel: 'Red. de Tempo de Espera de Hab. de 3ª Barra', rightVal: fmtPct(stats.mp3CD) },
-    { leftLabel: 'Red. de Tempo de Espera de Hab. de 4ª Barra', leftVal: fmtPct(stats.mp4CD), rightLabel: null, rightVal: null },
+    { left: { key: 'attack', label: 'Ataque', isPercent: false }, right: { key: 'defense', label: 'Defesa', isPercent: false } },
+    { left: { key: 'critChance', label: 'Chance de Crítico', isPercent: true }, right: { key: 'hp', label: 'HP', isPercent: false } },
+    { left: { key: 'critDamage', label: 'Dano Crítico', isPercent: true }, right: { key: 'critDamageReduction', label: 'Redução de Dano Crítico Recebido', isPercent: true } },
+    { left: { key: 'specialAttack', label: 'Ataque Especial', isPercent: false }, right: { key: 'specialDefense', label: 'Defesa Especial', isPercent: false } },
+    { left: { key: 'hpRecovery', label: 'Recuperação de HP', isPercent: true }, right: { key: 'mpRecovery', label: 'Recuperação de MP/AP', isPercent: true } },
+    { left: { key: 'hellSpearChance', label: 'Chance de Lança Infernal', isPercent: true }, right: { key: 'counterMpCostReduction', label: 'Redução do Custo de MP/AP do Contra-Ataque', isPercent: true } },
+    { left: { key: 'hellSpearDamage', label: 'Dano da Lança Infernal', isPercent: false }, right: { key: 'expBonus', label: 'EXP Adquirido', isPercent: true } },
+    { left: { key: 'contaminationResist', label: 'Resistência a Contaminação', isPercent: true }, right: { key: 'gpBonus', label: 'GP Adquirido', isPercent: true } },
+    { left: { key: 'backAttackDmg', label: 'Dano de Ataque pelas Costas', isPercent: true }, right: { key: 'hpDrain', label: 'Absorção de HP', isPercent: false } },
+    { left: { key: 'mpDrain', label: 'Absorção de MP/AP', isPercent: false }, right: { key: 'normalSkillDmg', label: 'Dano de Habilidade Normal', isPercent: true } },
+    { left: { key: 'awakeningSkillDmg', label: 'Dano de Habilidade de Despertar', isPercent: true }, right: { key: 'polarize', label: 'Dano ao Atacar/Ser Atacado', isPercent: true } },
+    { left: { key: 'bossDmg', label: 'Dano Causado a Chefes', isPercent: true }, right: { key: 'bossDmgReduction', label: 'Redução de Dano de Chefes', isPercent: true } },
+    { left: { key: 'petMpRecovery', label: 'Recuperação de MP de Mascote', isPercent: true }, right: { key: 'moveSpeed', label: 'Aumento de Velocidade de Movimento', isPercent: true } },
+    { left: { key: 'allSkillDmg', label: 'Dano de Todas as Habilidades', isPercent: true }, right: { key: 'mp1Dmg', label: 'Dano de Habilidade de 1ª Barra', isPercent: true } },
+    { left: { key: 'mp2Dmg', label: 'Dano de Habilidade de 2ª Barra', isPercent: true }, right: { key: 'mp3Dmg', label: 'Dano de Habilidade de 3ª Barra', isPercent: true } },
+    { left: { key: 'mp4Dmg', label: 'Dano de Habilidade de 4ª Barra', isPercent: true }, right: { key: 'mpCostReduction', label: 'Redução do Custo de MP/AP de Habilidade', isPercent: true } },
+    { left: { key: 'mp1Cost', label: 'Red. de Custo de MP/AP de Hab. de 1ª Barra', isPercent: true }, right: { key: 'mp2Cost', label: 'Red. de Custo de MP/AP de Hab. de 2ª Barra', isPercent: true } },
+    { left: { key: 'mp3Cost', label: 'Red. de Custo de MP/AP de Hab. de 3ª Barra', isPercent: true }, right: { key: 'mp4Cost', label: 'Red. de Custo de MP/AP de Hab. de 4ª Barra', isPercent: true } },
+    { left: { key: 'generalCD', label: 'Redução do Tempo de Espera de Habilidade', isPercent: true }, right: { key: 'mp1CD', label: 'Red. de Tempo de Espera de Hab. de 1ª Barra', isPercent: true } },
+    { left: { key: 'mp2CD', label: 'Red. de Tempo de Espera de Hab. de 2ª Barra', isPercent: true }, right: { key: 'mp3CD', label: 'Red. de Tempo de Espera de Hab. de 3ª Barra', isPercent: true } },
+    { left: { key: 'mp4CD', label: 'Red. de Tempo de Espera de Hab. de 4ª Barra', isPercent: true }, right: null },
   ];
+
+  const statMetaList = statRows.flatMap((r) => (r.right ? [r.left, r.right] : [r.left]));
 
   // Fundo atmosférico com glow suave derivado da cor do personagem
   const stageBackgroundStyle = {
@@ -1044,6 +1118,24 @@ export function CharactersTab({
 
             <button
               type="button"
+              onClick={handleToggleSimulation}
+              title={
+                isSimulating
+                  ? 'Sair do Modo Simulação sem salvar'
+                  : 'Testar trocas de equipamentos, visual, runas, despertar e chase sem alterar sua build real'
+              }
+              className={`px-3 py-1.5 rounded-lg text-sm font-semibold border transition-colors inline-flex items-center gap-1.5 ${
+                isSimulating
+                  ? 'bg-fuchsia-600/30 text-fuchsia-100 border-fuchsia-400/70 shadow-sm shadow-fuchsia-600/30'
+                  : 'bg-zinc-950 text-fuchsia-200 border-fuchsia-500/40 hover:bg-fuchsia-500/15 hover:border-fuchsia-400/70'
+              }`}
+            >
+              <span>🧪</span>
+              <span>{isSimulating ? 'Simulando' : 'Simular'}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => toggleCharacterFavorite(selectedChar.id)}
               title={charState.favorite ? 'Remover dos favoritos' : 'Marcar como favorito'}
               className={`px-3 py-1.5 rounded-lg text-sm font-semibold border transition-colors ${
@@ -1057,9 +1149,22 @@ export function CharactersTab({
           </div>
         </div>
 
+        {isSimulating && (
+          <SimulatorBanner
+            characterName={selectedChar.name}
+            snapshotStats={snapshotStats}
+            simulatedStats={stats}
+            statMetaList={statMetaList}
+            onApply={handleApplySimulation}
+            onDiscard={handleDiscardSimulation}
+          />
+        )}
+
         {/* ÁREA DE EQUIPAMENTOS + SHOWCASE COM GLOW DO PERSONAGEM */}
         <div
-          className={`rounded-2xl border border-zinc-800/90 bg-[#0b0f1b] shadow-xl shadow-black/30 ${
+          className={`rounded-2xl border bg-[#0b0f1b] shadow-xl shadow-black/30 ${
+            isSimulating ? 'border-fuchsia-500/55' : 'border-zinc-800/90'
+          } ${
             activeSubTab === 'equipment' || activeSubTab === 'visual'
               ? 'overflow-visible'
               : 'overflow-hidden'
@@ -1573,6 +1678,9 @@ export function CharactersTab({
                 <span className="px-2.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-400/50 font-black text-sm text-amber-300 tracking-wide">
                   {stats.rank}
                 </span>
+                <span className="hidden sm:inline text-[11px] text-zinc-500">
+                  • Clique em um atributo para ver o Raio-X
+                </span>
               </div>
               {(equipmentSetEffects.activeSets.some((s) => s.activeTiers.length > 0) ||
                 visualSetEffects.activeSets.some((s) => s.activeTiers.length > 0)) && (
@@ -1622,35 +1730,77 @@ export function CharactersTab({
                 </span>
               </div>
 
-              {/* GRID DE ATRIBUTOS 2 COLUNAS (41 STATUS DO JOGO) */}
+              {breakdownStat && (
+                <StatBreakdownPanel
+                  statKey={breakdownStat.key}
+                  statLabel={breakdownStat.label}
+                  isPercent={breakdownStat.isPercent}
+                  totalValue={stats[breakdownStat.key]}
+                  sources={statSources}
+                  onClose={() => setBreakdownStat(null)}
+                />
+              )}
+
+              {/* GRID DE ATRIBUTOS 2 COLUNAS (41 STATUS DO JOGO — CLICÁVEL PARA RAIO-X) */}
               <div className="max-h-80 overflow-y-auto rounded-xl border border-zinc-800/80 bg-[#090d16]/75 divide-y divide-zinc-800/60">
-                {statRows.map((row) => (
-                  <div
-                    key={row.leftLabel}
-                    className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-zinc-800/60 text-sm"
-                  >
-                    <div className="flex items-center justify-between px-3.5 py-2 gap-2">
-                      <span className="text-zinc-300 truncate" title={row.leftLabel}>
-                        {row.leftLabel}
-                      </span>
-                      <span className="font-mono font-semibold text-zinc-100 shrink-0">
-                        {row.leftVal}
-                      </span>
+                {statRows.map((row) => {
+                  const renderCell = (cell) => {
+                    if (!cell) return <div className="hidden sm:block" />;
+                    const val = Number(stats[cell.key]) || 0;
+                    const formatted = cell.isPercent ? fmtPct(val) : fmtNum(val);
+                    const isSelected = breakdownStat?.key === cell.key;
+                    const snapVal = snapshotStats ? Number(snapshotStats[cell.key]) || 0 : val;
+                    const diff = isSimulating ? val - snapVal : 0;
+                    const hasDiff = Math.abs(diff) > 0.005;
+
+                    return (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setBreakdownStat((prev) => (prev?.key === cell.key ? null : cell))
+                        }
+                        title={`Ver Raio-X de ${cell.label}`}
+                        className={`w-full flex items-center justify-between px-3.5 py-2 gap-2 text-left transition-colors ${
+                          isSelected
+                            ? 'bg-indigo-500/20 text-white'
+                            : 'hover:bg-zinc-800/50'
+                        }`}
+                      >
+                        <span className="text-zinc-300 truncate flex items-center gap-1.5">
+                          <span className="truncate">{cell.label}</span>
+                        </span>
+                        <span className="flex items-center gap-1.5 shrink-0 font-mono font-semibold">
+                          {hasDiff && (
+                            <span
+                              className={`text-[11px] font-bold ${
+                                diff > 0 ? 'text-emerald-300' : 'text-rose-300'
+                              }`}
+                            >
+                              ({diff > 0 ? '+' : ''}
+                              {cell.isPercent
+                                ? `${diff.toFixed(2)}%`
+                                : Math.round(diff).toLocaleString('pt-BR')}
+                              )
+                            </span>
+                          )}
+                          <span className={isSelected ? 'text-amber-300' : 'text-zinc-100'}>
+                            {formatted}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  };
+
+                  return (
+                    <div
+                      key={row.left.key}
+                      className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-zinc-800/60 text-sm"
+                    >
+                      {renderCell(row.left)}
+                      {renderCell(row.right)}
                     </div>
-                    {row.rightLabel ? (
-                      <div className="flex items-center justify-between px-3.5 py-2 gap-2">
-                        <span className="text-zinc-300 truncate" title={row.rightLabel}>
-                          {row.rightLabel}
-                        </span>
-                        <span className="font-mono font-semibold text-zinc-100 shrink-0">
-                          {row.rightVal}
-                        </span>
-                      </div>
-                    ) : (
-                      <div className="hidden sm:block" />
-                    )}
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           </div>
