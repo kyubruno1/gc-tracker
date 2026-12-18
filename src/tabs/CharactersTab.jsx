@@ -44,6 +44,7 @@ import {
   calculateCharacterStats,
   calculateCharacterStatsBreakdown,
 } from '../utils/calculations';
+import { exportCharacterCardPng } from '../utils/exportCharacterCard';
 
 const EquipmentCustomizeModal = lazy(() =>
   import('../components/modals/EquipmentCustomizeModal').then((m) => ({
@@ -93,6 +94,8 @@ export function CharactersTab({
   const [presetMenuOpen, setPresetMenuOpen] = useState(false);
   const [presetKeepEquipped, setPresetKeepEquipped] = useState(true);
   const [bulkMenuOpen, setBulkMenuOpen] = useState(false);
+  const [copyMenuOpen, setCopyMenuOpen] = useState(false);
+  const [cardFeedback, setCardFeedback] = useState(false);
   const [sidebarSortByAt, setSidebarSortByAt] = useState(false);
   const [simState, setSimState] = useState(null);
   const [breakdownStat, setBreakdownStat] = useState(null);
@@ -115,15 +118,16 @@ export function CharactersTab({
   useEffect(() => {
     setPresetMenuOpen(false);
     setBulkMenuOpen(false);
+    setCopyMenuOpen(false);
   }, [selectedCharId, activeSubTab]);
 
   useEffect(() => {
     setSimState((prev) => (prev && prev.charId !== selectedCharId ? null : prev));
   }, [selectedCharId]);
 
-  // Pré-calcula os status de todos os personagens exibidos (evita recálculo em dobro e suporta ordenação por AT)
+  // Pré-calcula os status de todos os personagens exibidos (fixa ★ Mains no topo, respeitando Ordem ou Maior AT)
   const sidebarEntries = useMemo(() => {
-    const list = filteredCharacters.map((char) => {
+    const list = filteredCharacters.map((char, idx) => {
       const st = saveData.characters[char.id];
       const charStats = calculateCharacterStats(
         st,
@@ -131,12 +135,16 @@ export function CharactersTab({
         saveData.accountCollections,
         saveData.characters
       );
-      return { char, st, charStats };
+      return { char, st, charStats, idx };
     });
-    if (sidebarSortByAt) {
-      return [...list].sort((a, b) => b.charStats.totalAttack - a.charStats.totalAttack);
-    }
-    return list;
+    return [...list].sort((a, b) => {
+      const favDiff = (b.st?.favorite ? 1 : 0) - (a.st?.favorite ? 1 : 0);
+      if (favDiff !== 0) return favDiff;
+      if (sidebarSortByAt) {
+        return b.charStats.totalAttack - a.charStats.totalAttack;
+      }
+      return a.idx - b.idx;
+    });
   }, [filteredCharacters, saveData.characters, saveData.accountCollections, sidebarSortByAt]);
 
   const selectedChar =
@@ -555,6 +563,73 @@ export function CharactersTab({
     setBulkMenuOpen(false);
   };
 
+  const handleCopyVisualFrom = (sourceCharId) => {
+    const sourceState = saveData.characters[sourceCharId];
+    if (!sourceState?.visual) return;
+    updateCharacter(selectedChar.id, (prev) => {
+      const nextVisual = {};
+      for (const [slotKey, item] of Object.entries(sourceState.visual)) {
+        if (slotKey === 'arma2' || slotKey === 'arma3' || slotKey === 'arma4') continue;
+        nextVisual[slotKey] = item ? JSON.parse(JSON.stringify(item)) : null;
+      }
+      return { ...prev, visual: nextVisual };
+    });
+    setCopyMenuOpen(false);
+  };
+
+  const handleCopyRunesFrom = (sourceCharId) => {
+    const sourceState = saveData.characters[sourceCharId];
+    if (!Array.isArray(sourceState?.runeItems)) return;
+    updateCharacter(selectedChar.id, (prev) => ({
+      ...prev,
+      runeItems: sourceState.runeItems.map((r) => (r ? JSON.parse(JSON.stringify(r)) : null)),
+      wrathRunes: Array.isArray(sourceState.wrathRunes)
+        ? [...sourceState.wrathRunes]
+        : [false, false, false, false, false],
+    }));
+    setCopyMenuOpen(false);
+  };
+
+  const handleClearAllRunes = () => {
+    updateCharacter(selectedChar.id, (prev) => ({
+      ...prev,
+      runeItems: [null, null, null, null, null],
+      wrathRunes: [false, false, false, false, false],
+    }));
+  };
+
+  const handleExportCard = async () => {
+    const ok = await exportCharacterCardPng({ char: selectedChar, charState, stats });
+    if (ok) {
+      setCardFeedback(true);
+      setTimeout(() => setCardFeedback(false), 1800);
+    }
+  };
+
+  const copyableVisualCharacters = sidebarEntries
+    .filter(({ char, st }) => {
+      if (char.id === selectedChar.id || !st?.visual) return false;
+      return Object.entries(st.visual).some(
+        ([k, v]) => v && k !== 'arma2' && k !== 'arma3' && k !== 'arma4'
+      );
+    })
+    .map(({ char, st }) => ({
+      char,
+      count: Object.entries(st.visual).filter(
+        ([k, v]) => v && k !== 'arma2' && k !== 'arma3' && k !== 'arma4'
+      ).length,
+    }));
+
+  const copyableRuneCharacters = sidebarEntries
+    .filter(({ char, st }) => {
+      if (char.id === selectedChar.id || !Array.isArray(st?.runeItems)) return false;
+      return st.runeItems.some(Boolean);
+    })
+    .map(({ char, st }) => ({
+      char,
+      count: st.runeItems.filter(Boolean).length,
+    }));
+
   const openPicker = (category, slotKey, slotLabel, currentItem, runeIndex = null) => {
     setPickerState({ category, slotKey, slotLabel, currentItem, runeIndex });
   };
@@ -751,12 +826,11 @@ export function CharactersTab({
         <div className="flex lg:flex-col gap-1.5 p-2 overflow-x-auto lg:overflow-x-visible lg:max-h-[76vh] lg:overflow-y-auto">
           {sidebarEntries.map(({ char, st, charStats }) => {
             const isSelected = char.id === selectedChar.id;
+            const isFav = Boolean(st?.favorite);
 
             return (
-              <button
+              <div
                 key={char.id}
-                type="button"
-                onClick={() => setSelectedCharId(char.id)}
                 style={
                   isSelected
                     ? {
@@ -765,28 +839,46 @@ export function CharactersTab({
                       }
                     : undefined
                 }
-                className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border text-left transition-all shrink-0 lg:shrink lg:w-full ${
+                className={`flex items-center justify-between gap-1 px-2 py-1.5 rounded-xl border transition-all shrink-0 lg:shrink lg:w-full ${
                   isSelected
                     ? 'text-white shadow-sm'
-                    : 'bg-zinc-950/60 border-zinc-800/80 text-zinc-300 hover:bg-zinc-900 hover:border-zinc-700'
+                    : isFav
+                      ? 'bg-amber-950/15 border-amber-500/30 text-zinc-200 hover:bg-zinc-900 hover:border-amber-400/50'
+                      : 'bg-zinc-950/60 border-zinc-800/80 text-zinc-300 hover:bg-zinc-900 hover:border-zinc-700'
                 }`}
               >
-                <div className="flex items-center gap-2.5 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => setSelectedCharId(char.id)}
+                  className="flex items-center gap-2.5 min-w-0 flex-1 text-left"
+                >
                   <CharacterAvatar char={char} compact />
                   <div className="min-w-0">
-                    <div className="text-sm font-semibold truncate flex items-center gap-1">
-                      <span>{char.name}</span>
-                      {st?.favorite && <span className="text-amber-300 text-xs">★</span>}
-                    </div>
+                    <div className="text-sm font-semibold truncate">{char.name}</div>
                     <div className="text-xs font-mono text-zinc-400">
                       AT: {charStats.totalAttack.toLocaleString('pt-BR')}
                     </div>
                   </div>
+                </button>
+                <div className="flex items-center gap-1 shrink-0">
+                  <span className="hidden sm:inline-block text-xs font-mono px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-300">
+                    {charStats.equippedCount} eq.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => toggleCharacterFavorite(char.id)}
+                    title={isFav ? 'Desafixar dos Mains' : 'Fixar como Main no topo'}
+                    aria-label={isFav ? `Desafixar ${char.name}` : `Fixar ${char.name} no topo`}
+                    className={`w-6 h-6 rounded-md flex items-center justify-center text-sm transition-colors ${
+                      isFav
+                        ? 'text-amber-300 hover:bg-amber-500/20'
+                        : 'text-zinc-600 hover:text-amber-300 hover:bg-zinc-800/80'
+                    }`}
+                  >
+                    {isFav ? '★' : '☆'}
+                  </button>
                 </div>
-                <span className="hidden sm:inline-block text-xs font-mono px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-300 shrink-0">
-                  {charStats.equippedCount} eq.
-                </span>
-              </button>
+              </div>
             );
           })}
         </div>
@@ -1106,6 +1198,66 @@ export function CharactersTab({
                     </>
                   )}
                 </div>
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPresetMenuOpen(false);
+                      setCopyMenuOpen((o) => !o);
+                    }}
+                    className={`px-3 py-1.5 rounded-lg text-sm font-semibold border transition-colors inline-flex items-center gap-1.5 ${
+                      copyMenuOpen
+                        ? 'bg-sky-500/20 text-sky-100 border-sky-400/60'
+                        : 'bg-zinc-950 text-zinc-200 border-zinc-800 hover:border-sky-500/50 hover:text-white'
+                    }`}
+                  >
+                    <span>Copiar Visual</span>
+                    <span className="text-[10px] opacity-80">{copyMenuOpen ? '▲' : '▼'}</span>
+                  </button>
+
+                  {copyMenuOpen && (
+                    <>
+                      <div
+                        className="fixed inset-0 z-30"
+                        onClick={() => setCopyMenuOpen(false)}
+                      />
+                      <div className="absolute right-0 mt-2 w-72 z-40 rounded-xl border border-sky-500/35 bg-[#0e1424] shadow-2xl shadow-black/70 overflow-hidden">
+                        <div className="px-3.5 py-2.5 bg-[#0a0f1d] border-b border-zinc-800">
+                          <div className="text-xs font-bold uppercase tracking-wider text-sky-300">
+                            Copiar Visual de outro personagem
+                          </div>
+                        </div>
+                        <div className="p-2 max-h-64 overflow-y-auto space-y-1">
+                          {copyableVisualCharacters.length === 0 ? (
+                            <div className="text-xs text-zinc-500 px-2 py-3 text-center">
+                              Nenhum outro personagem com visual equipado.
+                            </div>
+                          ) : (
+                            copyableVisualCharacters.map(({ char, count }) => (
+                              <button
+                                key={char.id}
+                                type="button"
+                                onClick={() => handleCopyVisualFrom(char.id)}
+                                className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border border-zinc-800/80 bg-zinc-950/75 hover:bg-zinc-900 hover:border-sky-500/50 transition-colors text-left"
+                              >
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <CharacterAvatar char={char} compact />
+                                  <span className="text-sm font-semibold text-zinc-100 truncate">
+                                    {char.name}
+                                  </span>
+                                </div>
+                                <span className="text-[11px] font-mono text-sky-300 shrink-0">
+                                  {count}p
+                                </span>
+                              </button>
+                            ))
+                          )}
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+
                 <button
                   type="button"
                   onClick={handleClearAllVisual}
@@ -1115,6 +1267,85 @@ export function CharactersTab({
                 </button>
               </>
             )}
+
+            {activeSubTab === 'runes' && (
+              <>
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setCopyMenuOpen((o) => !o)}
+                    className={`px-3 py-1.5 rounded-lg text-sm font-semibold border transition-colors inline-flex items-center gap-1.5 ${
+                      copyMenuOpen
+                        ? 'bg-violet-500/25 text-violet-100 border-violet-400/60'
+                        : 'bg-zinc-950 text-zinc-200 border-zinc-800 hover:border-violet-500/50 hover:text-white'
+                    }`}
+                  >
+                    <span>Copiar Runas</span>
+                    <span className="text-[10px] opacity-80">{copyMenuOpen ? '▲' : '▼'}</span>
+                  </button>
+
+                  {copyMenuOpen && (
+                    <>
+                      <div
+                        className="fixed inset-0 z-30"
+                        onClick={() => setCopyMenuOpen(false)}
+                      />
+                      <div className="absolute right-0 mt-2 w-72 z-40 rounded-xl border border-violet-500/35 bg-[#0e1424] shadow-2xl shadow-black/70 overflow-hidden">
+                        <div className="px-3.5 py-2.5 bg-[#0a0f1d] border-b border-zinc-800">
+                          <div className="text-xs font-bold uppercase tracking-wider text-violet-300">
+                            Copiar Runas de outro personagem
+                          </div>
+                        </div>
+                        <div className="p-2 max-h-64 overflow-y-auto space-y-1">
+                          {copyableRuneCharacters.length === 0 ? (
+                            <div className="text-xs text-zinc-500 px-2 py-3 text-center">
+                              Nenhum outro personagem com runas equipadas.
+                            </div>
+                          ) : (
+                            copyableRuneCharacters.map(({ char, count }) => (
+                              <button
+                                key={char.id}
+                                type="button"
+                                onClick={() => handleCopyRunesFrom(char.id)}
+                                className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border border-zinc-800/80 bg-zinc-950/75 hover:bg-zinc-900 hover:border-violet-500/50 transition-colors text-left"
+                              >
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <CharacterAvatar char={char} compact />
+                                  <span className="text-sm font-semibold text-zinc-100 truncate">
+                                    {char.name}
+                                  </span>
+                                </div>
+                                <span className="text-[11px] font-mono text-violet-300 shrink-0">
+                                  {count}/5
+                                </span>
+                              </button>
+                            ))
+                          )}
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleClearAllRunes}
+                  className="px-3 py-1.5 rounded-lg text-sm font-semibold border border-rose-500/35 bg-rose-950/30 hover:bg-rose-600/25 text-rose-200 transition-colors"
+                >
+                  Desequipar Runas
+                </button>
+              </>
+            )}
+
+            <button
+              type="button"
+              onClick={handleExportCard}
+              title="Gerar e baixar um Card PNG estilizado deste personagem (pronto para Discord)"
+              className="px-3 py-1.5 rounded-lg text-sm font-semibold border border-sky-500/40 bg-zinc-950 hover:bg-sky-500/15 hover:border-sky-400/70 text-sky-200 transition-colors inline-flex items-center gap-1.5"
+            >
+              <span>📸</span>
+              <span>{cardFeedback ? '✓ Card salvo!' : 'Gerar Card'}</span>
+            </button>
 
             <button
               type="button"
