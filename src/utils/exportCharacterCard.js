@@ -1,3 +1,4 @@
+import { readStyle, signature } from './shareImages';
 import { calculateEquipmentSetEffects } from '../constants/equipmentSystem';
 import { calculateRuneSetEffects } from '../constants/runeCatalog';
 import { calculateVisualSetEffects, resolveVisualImageSrc } from '../constants/visualCatalog';
@@ -99,7 +100,7 @@ function hexToRgba(hex, alpha) {
 /**
  * Gera e faz download de um Card PNG (1200x680) estilizado do personagem, pronto para Discord.
  */
-export async function exportCharacterCardPng({ char, charState, stats, variant = 'stats', portrait = 'art' }) {
+export async function renderCharacterCard({ char, charState, stats, variant = 'stats', portrait = 'art' }) {
   if (!char || !stats) return false;
 
   const W = 1200;
@@ -110,12 +111,15 @@ export async function exportCharacterCardPng({ char, charState, stats, variant =
   const ctx = canvas.getContext('2d');
   if (!ctx) return false;
 
-  const accent = char.bgHex || '#6366f1';
+  const style = readStyle();
+  const accent = style.characterColor ? char.bgHex || style.accent : style.accent;
 
   // Fundo escuro + glow atmosférico da cor do personagem
-  ctx.fillStyle = '#090d16';
+  ctx.fillStyle = style.background;
   ctx.fillRect(0, 0, W, H);
 
+  ctx.fillStyle = 'rgba(3, 7, 18, 0.52)';
+  ctx.fillRect(0, 0, W, H);
   const glow = ctx.createRadialGradient(230, 340, 30, 230, 340, 420);
   glow.addColorStop(0, hexToRgba(accent, 0.34));
   glow.addColorStop(0.5, hexToRgba(accent, 0.12));
@@ -313,16 +317,12 @@ export async function exportCharacterCardPng({ char, charState, stats, variant =
   }
 
   // Rodapé
-  ctx.fillStyle = '#71717a';
+  ctx.fillStyle = '#cbd5e1';
   ctx.font = '600 13px system-ui, -apple-system, sans-serif';
-  ctx.fillText('Grand Chase Classic • GC Tracker', rx, H - 36);
+  ctx.fillText((signature(style) || 'Grand Chase Classic') + ' • GC Tracker', rx, H - 36, rw - 105);
   ctx.textAlign = 'right';
   ctx.fillText(new Date().toLocaleDateString('pt-BR'), rx + rw, H - 36);
   ctx.textAlign = 'left';
 
-  const link = document.createElement('a');
-  link.download = variant === 'items' ? `${char.id}-equipamentos.png` : `${char.id}-card.png`;
-  link.href = canvas.toDataURL('image/png');
-  link.click();
-  return true;
+  return canvas;
 }

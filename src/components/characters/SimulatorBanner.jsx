@@ -1,3 +1,5 @@
+import { PngButton } from '../ShareImages';
+import { comparisonImage } from '../../utils/shareImages';
 import React from 'react';
 
 export function SimulatorBanner({
@@ -67,7 +69,11 @@ export function SimulatorBanner({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <PngButton name="antes-e-depois" renderImage={() => comparisonImage(
+            { label: characterName + ' · Antes', stats: snapshotStats },
+            { label: characterName + ' · Depois', stats: simulatedStats }
+          )}>Antes e depois em PNG</PngButton>
           <button
             type="button"
             onClick={onDiscard}

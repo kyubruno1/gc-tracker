@@ -1,3 +1,4 @@
+import { PngButton } from '../components/ShareImages';
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { AwakeningTreePanel } from '../components/characters/AwakeningTreePanel';
 import { ChaseLevelPanel } from '../components/characters/ChaseLevelPanel';
@@ -50,7 +51,7 @@ import {
   calculateCharacterStats,
   calculateCharacterStatsBreakdown,
 } from '../utils/calculations';
-import { exportCharacterCardPng } from '../utils/exportCharacterCard';
+import { renderCharacterCard } from '../utils/exportCharacterCard';
 
 function PetSlotThumb({ pet }) {
   const [imgErr, setImgErr] = useState(false);
@@ -115,6 +116,7 @@ export function CharactersTab({
   saveData,
   updateCharacter: commitCharacterUpdate,
   toggleCharacterFavorite,
+  incoming, onDismissIncoming,
   focusCharId,
   onCharacterChange,
   onUpdateChaseAccount,
@@ -137,12 +139,13 @@ export function CharactersTab({
   const [presetKeepEquipped, setPresetKeepEquipped] = useState(true);
   const [bulkMenuOpen, setBulkMenuOpen] = useState(false);
   const [copyMenuOpen, setCopyMenuOpen] = useState(false);
-  const [cardFeedback, setCardFeedback] = useState(false);
   const [sidebarSortByAt, setSidebarSortByAt] = useState(false);
   const [simState, setSimState] = useState(null);
   const [breakdownStat, setBreakdownStat] = useState(null);
   const [upgradePlannerOpen, setUpgradePlannerOpen] = useState(false);
-  const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [sharing, setShareModalOpen] = useState(false);
+  const receivedCode = incoming?.characterId === selectedCharId ? incoming.code : '';
+  const shareModalOpen = sharing || Boolean(receivedCode);
   const [compareModalOpen, setCompareModalOpen] = useState(false);
   const [profileCopyFeedback, setProfileCopyFeedback] = useState(false);
 
@@ -790,13 +793,6 @@ export function CharactersTab({
     }), true);
   };
 
-  const handleExportCard = async (variant) => {
-    const ok = await exportCharacterCardPng({ char: selectedChar, charState, stats, variant, portrait: ui.png });
-    if (ok) {
-      setCardFeedback(variant);
-      setTimeout(() => setCardFeedback(false), 1800);
-    }
-  };
 
   const copyableVisualCharacters = sidebarEntries
     .filter(({ char, st }) => {
@@ -1635,16 +1631,13 @@ export function CharactersTab({
                 ['stats', 'Status', 'Baixar imagem com os atributos'],
                 ['items', 'Itens', 'Baixar imagem com equipamentos e visuais'],
               ].map(([variant, label, title]) => (
-                <button
-                  key={variant}
-                  type="button"
-                  onClick={() => handleExportCard(variant)}
-                  title={title}
-                  aria-label={title}
-                  className="px-3 py-1.5 text-sm font-semibold text-sky-200 hover:bg-sky-500/15 transition-colors"
-                >
-                  {cardFeedback === variant ? '✓ Salvo!' : `📸 ${label}`}
-                </button>
+                <PngButton key={variant}
+                  filename={selectedChar.id + (variant === 'items' ? '-equipamentos.png' : '-card.png')}
+                  renderImage={() => renderCharacterCard({ char: selectedChar, charState, stats, variant, portrait: ui.png })}
+                  title={title} aria-label={title}
+                  className="px-3 py-1.5 text-sm font-semibold text-sky-200 hover:bg-sky-500/15 transition-colors">
+                  📸 {label}
+                </PngButton>
               ))}
             </div>
 
@@ -2485,7 +2478,8 @@ export function CharactersTab({
         {shareModalOpen && (
           <BuildShareModal
             open={shareModalOpen}
-            onClose={() => setShareModalOpen(false)}
+            initialCode={receivedCode}
+            onClose={() => { setShareModalOpen(false); onDismissIncoming(); }}
             character={selectedChar}
             charState={charState}
             onSimulateImportedBuild={handleSimulateImportedBuild}

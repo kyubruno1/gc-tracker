@@ -1,3 +1,5 @@
+import { PngButton } from '../components/ShareImages';
+import { historyImage } from '../utils/shareImages';
 import React, { useMemo, useState } from 'react';
 import { CharacterAvatar } from '../components/ui/CharacterAvatar';
 import { attackRanking, currentAttack, monthStart } from '../utils/attackHistory';
@@ -28,6 +30,7 @@ function AttackChart({ history, row }) {
     <div className="mt-4">
       <div className="flex justify-between items-center gap-2 text-xs text-zinc-400">
         <span>{active.label} · <strong className="font-mono text-indigo-200">{number(active.value)} AT</strong></span>
+        <PngButton name={row.char.id + '-evolucao-at'} renderImage={() => historyImage(row.char, points)}>Gráfico em PNG</PngButton>
         {records.length > 12 && (
           <button type="button" className="text-indigo-300 hover:underline"
             onClick={() => { setExpanded(!expanded); setFocus(null); }}>

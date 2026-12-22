@@ -1,3 +1,5 @@
+import { PngButton } from '../components/ShareImages';
+import { rankingImage } from '../utils/shareImages';
 import React, { useMemo, useState } from 'react';
 import { CharacterAvatar } from '../components/ui/CharacterAvatar';
 import { HERO_COLLECTION_CATALOG } from '../constants/heroCollectionCatalog';
@@ -194,6 +196,7 @@ export function AccountOverviewTab({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
+            <PngButton name="ranking-at" renderImage={() => rankingImage(sortedRows)}>Ranking em PNG</PngButton>
             <span className="text-[11px] text-zinc-400 font-semibold mr-1">Ordenar por:</span>
             {SORT_OPTIONS.map((opt) => (
               <button

@@ -1,3 +1,5 @@
+import { PngButton } from '../ShareImages';
+import { comparisonImage, COMPARE_STATS } from '../../utils/shareImages';
 import React, { useEffect, useMemo, useState } from 'react';
 import { CHARACTERS } from '../../constants/characters';
 import {
@@ -10,20 +12,6 @@ import { calculateVisualSetEffects } from '../../constants/visualCatalog';
 import { calculateCharacterStats } from '../../utils/calculations';
 import { CharacterAvatar } from '../ui/CharacterAvatar';
 
-const COMPARE_STATS = [
-  { key: 'totalAttack', label: 'Ataque Total', isPercent: false, highlight: true },
-  { key: 'attack', label: 'Ataque', isPercent: false },
-  { key: 'specialAttack', label: 'Ataque Especial', isPercent: false },
-  { key: 'critChance', label: 'Acerto Crítico', isPercent: true },
-  { key: 'critDamage', label: 'Dano Crítico', isPercent: true },
-  { key: 'mpRecovery', label: 'Recuperação de MP/AP', isPercent: true },
-  { key: 'defense', label: 'Defesa', isPercent: false },
-  { key: 'hp', label: 'HP', isPercent: false },
-  { key: 'contaminationResist', label: 'Resistência a Contaminação', isPercent: true },
-  { key: 'backAttackDmg', label: 'Dano de Ataque pelas Costas', isPercent: true },
-  { key: 'bossDmg', label: 'Dano em Chefes', isPercent: true },
-  { key: 'allSkillDmg', label: 'Dano de Todas as Habilidades', isPercent: true },
-];
 
 function fmtVal(val, isPercent) {
   const n = Number(val) || 0;
@@ -216,7 +204,7 @@ export function BuildCompareModal({
         className="w-full max-w-4xl max-h-[88vh] rounded-2xl border border-indigo-500/40 bg-[#0d1320] text-zinc-100 shadow-2xl shadow-black/80 overflow-hidden flex flex-col"
       >
         {/* Cabeçalho */}
-        <div className="px-5 py-4 border-b border-zinc-800/90 bg-[#0a0f1c] flex items-center justify-between gap-3">
+        <div className="px-5 py-4 border-b border-zinc-800/90 bg-[#0a0f1c] flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
               <span>⚖️</span>
@@ -226,6 +214,7 @@ export function BuildCompareModal({
               Compare dois personagens da sua conta ou o Perfil 1 vs Perfil 2 do mesmo personagem.
             </p>
           </div>
+          <PngButton name="comparacao" renderImage={() => comparisonImage(leftData, rightData)}>Comparação em PNG</PngButton>
           <button
             type="button"
             onClick={onClose}
