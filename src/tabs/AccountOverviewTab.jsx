@@ -1,5 +1,5 @@
 import { PngButton } from '../components/ShareImages';
-import { rankingImage } from '../utils/shareImages';
+import { overviewImage, rankingImage } from '../utils/shareImages';
 import React, { useMemo, useState } from 'react';
 import { CharacterAvatar } from '../components/ui/CharacterAvatar';
 import { HERO_COLLECTION_CATALOG } from '../constants/heroCollectionCatalog';
@@ -129,7 +129,7 @@ export function AccountOverviewTab({
 
   const cards = [
     {
-      label: 'Semanais da Semana',
+      label: 'Missões semanais',
       value: `${progress.weeklyCompleted}/${progress.totalChars}`,
       pct: Math.round((progress.weeklyCompleted / (progress.totalChars || 1)) * 100),
       barClass: 'bg-emerald-500',
@@ -162,7 +162,10 @@ export function AccountOverviewTab({
 
   return (
     <div className="space-y-4">
-      {/* Progresso Global da Conta */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-bold text-white">Visão geral da conta</h2>
+        <PngButton name="visao-geral" renderImage={() => overviewImage(rows, sortedRows, cards)}>Visão geral em PNG</PngButton>
+      </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
         {cards.map((c) => (
           <div

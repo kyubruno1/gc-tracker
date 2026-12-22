@@ -6,7 +6,7 @@ const card = 'rounded-2xl border border-zinc-800 bg-[#111827] p-5 space-y-3 text
 const control = 'max-w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2';
 const button = 'rounded-lg bg-sky-900 px-3 py-2 font-semibold text-sky-100 hover:bg-sky-800 disabled:opacity-40';
 
-export function BackupTools({ data, backups, downloadJsonData, onRestore, history, onUndo }) {
+export function BackupTools({ data, backups, downloadJsonData, onRestore, history, onUndo, onRedo }) {
   const [id, setId] = useState(CHARACTERS[0].id);
   const [file, setFile] = useState(null);
   const [source, setSource] = useState('');
@@ -67,7 +67,8 @@ export function BackupTools({ data, backups, downloadJsonData, onRestore, histor
     <section className={card}>
       <h2 className="text-base font-bold text-white">Histórico de alterações</h2>
       <p>Até 30 alterações da conta nesta sessão. O histórico é limpo ao recarregar ou registrar uma leitura automática de AT.</p>
-      <button className={button} disabled={!history.length} onClick={onUndo}>Desfazer última alteração</button>
+      <button className={button} disabled={!history.length} onClick={onUndo}>Desfazer última alteração (Ctrl+Z)</button>
+      <button className={button + ' ml-2'} disabled={!onRedo} onClick={onRedo}>Refazer (Ctrl+Y)</button>
       <ol className="max-h-40 overflow-auto divide-y divide-zinc-800">
         {history.map(({ time, label }, i) => <li key={i} className="flex gap-3 py-2">
           <time className="text-zinc-400">{new Date(time).toLocaleTimeString('pt-BR')}</time>{label}

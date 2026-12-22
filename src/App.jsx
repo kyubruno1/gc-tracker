@@ -32,6 +32,7 @@ const AwakeningTab = lazy(() =>
   import('./tabs/AwakeningTab').then((m) => ({ default: m.AwakeningTab }))
 );
 const CHARACTER_FIELDS = {
+  notes: 'notas',
   weekly: 'semanais', favorite: 'favorito', equipment: 'equipamentos', visual: 'visuais',
   title: 'título', pet: 'mascote', awakening: 'despertar', chasePoints: 'Chase',
   runeItems: 'runas', voidSet: 'armadura do Vazio', voidAcc: 'acessórios do Vazio',
@@ -135,6 +136,7 @@ export default function App() {
   }, []);
 
   const latest = useRef(saveData);
+  const [future, setFuture] = useState([]);
   const [history, setHistory] = useState([]);
   const [backupError, setBackupError] = useState(false);
   const recordAutoBackup = useCallback((data, reason) => {
@@ -148,6 +150,7 @@ export default function App() {
     const before = latest.current;
     const next = typeof updater === 'function' ? updater(before) : updater;
     if (next === before) return;
+    setFuture([]);
     if (typeof label === 'function') label = label(before, next);
     if (bulk) recordAutoBackup(before, 'Antes de ' + (label || 'reset semanal'));
     if (label) {
@@ -164,10 +167,21 @@ export default function App() {
   const handleUndoLastAction = () => {
     if (!history.length || latest.current !== saveData) return;
     const { before, label } = history[0];
+    setFuture(items => [{ ...history[0], after: saveData }, ...items]);
     latest.current = before;
     commitData(before);
     setHistory(items => items.slice(1));
     showBanner('Alteração desfeita — ' + label);
+  };
+
+  const handleRedo = () => {
+    if (!future.length || latest.current !== saveData) return;
+    const { after, ...entry } = future[0];
+    latest.current = after;
+    commitData(after);
+    setFuture(items => items.slice(1));
+    setHistory(items => [entry, ...items]);
+    showBanner('Alteração refeita — ' + entry.label);
   };
 
   const { cloudConfig, setCloudConfig, cloudBusy, pushToCloud, pullFromCloud } = useCloudSync({
@@ -206,6 +220,8 @@ export default function App() {
   );
 
   useKeyboardShortcuts({
+    onUndo: handleUndoLastAction,
+    onRedo: handleRedo,
     searchInputRef,
     modals,
     hasActiveFilter,
@@ -793,7 +809,7 @@ export default function App() {
             onTriggerImportJson={() => fileInputRef.current?.click()}
             onRequestWipe={() => setShowWipeConfirm(true)}
             autoBackups={autoBackups}
-            backupTools={{ history, onUndo: handleUndoLastAction, downloadJsonData,
+            backupTools={{ history, onRedo: future.length ? handleRedo : undefined, onUndo: handleUndoLastAction, downloadJsonData,
               onRestore: (raw, char) => {
                 setSaveData(prev => restoreCharacter(prev, raw, char.id), 'restaurar ' + char.name, true);
                 showBanner(char.name + ' restaurado com sucesso.', saveData);

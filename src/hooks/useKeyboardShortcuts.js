@@ -1,7 +1,9 @@
+import { editShortcut } from '../utils/editShortcut';
 import { useEffect } from 'react';
 import { TABS } from '../constants/gameData';
 
 export function useKeyboardShortcuts({
+  onUndo, onRedo,
   searchInputRef,
   modals,
   hasActiveFilter,
@@ -11,6 +13,14 @@ export function useKeyboardShortcuts({
 }) {
   useEffect(() => {
     const onKeyDown = (e) => {
+      const action = editShortcut(e);
+      if (action) {
+        if (modals.some(m => m.open) || document.querySelector('dialog[open], [role="dialog"]')) return;
+        e.preventDefault();
+        if (action === 'undo') onUndo();
+        else onRedo();
+        return;
+      }
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') {
         if (typeof onToggleQuickSearch === 'function') {
           e.preventDefault();
@@ -36,6 +46,7 @@ export function useKeyboardShortcuts({
             return;
           }
         }
+        if (document.querySelector('dialog[open], [role="dialog"]')) return;
         if (hasActiveFilter) {
           clearFilters();
         }
@@ -75,5 +86,5 @@ export function useKeyboardShortcuts({
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [searchInputRef, modals, hasActiveFilter, clearFilters, setActiveTab, onToggleQuickSearch]);
+  }, [searchInputRef, modals, hasActiveFilter, clearFilters, setActiveTab, onToggleQuickSearch, onUndo, onRedo]);
 }
