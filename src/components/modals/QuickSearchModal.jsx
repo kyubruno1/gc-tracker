@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CHARACTERS } from '../../constants/characters';
+import { SETTINGS } from '../../utils/interface';
 import {
   getCardSlotGroupLabel,
   MONSTER_CARDS_CATALOG,
@@ -162,8 +163,12 @@ const NAVIGATION_ITEMS = [
     path: 'Configuração',
     keywords: 'configuracao backup snapshot restaurar json nuvem jsonbin discord resumo',
     tab: 'settings',
-    subTab: null,
+    subTab: 'data',
   },
+  ...Object.entries(SETTINGS).filter(([id]) => id !== 'data').map(([id, name]) => ({
+    id: 'settings_' + id, label: name, path: 'Configuração › ' + name,
+    keywords: 'configuracao ' + name, tab: 'settings', subTab: id,
+  })),
 ];
 
 const CATEGORIES = [
@@ -178,6 +183,7 @@ export function QuickSearchModal({
   open,
   onClose,
   saveData,
+  characters = CHARACTERS,
   onNavigate,
   onSelectCharacter,
 }) {
@@ -238,7 +244,7 @@ export function QuickSearchModal({
     const wantTitles = category === 'all' || category === 'titles';
 
     if (wantChars) {
-      const charMatches = CHARACTERS.map((char) => {
+      const charMatches = characters.map((char) => {
         const charState = saveData?.characters?.[char.id];
         const power = resolveCharacterPower(
           charState,
@@ -294,7 +300,7 @@ export function QuickSearchModal({
     }
 
     return list;
-  }, [query, category, saveData, indexedCards, indexedTitles]);
+  }, [query, category, saveData, indexedCards, indexedTitles, characters]);
 
   useEffect(() => {
     setSelectedIndex(0);

@@ -90,6 +90,7 @@ function buildStateForProfile(baseCharState, profileIdx) {
 }
 
 export function BuildCompareModal({
+  hidden = [],
   open,
   onClose,
   leftChar,
@@ -100,14 +101,14 @@ export function BuildCompareModal({
   const [rightTarget, setRightTarget] = useState('');
 
   const otherChars = useMemo(
-    () => CHARACTERS.filter((c) => c.id !== leftChar?.id),
-    [leftChar?.id]
+    () => CHARACTERS.filter((c) => c.id !== leftChar?.id && !hidden.includes(c.id)),
+    [leftChar?.id, hidden]
   );
 
   useEffect(() => {
     if (!open || !leftChar) return;
     // Default: seleciona o outro personagem com maior AT (ou o primeiro da lista)
-    let bestId = otherChars[0]?.id || '';
+    let bestId = otherChars[0]?.id || otherProfileOptionId;
     let bestAt = -1;
     for (const c of otherChars) {
       const st = charactersState?.[c.id];
@@ -139,7 +140,7 @@ export function BuildCompareModal({
 
   const rightData = useMemo(() => {
     if (!open || !leftChar) return null;
-    if (rightTarget === otherProfileOptionId) {
+    if (!otherChars.length || rightTarget === otherProfileOptionId) {
       const state = buildStateForProfile(leftCharState, otherProfileIdx);
       const stats = calculateCharacterStats(
         state,
@@ -155,7 +156,7 @@ export function BuildCompareModal({
         summary: summarizeBuildGear(state),
       };
     }
-    const targetChar = CHARACTERS.find((c) => c.id === rightTarget) || otherChars[0];
+    const targetChar = otherChars.find((c) => c.id === rightTarget) || otherChars[0];
     if (!targetChar) return null;
     const state = charactersState?.[targetChar.id];
     const stats = calculateCharacterStats(

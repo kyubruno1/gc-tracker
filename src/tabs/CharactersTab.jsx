@@ -13,6 +13,8 @@ import { SimulatorBanner } from '../components/characters/SimulatorBanner';
 import { StatBreakdownPanel } from '../components/characters/StatBreakdownPanel';
 import { EquipmentPickerModal } from '../components/modals/EquipmentPickerModal';
 import { CharacterAvatar } from '../components/ui/CharacterAvatar';
+import { InterfaceContext } from '../components/InterfaceContext';
+import { themeVars } from '../utils/interface';
 import {
   CHARACTER_SUBTABS,
   EQUIPMENT_LEFT_SLOTS,
@@ -114,11 +116,13 @@ export function CharactersTab({
   updateCharacter: commitCharacterUpdate,
   toggleCharacterFavorite,
   focusCharId,
+  onCharacterChange,
   onUpdateChaseAccount,
   onApplyChaseToAll,
   forcedSubTab = null,
 }) {
   const prefs = saveData.equipmentPrefs ?? DEFAULT_EQUIPMENT_PREFS;
+  const ui = React.useContext(InterfaceContext);
   const { critLimit } = prefs;
   const [selectedCharId, setSelectedCharId] = useState(
     () => focusCharId || filteredCharacters[0]?.id || 'elesis'
@@ -787,7 +791,7 @@ export function CharactersTab({
   };
 
   const handleExportCard = async (variant) => {
-    const ok = await exportCharacterCardPng({ char: selectedChar, charState, stats, variant });
+    const ok = await exportCharacterCardPng({ char: selectedChar, charState, stats, variant, portrait: ui.png });
     if (ok) {
       setCardFeedback(variant);
       setTimeout(() => setCardFeedback(false), 1800);
@@ -991,12 +995,12 @@ export function CharactersTab({
   const statMetaList = statRows.flatMap((r) => (r.right ? [r.left, r.right] : [r.left]));
 
   // Fundo atmosférico com glow suave derivado da cor do personagem
-  const stageBackgroundStyle = {
+  const stageBackgroundStyle = !ui.glow ? { background: '#0b0f1b' } : {
     background: `radial-gradient(ellipse 58% 68% at 50% 48%, ${selectedChar.bgHex}2e 0%, ${selectedChar.bgHex}12 38%, #0b0f1b 78%, #090d16 100%)`,
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[276px_1fr] gap-4 items-start">
+    <div style={ui.matchCharacter ? themeVars(selectedChar.bgHex) : undefined} className="grid grid-cols-1 lg:grid-cols-[276px_1fr] gap-4 items-start">
       {/* LISTA DE PERSONAGENS */}
       <aside className="rounded-2xl border border-zinc-800/90 bg-[#111827]/95 shadow-lg shadow-black/20 overflow-hidden">
         <div className="px-3.5 py-2.5 bg-[#0d1320] border-b border-zinc-800 flex items-center justify-between gap-2">
@@ -1047,10 +1051,10 @@ export function CharactersTab({
               >
                 <button
                   type="button"
-                  onClick={() => setSelectedCharId(char.id)}
+                  onClick={() => { setSelectedCharId(char.id); onCharacterChange(char.id); }}
                   className="flex items-center gap-2.5 min-w-0 flex-1 text-left"
                 >
-                  <CharacterAvatar char={char} compact />
+                  <CharacterAvatar char={char} compact location="sidebar" />
                   <div className="min-w-0">
                     <div className="text-sm font-semibold truncate">{char.name}</div>
                     <div className="text-xs font-mono text-zinc-400">
@@ -2485,6 +2489,7 @@ export function CharactersTab({
 
         {compareModalOpen && (
           <BuildCompareModal
+            hidden={ui.hidden}
             open={compareModalOpen}
             onClose={() => setCompareModalOpen(false)}
             leftChar={selectedChar}

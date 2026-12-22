@@ -8,6 +8,7 @@ export function CheckBoxButton({ checked, onChange, disabled = false, title = ''
       onClick={() => !disabled && onChange(!checked)}
       title={title}
       aria-pressed={checked}
+      data-check={checked}
       className={`${compact ? 'w-5 h-5' : 'w-6 h-6'} rounded-md border flex items-center justify-center transition-all select-none mx-auto ${
         disabled
           ? 'opacity-40 cursor-not-allowed bg-zinc-900/60 border-zinc-800'

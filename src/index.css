@@ -4,6 +4,37 @@
   color-scheme: dark;
 }
 
+[data-density] input:is([type=checkbox], [type=range]) {
+  accent-color: var(--color-indigo-500);
+}
+[data-custom-theme] [data-check=true] {
+  background: var(--color-indigo-600);
+  border-color: var(--color-indigo-400);
+  color: white;
+}
+[data-custom-theme] .bg-teal-400.transition-all {
+  background-color: var(--color-indigo-400);
+}
+[data-density=ultra] table :is(td, th) {
+  padding-block: 2px;
+  font-size: 11px;
+}
+[data-density=ultra] td :is(.cursor-grab, input[type=number], select) {
+  padding-block: 1px;
+  font-size: 11px;
+}
+[data-density=ultra] td button[aria-pressed] {
+  width: 17px;
+  height: 17px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gc-float { animation: gc-float 4s ease-in-out infinite; }
+  @keyframes gc-float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+}
+
 /* Custom themed scrollbars (Chromium / Safari / Edge) */
 *::-webkit-scrollbar {
   width: 9px;

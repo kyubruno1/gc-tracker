@@ -172,6 +172,7 @@ function ClassPortrait({ char, slotKey, badgeLabel, active = true }) {
 }
 
 export function CollectionsTab({
+  visibleCharacters = CHARACTERS,
   charactersState,
   accountCollections,
   onUpdateCollections,
@@ -486,7 +487,7 @@ export function CollectionsTab({
             </div>
 
             <div className="p-2.5 grid grid-cols-1 xl:grid-cols-2 gap-2.5 max-h-[68vh] overflow-y-auto">
-              {orderedCharacters.map((char, charIdx) => {
+              {visibleCharacters.map((char, charIdx) => {
                 const level = collections.heroes?.levels?.[char.id] ?? 85;
                 const maxClasses = char.classCount || 4;
                 const classesDone = collections.heroes?.classes?.[char.id] ?? maxClasses;
@@ -760,8 +761,8 @@ export function CollectionsTab({
         const slotProgressMap = collections.visualChase?.slotProgress || {};
         const filteredVisualChars =
           visualCharFilter === 'all'
-            ? orderedCharacters
-            : orderedCharacters.filter((c) => c.id === visualCharFilter);
+            ? visibleCharacters
+            : visibleCharacters.filter((c) => c.id === visualCharFilter);
 
         const visualLevel = collections.visualChase?.collectionLevel ?? 0;
         const ringPct = Math.min(100, Math.round((visualLevel / 125) * 100));
@@ -908,7 +909,7 @@ export function CollectionsTab({
                       className="bg-zinc-950 border border-zinc-700/80 rounded-lg px-2.5 py-1 text-xs text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
                     >
                       <option value="all">Todos os Personagens</option>
-                      {orderedCharacters.map((c) => (
+                      {visibleCharacters.map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.name}
                         </option>

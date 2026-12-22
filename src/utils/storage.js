@@ -1,3 +1,4 @@
+import { readInterface } from './interface';
 import { recordAttack, sanitizeHistory } from './attackHistory';
 import { equipmentPreferences } from '../constants/equipmentSystem';
 import { CHARACTERS, LEGACY_POWER_RANGE_MAP, POWER_RANGES, VOID_AT } from '../constants/characters';
@@ -631,14 +632,9 @@ export function loadCloudConfig() {
 export function loadUiPrefs() {
   try {
     const raw = window.localStorage.getItem(UI_PREFS_KEY);
-    if (!raw) return { compactMode: false, showDashboard: true };
-    const parsed = JSON.parse(raw);
-    return {
-      compactMode: Boolean(parsed.compactMode),
-      showDashboard: parsed.showDashboard === undefined ? true : Boolean(parsed.showDashboard),
-    };
+    return readInterface(JSON.parse(raw));
   } catch {
-    return { compactMode: false, showDashboard: true };
+    return readInterface();
   }
 }
 

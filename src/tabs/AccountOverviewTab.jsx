@@ -19,6 +19,7 @@ const SORT_OPTIONS = [
 ];
 
 export function AccountOverviewTab({
+  hidden = [],
   orderedCharacters,
   charactersState,
   accountCollections,
@@ -39,7 +40,7 @@ export function AccountOverviewTab({
       const voidSetCount = Object.values(st?.voidSet || {}).filter(Boolean).length;
       const voidAccCount = Object.values(st?.voidAcc || {}).filter(Boolean).length;
       const voidPieces = voidSetCount + voidAccCount;
-      const weeklyDone = isWeeklyCompleteForChar(st, weeklyCriteria);
+      const weeklyDone = isWeeklyCompleteForChar(st?.weekly, weeklyCriteria);
       const d1Count = Array.isArray(st?.awakening?.d1Checks)
         ? st.awakening.d1Checks.filter(Boolean).length
         : 0;
@@ -60,7 +61,7 @@ export function AccountOverviewTab({
   }, [orderedCharacters, charactersState, accountCollections, weeklyCriteria]);
 
   const sortedRows = useMemo(() => {
-    const copy = [...rows];
+    const copy = rows.filter(row => !hidden.includes(row.char.id));
     copy.sort((a, b) => {
       if (sortBy === 'name') return a.char.name.localeCompare(b.char.name, 'pt-BR');
       if (sortBy === 'voidPieces') {
@@ -73,10 +74,10 @@ export function AccountOverviewTab({
       return (b.stats.totalAttack || 0) - (a.stats.totalAttack || 0);
     });
     return copy;
-  }, [rows, sortBy]);
+  }, [rows, sortBy, hidden]);
 
   const progress = useMemo(() => {
-    const totalChars = rows.length || 1;
+    const totalChars = rows.length;
     const weeklyCompleted = rows.filter((r) => r.weeklyDone).length;
     const totalVoidPieces = rows.reduce((acc, r) => acc + r.voidPieces, 0);
     const maxVoidPieces = totalChars * 12;
@@ -128,7 +129,7 @@ export function AccountOverviewTab({
     {
       label: 'Semanais da Semana',
       value: `${progress.weeklyCompleted}/${progress.totalChars}`,
-      pct: Math.round((progress.weeklyCompleted / progress.totalChars) * 100),
+      pct: Math.round((progress.weeklyCompleted / (progress.totalChars || 1)) * 100),
       barClass: 'bg-emerald-500',
     },
     {
@@ -152,7 +153,7 @@ export function AccountOverviewTab({
     {
       label: 'Peças do Vazio',
       value: `${progress.totalVoidPieces}/${progress.maxVoidPieces}`,
-      pct: Math.round((progress.totalVoidPieces / progress.maxVoidPieces) * 100),
+      pct: Math.round((progress.totalVoidPieces / (progress.maxVoidPieces || 1)) * 100),
       barClass: 'bg-rose-500',
     },
   ];
@@ -257,7 +258,7 @@ export function AccountOverviewTab({
                     </td>
                     <td className="py-2.5 px-3">
                       <div className="flex items-center gap-2.5 min-w-[140px]">
-                        <CharacterAvatar char={char} compact />
+                        <CharacterAvatar char={char} compact location="ranking" />
                         <div className="min-w-0">
                           <div className="font-bold text-zinc-100 flex items-center gap-1.5">
                             <span className="truncate">{char.name}</span>

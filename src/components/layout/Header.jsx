@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { HEADER_POWER_FILTERS } from '../../constants/characters';
 import { TABS } from '../../constants/gameData';
+import { DENSITIES, THEMES } from '../../utils/interface';
 import { TITLE_ICON_SRC } from '../../constants/storage';
 
 export function Header({
@@ -26,6 +27,7 @@ export function Header({
   activeTab,
   setActiveTab,
   filteredCount,
+  visibleCount,
   onBulkCompleteWeekly,
   onRequestBulkClearWeekly,
   onOpenQuickSearch,
@@ -57,7 +59,7 @@ export function Header({
               Grand Chase Tracker
             </h1>
             <span className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
-              25 Chars
+              {visibleCount} {visibleCount === 1 ? 'personagem' : 'personagens'}
             </span>
           </div>
           <p className="text-xs text-zinc-400 mt-0.5">
@@ -175,15 +177,15 @@ export function Header({
 
             <button
               type="button"
-              onClick={() => setUiPrefs((p) => ({ ...p, compactMode: !p.compactMode }))}
+              onClick={() => setUiPrefs(p => ({ ...p, density: { normal: 'compact', compact: 'ultra', ultra: 'normal' }[p.density] }))}
               title="Alternar densidade das linhas da tabela"
               className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-                uiPrefs.compactMode
+                uiPrefs.density !== 'normal'
                   ? 'bg-indigo-600/25 text-indigo-200 border-indigo-400/50'
                   : 'bg-zinc-950 text-zinc-300 border-zinc-800 hover:border-zinc-700'
               }`}
             >
-              {uiPrefs.compactMode ? 'Densidade: Compacta' : 'Densidade: Confortável'}
+              Densidade: {DENSITIES[uiPrefs.density]}
             </button>
 
             <button
@@ -247,7 +249,7 @@ export function Header({
           {TABS.map((tab, idx) => {
             const tabNumber = idx + 1;
             const active = activeTab === tab.id;
-            const isWeekly = tab.id === 'weekly';
+            const isWeekly = tab.id === 'weekly' && uiPrefs.accent === THEMES.Original;
             const tabClass = active
               ? isWeekly
                 ? 'bg-teal-600/90 text-white border-teal-400/75 shadow-sm shadow-teal-600/30'

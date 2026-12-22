@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { EquipmentHoverTooltip } from './EquipmentHoverTooltip';
+import { InterfaceContext } from '../InterfaceContext';
 import {
   getUiRarityFrameSrc,
   resolveEquipmentImageSrc,
@@ -635,13 +636,14 @@ export function TitleSlotCard({ item, onClick, onClear, charAccent }) {
 }
 
 export function CharacterShowcase({ char, compactHeight = false }) {
+  const ui = React.useContext(InterfaceContext);
   const [srcStage, setSrcStage] = useState(0); // 0: webp, 1: png, 2: avatar, 3: initials
 
   useEffect(() => {
     setSrcStage(0);
-  }, [char.id]);
+  }, [char.id, ui.showcase]);
 
-  const fullArtSrc =
+  const fullArtSrc = ui.showcase === 'avatar' ? null :
     srcStage === 0
       ? `./characters/${char.id}.webp`
       : srcStage === 1
@@ -654,8 +656,7 @@ export function CharacterShowcase({ char, compactHeight = false }) {
         compactHeight ? 'min-h-[240px] sm:min-h-[280px]' : 'min-h-[300px] sm:min-h-[420px]'
       }`}
     >
-      {/* Glow em múltiplas camadas usando a cor do personagem */}
-      <div
+      {ui.glow && ui.showcase !== 'none' && <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 flex items-center justify-center"
       >
@@ -669,29 +670,28 @@ export function CharacterShowcase({ char, compactHeight = false }) {
             background: `radial-gradient(circle, #ffffff66 0%, ${char.bgHex} 60%, transparent 100%)`,
           }}
         />
-      </div>
-
-      {/* Imagem do personagem sem caixa/borda dura (.webp -> .png -> fallback avatar) */}
+      </div>}
+      {ui.showcase !== 'none' && <div className={ui.motion ? 'gc-float' : ''} style={{ scale: ui.scale / 100, opacity: ui.opacity / 100 }}>
       {fullArtSrc ? (
         <img
           src={fullArtSrc}
           alt={char.name}
           onError={() => setSrcStage((s) => s + 1)}
           style={{
-            filter: `drop-shadow(0 0 28px ${char.bgHex}66)`,
+            filter: ui.glow ? `drop-shadow(0 0 28px ${char.bgHex}66)` : undefined,
           }}
           className={`relative z-10 w-auto object-contain select-none transition-all duration-300 ${
             compactHeight ? 'max-h-[240px] sm:max-h-[280px]' : 'max-h-[300px] sm:max-h-[410px]'
           }`}
         />
-      ) : srcStage === 2 ? (
+      ) : srcStage < 3 ? (
         <div className="relative z-10 flex flex-col items-center">
           <img
             src={`./avatars/${char.id}.png`}
             alt={char.name}
             onError={() => setSrcStage(3)}
             style={{
-              boxShadow: `0 0 42px -4px ${char.bgHex}aa`,
+              boxShadow: ui.glow ? `0 0 42px -4px ${char.bgHex}aa` : undefined,
               borderColor: `${char.bgHex}cc`,
             }}
             className="w-36 h-36 sm:w-44 sm:h-44 rounded-3xl object-cover border-2 transition-all duration-300"
@@ -705,6 +705,7 @@ export function CharacterShowcase({ char, compactHeight = false }) {
           {char.name.slice(0, 2).toUpperCase()}
         </span>
       )}
+      </div>}
     </div>
   );
 }
