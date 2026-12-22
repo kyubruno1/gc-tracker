@@ -6,7 +6,7 @@ export const THEMES = {
   Chama: '#ea580c', Sakura: '#db2777', Monocromático: '#71717a',
 };
 export const DENSITIES = { normal: 'Confortável', compact: 'Compacta', ultra: 'Ultracompacta' };
-export const SETTINGS = { appearance: 'Aparência', characters: 'Personagens', equipment: 'Equipamentos', void: 'Vazio', dashboard: 'Painel de Resumo', data: 'Dados e Nuvem', about: 'Sobre' };
+export const SETTINGS = { appearance: 'Aparência', characters: 'Personagens', equipment: 'Equipamentos', void: 'Vazio', dashboard: 'Painel de Resumo', sharing: 'Compartilhamento', data: 'Dados e Nuvem', about: 'Sobre' };
 const groups = { account: ACCOUNT_SUBTABS, void: VOID_SUBTABS, progression: PROGRESSION_SUBTABS,
   settings: Object.entries(SETTINGS).map(([id, label]) => ({ id, label })) };
 export const ROUTES = Object.fromEntries(TABS.flatMap(tab => groups[tab.id]

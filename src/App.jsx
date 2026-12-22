@@ -1,3 +1,4 @@
+import { readBuildHash } from './utils/buildLink';
 import { requireAccount, restoreCharacter } from './utils/characterBackup';
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Header } from './components/layout/Header';
@@ -639,6 +640,38 @@ export default function App() {
     if (tab === 'settings' && subTab) setSettingsTab(subTab);
   };
 
+  const [incoming, setIncoming] = useState(null);
+  useEffect(() => {
+    let cancelled = false;
+    async function receive() {
+      const hash = window.location.hash;
+      try {
+        const code = readBuildHash(hash);
+        if (!code) return;
+        const { decodeCharacterBuild } = await import('./utils/buildShare');
+        const { characterId } = await decodeCharacterBuild(code);
+        if (cancelled || hash !== window.location.hash) return;
+        const char = CHARACTERS.find(c => c.id === characterId);
+        if (!char) throw new Error();
+        if (uiPrefs.hidden.includes(characterId)) {
+          showBanner('Para abrir a build, exiba ' + char.name + ' em Configuração → Personagens.');
+          return;
+        }
+        clearFilters();
+        setFocusCharId(characterId);
+        setAccountSubTab('characters');
+        setActiveTab('account');
+        setIncoming({ characterId, code });
+        window.history.replaceState(window.history.state, '', location.pathname + location.search);
+      } catch {
+        if (!cancelled) showBanner('Link de build inválido ou corrompido.');
+      }
+    }
+    receive();
+    window.addEventListener('hashchange', receive);
+    return () => { cancelled = true; window.removeEventListener('hashchange', receive); };
+  }, [clearFilters, showBanner, uiPrefs.hidden]);
+
   const handleQuickSelectCharacter = (charId) => {
     clearFilters();
     setFocusCharId(charId);
@@ -813,6 +846,8 @@ export default function App() {
               ) : (
                 <CharactersTab
                   {...sharedTabProps}
+                  incoming={incoming}
+                  onDismissIncoming={() => setIncoming(null)}
                   focusCharId={focusCharId}
                   onCharacterChange={setFocusCharId}
                   forcedSubTab={accountSubTab === 'chase' ? 'chase' : null}

@@ -1,3 +1,4 @@
+import { ShareSettings } from '../components/ShareImages';
 import { BackupTools } from '../components/BackupTools';
 import { SYNC_DELAYS } from '../utils/storage';
 import React from 'react';
@@ -134,6 +135,7 @@ export function SettingsTab({
           </button>
         ))}
       </nav>
+      {section === 'sharing' && <ShareSettings />}
       {section === 'appearance' && <Appearance prefs={uiPrefs} update={update} />}
       {section === 'characters' && <RosterSettings prefs={uiPrefs} update={update} characters={orderedCharacters} data={saveData} />}
       {section === 'dashboard' && <DashboardSettings prefs={uiPrefs} update={update} />}

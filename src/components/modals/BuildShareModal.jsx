@@ -1,7 +1,9 @@
+import { BuildQr } from '../BuildQr';
 import React, { useEffect, useState } from 'react';
 import { decodeCharacterBuild, encodeCharacterBuild } from '../../utils/buildShare';
 
 export function BuildShareModal({
+  initialCode = '',
   open,
   onClose,
   character,
@@ -11,7 +13,7 @@ export function BuildShareModal({
 }) {
   const [exportCode, setExportCode] = useState('');
   const [copied, setCopied] = useState(false);
-  const [importCode, setImportCode] = useState('');
+  const [importCode, setImportCode] = useState(initialCode);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -21,8 +23,9 @@ export function BuildShareModal({
     }
     let cancelled = false;
     setCopied(false);
-    setImportCode('');
+    setImportCode(initialCode);
     setError('');
+    if (initialCode) return;
     encodeCharacterBuild(character.id, character.name, charState)
       .then((code) => {
         if (!cancelled) setExportCode(code);
@@ -33,7 +36,7 @@ export function BuildShareModal({
     return () => {
       cancelled = true;
     };
-  }, [open, character, charState]);
+  }, [open, character, charState, initialCode]);
 
   useEffect(() => {
     if (!open) return;
@@ -67,6 +70,7 @@ export function BuildShareModal({
       if (mode === 'simulate') {
         onSimulateImportedBuild(decoded);
       } else {
+        if (!window.confirm('Substituir a build de ' + character.name + ' pelo código recebido?')) return;
         onApplyImportedBuild(decoded);
       }
       onClose();
@@ -107,7 +111,8 @@ export function BuildShareModal({
         </div>
 
         <div className="p-5 space-y-5 overflow-y-auto">
-          {/* EXPORTAR */}
+          {initialCode && <p className="text-sm text-emerald-300">Build recebida para {character.name}. Você pode testar no simulador antes de salvar.</p>}
+          {!initialCode && <>
           <div className="rounded-xl border border-zinc-800 bg-zinc-950/75 p-4 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <div>
@@ -143,7 +148,9 @@ export function BuildShareModal({
               onFocus={(e) => e.target.select()}
               className="w-full rounded-lg bg-[#070b14] border border-zinc-800 px-3 py-2 text-xs font-mono text-zinc-300 focus:outline-none focus:ring-1 focus:ring-indigo-500/60"
             />
+            {exportCode && <BuildQr code={exportCode} character={character} />}
           </div>
+          </>}
 
           {/* IMPORTAR */}
           <div className="rounded-xl border border-zinc-800 bg-zinc-950/75 p-4 space-y-3">
