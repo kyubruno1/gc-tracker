@@ -1607,7 +1607,7 @@ export function CharactersTab({
               className="px-3 py-1.5 rounded-lg text-sm font-semibold border border-emerald-500/45 bg-zinc-950 hover:bg-emerald-500/15 hover:border-emerald-400/70 text-emerald-200 transition-colors inline-flex items-center gap-1.5"
             >
               <span>📈</span>
-              <span>Upgrades</span>
+              <span>Upgrades e Otimizador</span>
             </button>
 
             <button
@@ -2343,7 +2343,7 @@ export function CharactersTab({
                         }
                         title={
                           isCritOverCap
-                            ? `Acerto Crítico acima de ${critLimit}% (+${(val - critLimit).toFixed(2)}% excedente) — considere trocar peças/cartas/visuais de Crítico por Dano Crítico ou Rec. MP. Clique para ver o Raio-X.`
+                            ? `Acerto Crítico acima de ${critLimit}% (+${(val - critLimit).toFixed(2)}% excedente) — considere trocar peças/cartas/visuais de Crítico por Dano Crítico ou Dano nas Costas. Clique para ver o Raio-X.`
                             : `Ver Raio-X de ${cell.label}`
                         }
                         className={`w-full flex items-center justify-between px-3.5 py-2 gap-2 text-left transition-colors ${
@@ -2465,7 +2465,13 @@ export function CharactersTab({
 
         {upgradePlannerOpen && (
           <UpgradePlannerModal
+            prefs={prefs}
             critLimit={critLimit}
+            onApply={result => {
+              updateCharacter(selectedChar.id, result.applyUpgrade, true);
+              setUpgradePlannerOpen(false);
+            }}
+            simulating={isSimulating}
             open={upgradePlannerOpen}
             onClose={() => setUpgradePlannerOpen(false)}
             character={selectedChar}

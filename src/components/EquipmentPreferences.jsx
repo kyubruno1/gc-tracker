@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import {
-  DEFAULT_EQUIPMENT_PREFS, EQUIPMENT_PROPERTY_DEFS, EQUIPMENT_PROPERTY_MAP, ROLL_LABELS,
+  equipmentPreferences, DEFAULT_EQUIPMENT_PREFS, EQUIPMENT_PROPERTY_DEFS, EQUIPMENT_PROPERTY_MAP, ROLL_LABELS,
 } from '../constants/equipmentSystem';
 
 export function EquipmentPreferences({ prefs = DEFAULT_EQUIPMENT_PREFS, onChange }) {
   const [draft, setDraft] = useState(null);
-  const update = patch => onChange({ ...prefs, ...patch });
+  const update = patch => onChange(equipmentPreferences({ ...prefs, ...patch }));
   const move = (index, offset) => {
     const priority = [...prefs.priority];
     const target = index + offset;
@@ -25,7 +25,7 @@ export function EquipmentPreferences({ prefs = DEFAULT_EQUIPMENT_PREFS, onChange
       <div>
         <h3 className="font-semibold">Ordem de prioridade BiS</h3>
         <p className="mt-1 text-xs text-zinc-400">
-          A estrela segue a ordem escolhida. Para substituir as propriedades dos itens, use Ações em Lote na ficha do personagem.
+          Dano nas Costas sempre vem antes de Recuperação de MP. A estrela segue a ordem escolhida. Para substituir as propriedades dos itens, use Ações em Lote na ficha do personagem.
           Cada item recebe as primeiras propriedades compatíveis com sua grade.
         </p>
       </div>
@@ -81,7 +81,7 @@ export function EquipmentPreferences({ prefs = DEFAULT_EQUIPMENT_PREFS, onChange
       </div>
       <label className="flex items-center gap-2 font-semibold">
         Limite de Acerto Crítico (%)
-        <input type="number" min="0.01" step="0.01" value={draft ?? prefs.critLimit}
+        <input type="number" max="120" min="0.01" step="0.01" value={draft ?? prefs.critLimit}
           className="ml-auto w-24 rounded-lg border border-zinc-700 bg-zinc-950 p-2"
           onChange={e => {
             setDraft(e.target.value);
@@ -89,7 +89,7 @@ export function EquipmentPreferences({ prefs = DEFAULT_EQUIPMENT_PREFS, onChange
           }}
           onBlur={() => setDraft(null)} />
       </label>
-      <p className="text-xs text-zinc-400">Orienta os alertas e as sugestões de cartas e propriedades. A fórmula do Ataque Total continua a mesma.</p>
+      <p className="text-xs text-zinc-400">Até 120%. Orienta os alertas e as sugestões de cartas e propriedades. A fórmula do Ataque Total continua a mesma.</p>
     </section>
   );
 }

@@ -243,16 +243,20 @@ export function equipmentPreferences(raw) {
   const keys = Array.isArray(raw?.priority) ? raw.priority.filter(key =>
     typeof key === 'string' && Object.hasOwn(EQUIPMENT_PROPERTY_MAP, key)) : [];
   const color = key => typeof raw?.[key] === 'string' && /^#[0-9a-f]{6}$/i.test(raw[key]) ? raw[key] : defaults[key];
+  const priority = [...new Set([...keys, ...BIS_PRIORITY])];
+  const mp = priority.indexOf('mpRecovery');
+  const back = priority.indexOf('backAttackDmg');
+  if (mp < back) [priority[mp], priority[back]] = [priority[back], priority[mp]];
   return {
-    priority: [...new Set([...keys, ...BIS_PRIORITY])],
+    priority,
     roll: typeof raw?.roll === 'string' && Object.hasOwn(ROLL_LABELS, raw.roll) ? raw.roll : defaults.roll,
     bisColor: color('bisColor'),
     completeColor: color('completeColor'),
-    critLimit: Number.isFinite(raw?.critLimit) && raw.critLimit > 0 ? raw.critLimit : defaults.critLimit,
+    critLimit: Number.isFinite(raw?.critLimit) && raw.critLimit > 0 ? Math.min(raw.critLimit, 120) : defaults.critLimit,
   };
 }
 
-function ancestralValue(key, slotKey, roll) {
+export function ancestralValue(key, slotKey, roll) {
   const def = EQUIPMENT_PROPERTY_MAP[key];
   const accessory = key === 'backAttackDmg' && VOID_ACCESSORY_SLOTS.has(slotKey);
   const min = accessory ? 0.51 : def.ancestralMin;

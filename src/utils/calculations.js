@@ -751,6 +751,8 @@ export function calculateCharacterStatsBreakdown(
   }
 
   const hasConfiguredStats = equippedCount > 0 || hasBonusStats;
+  // Remove floating point noise from accumulated percentages at the critical cap.
+  base.critChance = Number(base.critChance.toFixed(10));
   const { totalAttack, errorMargin } = calculateTotalAttack(base, characterType);
 
   const getRank = (atk) => {

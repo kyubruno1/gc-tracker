@@ -6,6 +6,7 @@ import {
   isVoidEquipmentItem,
 } from '../constants/equipmentCatalog';
 import {
+  ancestralValue,
   EQUIPMENT_PROPERTY_MAP,
   DEFAULT_EQUIPMENT_PREFS,
   EQUIPMENT_RARITIES,
@@ -127,7 +128,7 @@ const TOP_OFFENSIVE_TITLES = (() => {
   return [...TITLES_CATALOG].sort((a, b) => scoreTitle(b) - scoreTitle(a)).slice(0, 12);
 })();
 
-function toEquippedCard(card) {
+export function toEquippedCard(card) {
   return {
     cardId: card.id,
     name: card.name,
@@ -138,7 +139,7 @@ function toEquippedCard(card) {
   };
 }
 
-const OFFENSIVE_PROP_PRIORITY = ['critChance', 'critDamage', 'attack', 'specialAttack', 'mpRecovery'];
+const OFFENSIVE_PROP_PRIORITY = ['critDamage', 'critChance', 'attack', 'specialAttack', 'backAttackDmg', 'mpRecovery'];
 
 /**
  * Analisa a build atual do personagem e sugere melhorias variadas (intermediárias e endgame)
@@ -149,7 +150,8 @@ export function analyzeCharacterUpgrades(
   characterType = 'MP',
   accountCollections = null,
   charactersState = null,
-  critLimit = DEFAULT_EQUIPMENT_PREFS.critLimit
+  critLimit = DEFAULT_EQUIPMENT_PREFS.critLimit,
+  strict = false
 ) {
   const baseStats = calculateCharacterStats(
     charState,
@@ -158,6 +160,7 @@ export function analyzeCharacterUpgrades(
     charactersState
   );
   const baseTotalAttack = baseStats.totalAttack || 0;
+  critLimit = Math.min(critLimit, 120);
   const critCapped = (Number(baseStats.critChance) || 0) >= critLimit;
   const suggestions = [];
 
@@ -169,6 +172,7 @@ export function analyzeCharacterUpgrades(
       accountCollections,
       charactersState
     );
+    if (strict && nextStats.critChance > critLimit + 1e-8) return;
     const deltaTotalAttack = (nextStats.totalAttack || 0) - baseTotalAttack;
     if (deltaTotalAttack <= 0 && !meta.allowZeroAtDelta) return;
 
@@ -289,6 +293,7 @@ export function analyzeCharacterUpgrades(
         accountCollections,
         charactersState
       );
+      if (strict && testStats.critChance > critLimit + 1e-8) continue;
       if (critCapped && testStats.critChance > baseStats.critChance) continue;
       const delta = (testStats.totalAttack || 0) - baseTotalAttack;
       if (delta > 0) {
@@ -371,7 +376,7 @@ export function analyzeCharacterUpgrades(
       if (usedKeys.has(key) || !allowedKeys.has(key)) continue;
       const def = EQUIPMENT_PROPERTY_MAP[key];
       if (!def) continue;
-      const value = isAncestral
+      const value = key === 'backAttackDmg' ? ancestralValue(key, slotKey, 'max') : isAncestral
         ? Number(
             (
               def.ancestralMin +
@@ -379,6 +384,7 @@ export function analyzeCharacterUpgrades(
             ).toFixed(def.isPercent ? 2 : 0)
           )
         : getStandardPropertyDefault(key, itemLevel, item);
+      if (strict && key === 'critChance' && baseStats.critChance + value > critLimit + 1e-8) continue;
       toAdd.push({ key, value });
     }
 
