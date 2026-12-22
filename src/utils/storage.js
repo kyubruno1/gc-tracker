@@ -191,6 +191,7 @@ export function createEmptyCharacterState() {
 
   return {
     favorite: false,
+    notes: '',
     powerRange: '100k_200k',
     weekly: {
       furnace: false,
@@ -460,6 +461,7 @@ export function sanitizeImportedData(raw, nowMs = Date.now()) {
 
     characters[c.id] = {
       favorite: Boolean(saved.favorite),
+      notes: typeof saved.notes === 'string' ? saved.notes.slice(0, 2000) : '',
       powerRange: validPower,
       weekly: { ...base.weekly, ...(saved.weekly || {}) },
       epicDungeon: { ...base.epicDungeon, ...(saved.epicDungeon || {}) },

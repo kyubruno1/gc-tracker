@@ -156,3 +156,44 @@ export function comparisonImage(left, right, style = readStyle()) {
   });
   return canvas;
 }
+
+export function overviewTotals(rows) {
+  const total = rows.reduce((sum, r) => sum + (r.stats.totalAttack || 0), 0);
+  return { total, average: rows.length ? Math.round(total / rows.length) : 0 };
+}
+
+export function overviewImage(rows, visibleRows, cards, style = readStyle()) {
+  const { total, average } = overviewTotals(rows);
+  const { canvas, box, text } = frame('Visão geral da conta',
+    rows.length + ' personagens nas estatísticas    /    ' + new Date().toLocaleDateString('pt-BR'), 890, style);
+  const highlights = [
+    ['AT TOTAL', fmt(total)], ['AT MÉDIO', fmt(average)],
+    ['SEMANAIS CONCLUÍDAS', rows.filter(row => row.weeklyDone).length + ' / ' + rows.length],
+  ];
+  highlights.forEach(([title, value], i) => {
+    const x = 56 + 368 * i;
+    box(x, 192, 350, 130, style.accent + '22');
+    text(title, x + 24, 230, 19, '#cbd5e1');
+    text(value, x + 24, 278, 39, '#fff', 'left', 305);
+  });
+  text('Progresso da conta', 60, 384, 30);
+  text('Maiores ATs', 650, 384, 30);
+  cards.forEach(({ label, value, pct }, i) => {
+    const y = 445 + 69 * i;
+    text(label, 60, y, 21, '#e2e8f0', 'left', 297);
+    text(value + '  ·  ' + pct + '%', 572, y, 19, '#cbd5e1', 'right', 210);
+    box(60, y + 22, 512, 9, '#ffffff20');
+    if (pct > 0) box(60, y + 22, 512 * Math.min(100, pct) / 100, 9, style.accent);
+  });
+  const top = rankRows(visibleRows).slice(0, 5);
+  if (!top.length) text('Sem personagens visíveis', 650, 449, 22, '#94a3b8');
+  top.forEach(({ char, stats }, i) => {
+    const y = 456 + 69 * i;
+    box(642, y - 27, 502, 54, '#ffffff0d');
+    box(642, y - 22, 6, 44, char.bgHex || style.accent);
+    text(String(i + 1).padStart(2, '0'), 672, y, 20, i === 0 ? '#fde68a' : '#94a3b8');
+    text(char.name, 724, y, 23, '#fff', 'left', 210);
+    text(fmt(stats.totalAttack), 1116, y, 23, '#fff', 'right', 176);
+  });
+  return canvas;
+}

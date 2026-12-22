@@ -1,3 +1,4 @@
+import { CharacterNotes } from '../components/CharacterNotes';
 import { PngButton } from '../components/ShareImages';
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { AwakeningTreePanel } from '../components/characters/AwakeningTreePanel';
@@ -247,7 +248,7 @@ export function CharactersTab({
 
   const handleApplySimulation = () => {
     if (!isSimulating || !simState) return;
-    commitCharacterUpdate(simState.charId, () => cloneCharState(simState.draft), true);
+    commitCharacterUpdate(simState.charId, prev => ({ ...cloneCharState(simState.draft), notes: prev.notes, favorite: prev.favorite }), true);
     setSimState(null);
   };
 
@@ -1065,8 +1066,8 @@ export function CharactersTab({
                   <button
                     type="button"
                     onClick={() => toggleCharacterFavorite(char.id)}
-                    title={isFav ? 'Desafixar dos Mains' : 'Fixar como Main no topo'}
-                    aria-label={isFav ? `Desafixar ${char.name}` : `Fixar ${char.name} no topo`}
+                    title={isFav ? 'Remover dos Mains' : 'Marcar como Main'}
+                    aria-label={isFav ? `Remover ${char.name} dos Mains` : `Marcar ${char.name} como Main`}
                     className={`w-6 h-6 rounded-md flex items-center justify-center text-sm transition-colors ${
                       isFav
                         ? 'text-amber-300 hover:bg-amber-500/20'
@@ -1673,6 +1674,9 @@ export function CharactersTab({
             </button>
           </div>
         </div>
+
+        <CharacterNotes key={selectedChar.id} value={realCharState.notes || ''}
+          onSave={notes => commitCharacterUpdate(selectedChar.id, prev => ({ ...prev, notes }))} />
 
         {isSimulating && (
           <SimulatorBanner
