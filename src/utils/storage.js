@@ -1,4 +1,4 @@
-import { CHARACTERS, LEGACY_POWER_RANGE_MAP, POWER_RANGES } from '../constants/characters';
+import { CHARACTERS, LEGACY_POWER_RANGE_MAP, POWER_RANGES, VOID_AT } from '../constants/characters';
 import {
   ALL_AWAKENING_NODES,
   clampCoreValue,
@@ -18,6 +18,8 @@ import {
   DEFAULT_WEEKLY_CRITERIA,
   MILESTONE_KEYS,
   MONSTER_CARD_MAX_LEVEL,
+  VOID_RUNS,
+  VOID_DIFFICULTIES,
   WEEKLY_COLUMNS,
 } from '../constants/gameData';
 import {
@@ -306,6 +308,24 @@ export function createDefaultAccountCollections() {
   };
 }
 
+export function sanitizeVoidSettings(raw) {
+  const settings = { mode: ['manual', 'auto'].includes(raw?.mode) ? raw.mode : 'off' };
+  settings.convertPieces = raw?.convertPieces === true;
+  for (const { id } of VOID_RUNS) {
+    const rule = raw?.[id];
+    settings[id] = {
+      limits: Object.fromEntries(VOID_DIFFICULTIES.map(level => {
+        const n = rule?.limits?.[level.id];
+        return [level.id, Number.isSafeInteger(n) && n >= 0 ? n : VOID_AT[id][level.id]];
+      })),
+      selected: Object.fromEntries(CHARACTERS
+        .map(c => [c.id, rule?.selected?.[c.id]])
+        .filter(([, value]) => VOID_DIFFICULTIES.some(level => level.id === value))),
+    };
+  }
+  return settings;
+}
+
 export function createInitialData(nowMs = Date.now()) {
   const characters = {};
   for (const c of CHARACTERS) {
@@ -313,6 +333,7 @@ export function createInitialData(nowMs = Date.now()) {
   }
   return {
     lastWeeklyResetMs: getLatestWednesdayResetMs(nowMs),
+    voidSettings: sanitizeVoidSettings(),
     characterOrder: CHARACTERS.map((c) => c.id),
     characters,
     accountCollections: createDefaultAccountCollections(),
@@ -325,6 +346,7 @@ export function applyWeeklyResetToData(data, resetTimestampMs) {
     const prev = data.characters[c.id] || createEmptyCharacterState();
     nextCharacters[c.id] = {
       ...prev,
+      voidCredits: {},
       weekly: {
         furnace: false,
         altar: false,
@@ -443,6 +465,9 @@ export function sanitizeImportedData(raw, nowMs = Date.now()) {
         accFull: safeNum(saved.voidCalc?.accFull ?? saved.voidCalc?.accBoxes),
         accHalf: safeNum(saved.voidCalc?.accHalf ?? saved.voidCalc?.accExtra),
       },
+      voidCredits: Object.fromEntries(
+        ['armorFull', 'armorHalf', 'accFull', 'accHalf'].map(key => [key, safeNum(saved.voidCredits?.[key])])
+      ),
       wrathRunes: runes,
       runeItems,
       equipment,
@@ -537,6 +562,7 @@ export function sanitizeImportedData(raw, nowMs = Date.now()) {
 
   let result = {
     lastWeeklyResetMs: savedReset,
+    voidSettings: sanitizeVoidSettings(raw.voidSettings),
     characterOrder: cleanOrder,
     characters,
     accountCollections,

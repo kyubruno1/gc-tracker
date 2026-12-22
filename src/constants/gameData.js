@@ -173,3 +173,16 @@ export const EARRING_COSTS = {
   CHAOS_PIERCING_CORES: 100,
   CHAOS_PIERCING_FRAGS: 200,
 };
+
+export const VOID_RUNS = [
+  { id: 'armor', weekly: 'voidArmor', label: 'Armadura' },
+  { id: 'acc', weekly: 'voidAcc', label: 'Acessório' },
+];
+
+// Recompensas por ida. A marcação semanal representa duas idas.
+export const VOID_DIFFICULTIES = [
+  { id: 'easy', label: 'Fácil', full: 1, half: 2 },
+  { id: '2f', label: '2F', full: 2, half: 4 },
+  { id: '3f', label: '3F', full: 2, half: 6 },
+];
+export const VOID_WEEKLY_RUNS = 2;

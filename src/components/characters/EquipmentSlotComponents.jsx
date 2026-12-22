@@ -6,6 +6,7 @@ import {
 } from '../../constants/equipmentImages';
 import {
   canItemEditProperties,
+  getPerfectPropertyVariant,
   canSlotHaveStoneAndCards,
   getEquipmentRarityMeta,
   getStoneLevelStyle,
@@ -324,6 +325,10 @@ export function EquipmentSlotButton({
       : 0;
 
   const editableProps = equipped && enableCustomize && !isVisual && canItemEditProperties(slotKey, item);
+  const variant = editableProps ? getPerfectPropertyVariant(item, slotKey) : null;
+  const starLabel = variant === 'bis'
+    ? `Propriedades BiS · ${rarityMeta.label}`
+    : '5 propriedades completas';
   const filledPropCount =
     editableProps && Array.isArray(item.properties) && rarityMeta
       ? item.properties.slice(0, rarityMeta.propertySlots).filter((p) => p && p.key).length
@@ -412,19 +417,6 @@ export function EquipmentSlotButton({
                 onError={() => setImgErr(true)}
                 className="relative z-10 w-[86%] h-[86%] object-contain drop-shadow-[0_2px_5px_rgba(0,0,0,0.85)]"
               />
-              {hasStone && stoneStyle && (
-                <span
-                  className="absolute -bottom-1.5 -left-1.5 z-20 px-1.5 py-[3px] rounded-md text-xs sm:text-[13px] leading-none font-mono font-black shadow-md border"
-                  style={{
-                    color: stoneStyle.textColor,
-                    backgroundColor: stoneStyle.bgColor,
-                    borderColor: stoneStyle.borderColor,
-                    textShadow: '0 1px 2px rgba(0,0,0,0.9)',
-                  }}
-                >
-                  +{stoneLevel}
-                </span>
-              )}
             </>
           ) : (
             <>
@@ -434,19 +426,6 @@ export function EquipmentSlotButton({
               <span className="relative z-10 mt-1 text-[11px] font-semibold text-zinc-100 leading-tight line-clamp-2 break-words drop-shadow">
                 {item.name}
               </span>
-              {hasStone && stoneStyle && (
-                <span
-                  className="absolute -bottom-1.5 -left-1.5 z-20 px-1.5 py-[3px] rounded-md text-xs sm:text-[13px] leading-none font-mono font-black shadow-md border"
-                  style={{
-                    color: stoneStyle.textColor,
-                    backgroundColor: stoneStyle.bgColor,
-                    borderColor: stoneStyle.borderColor,
-                    textShadow: '0 1px 2px rgba(0,0,0,0.9)',
-                  }}
-                >
-                  +{stoneLevel}
-                </span>
-              )}
             </>
           )
         ) : (
@@ -459,6 +438,35 @@ export function EquipmentSlotButton({
               {label}
             </span>
           </>
+        )}
+        {(variant || (hasStone && stoneStyle)) && (
+          <span className="absolute -bottom-1.5 -left-1.5 z-20 flex items-center gap-0.5">
+            {variant && (
+              <span
+                role="img"
+                aria-label={starLabel}
+                title={starLabel}
+                className={`grid size-4 place-items-center rounded-full bg-zinc-950/90 text-sm leading-none ${
+                  variant === 'bis' ? 'text-yellow-300' : 'text-sky-300'
+                }`}
+              >
+                ★
+              </span>
+            )}
+            {hasStone && stoneStyle && (
+              <span
+                className="px-1.5 py-[3px] rounded-md text-xs sm:text-[13px] leading-none font-mono font-black shadow-md border"
+                style={{
+                  color: stoneStyle.textColor,
+                  backgroundColor: stoneStyle.bgColor,
+                  borderColor: stoneStyle.borderColor,
+                  textShadow: '0 1px 2px rgba(0,0,0,0.9)',
+                }}
+              >
+                +{stoneLevel}
+              </span>
+            )}
+          </span>
         )}
       </button>
 

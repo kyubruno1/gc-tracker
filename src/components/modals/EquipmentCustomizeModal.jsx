@@ -1,3 +1,4 @@
+import { resolveEquipmentImageSrc } from '../../constants/equipmentImages';
 import React, { useEffect, useMemo, useState } from 'react';
 import { MonsterCardVisual } from '../characters/MonsterCardVisual';
 import {
@@ -61,6 +62,7 @@ function createEmptyCardSlot() {
 export function EquipmentCustomizeModal({
   open,
   characterName,
+  characterId,
   slotKey,
   slotLabel,
   item,
@@ -209,6 +211,7 @@ export function EquipmentCustomizeModal({
 
   if (!open || !item) return null;
 
+  const imageSrc = resolveEquipmentImageSrc(item, slotKey, characterId);
   const rarity = inferEquipmentRarity(item);
   const rarityMeta = getEquipmentRarityMeta(rarity);
   const itemLevel = inferEquipmentLevel(item, slotKey);
@@ -426,7 +429,16 @@ export function EquipmentCustomizeModal({
       >
         {/* CABEÇALHO */}
         <div className="px-5 py-4 border-b border-zinc-800 bg-[#0a0f1d] flex items-center justify-between gap-3">
-          <div className="min-w-0">
+          {imageSrc && (
+            <img
+              key={imageSrc}
+              src={imageSrc}
+              alt=""
+              onError={(e) => { e.currentTarget.hidden = true; }}
+              className="size-12 shrink-0 rounded-lg border border-indigo-400/30 bg-black/40 p-1 object-contain"
+            />
+          )}
+          <div className="min-w-0 flex-1">
             <div className="text-xs uppercase tracking-wider text-indigo-300 font-semibold">
               {slotLabel} • {characterName}
             </div>

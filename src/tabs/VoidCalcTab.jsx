@@ -2,6 +2,31 @@ import React from 'react';
 import { CharacterBadge } from '../components/ui/CharacterBadge';
 import { CheckBoxButton } from '../components/ui/CheckBoxButton';
 import { BOX_COST } from '../constants/storage';
+import { convertVoidPieces } from '../utils/voidFragments';
+
+function ConvertButton({ pieces, type, char, updateCharacter }) {
+  if (pieces < 2) return null;
+  const pairs = Math.floor(pieces / 2);
+  const category = type === 'armor' ? 'Armadura' : 'Acessório';
+  return (
+    <button type="button" className="block mx-auto mt-1 text-xs text-indigo-300 hover:underline"
+      title={`${char.name} · ${category} · ${pairs * 2} pedaços → ${pairs} inteiro(s)`}
+      onClick={() => updateCharacter(char.id, prev => convertVoidPieces(prev, type))}>
+      Converter (+{pairs})
+    </button>
+  );
+}
+
+function WeeklyCredit({ credits, type }) {
+  const full = credits?.[type + 'Full'] || 0;
+  const half = credits?.[type + 'Half'] || 0;
+  if (!full && !half) return null;
+  return (
+    <span className="block mt-1 text-[10px] text-emerald-300" title="Crédito automático desta semana">
+      +{full} inteiros{half > 0 && ` · +${half} pedaços`}
+    </span>
+  );
+}
 
 export function VoidCalcTab({
   filteredCharacters,
@@ -109,6 +134,7 @@ export function VoidCalcTab({
                         }}
                         className="w-16 bg-zinc-950 border border-zinc-700/80 rounded-lg px-2 py-1 text-center font-mono text-xs text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
                       />
+                      <ConvertButton pieces={armorHalf} type="armor" char={char} updateCharacter={updateCharacter} />
                     </td>
                     <td className={`${compact ? 'py-1' : 'py-1.5'} px-2 text-center font-mono text-xs whitespace-nowrap`}>
                       <span
@@ -136,6 +162,7 @@ export function VoidCalcTab({
                         title="Sincronizado com Semanais (Void Armadura)"
                         compact={compact}
                       />
+                      {doneWeekly && <WeeklyCredit credits={st.voidCredits} type="armor" />}
                     </td>
                   </tr>
                 );
@@ -227,6 +254,7 @@ export function VoidCalcTab({
                         }}
                         className="w-16 bg-zinc-950 border border-zinc-700/80 rounded-lg px-2 py-1 text-center font-mono text-xs text-zinc-100 focus:outline-none focus:ring-2 focus:ring-purple-500/60"
                       />
+                      <ConvertButton pieces={accHalf} type="acc" char={char} updateCharacter={updateCharacter} />
                     </td>
                     <td className={`${compact ? 'py-1' : 'py-1.5'} px-2 text-center font-mono text-xs whitespace-nowrap`}>
                       <span
@@ -254,6 +282,7 @@ export function VoidCalcTab({
                         title="Sincronizado com Semanais (Void Acessório)"
                         compact={compact}
                       />
+                      {doneWeekly && <WeeklyCredit credits={st.voidCredits} type="acc" />}
                     </td>
                   </tr>
                 );

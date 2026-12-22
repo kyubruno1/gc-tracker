@@ -8,12 +8,13 @@ import {
   EQUIPMENT_PROPERTY_MAP,
   EQUIPMENT_RARITY_LIST,
   formatEquipStatValue,
+  getAllowedPropertiesForItem,
   getEquipmentRarityMeta,
   inferEquipmentRarity,
 } from '../../constants/equipmentSystem';
 
-const ALL_EQUIPMENT_PROPERTIES = Object.values(EQUIPMENT_PROPERTY_MAP);
 import {
+  VISUAL_SETS,
   VISUAL_EXTRA_PROPERTY_LABELS,
   resolveVisualImageSrc,
 } from '../../constants/visualCatalog';
@@ -108,6 +109,7 @@ export function EquipmentPickerModal({
   const [showCustomForm, setShowCustomForm] = useState(false);
   const [customName, setCustomName] = useState('');
   const [customRarity, setCustomRarity] = useState('epico');
+  const [customSetId, setCustomSetId] = useState('');
   const [customImage, setCustomImage] = useState('');
   const [customStats, setCustomStats] = useState({ attack: '', defense: '', hp: '' });
   const [customProps, setCustomProps] = useState(() =>
@@ -120,6 +122,7 @@ export function EquipmentPickerModal({
       setShowCustomForm(false);
       setCustomName('');
       setCustomRarity('epico');
+      setCustomSetId('');
       setCustomImage('');
       setCustomStats({ attack: '', defense: '', hp: '' });
       setCustomProps(Array.from({ length: 5 }, () => ({ key: '', value: '' })));
@@ -169,6 +172,7 @@ export function EquipmentPickerModal({
   }, [catalogItems, query]);
 
   const customRarityMeta = getEquipmentRarityMeta(customRarity);
+  const customOptions = getAllowedPropertiesForItem(category === 'equipment' ? { rarity: customRarity } : null);
   const supportsGradeAndProps = category === 'equipment' || category === 'visual';
 
   const customDraftItem = useMemo(() => {
@@ -198,11 +202,14 @@ export function EquipmentPickerModal({
       tier: supportsGradeAndProps ? customRarityMeta.label : 'Personalizado',
       rarity: supportsGradeAndProps ? customRarity : undefined,
       isCustom: true,
+      ...(category === 'visual' && customSetId
+        ? { setId: customSetId, season: VISUAL_SETS[customSetId].season }
+        : {}),
       ...(customImage ? { image: customImage } : {}),
       stats,
       ...(properties.length > 0 ? { properties } : {}),
     };
-  }, [customName, customImage, customStats, customProps, customRarity, customRarityMeta, supportsGradeAndProps, category, slotKey]);
+  }, [customName, customSetId, customImage, customStats, customProps, customRarity, customRarityMeta, supportsGradeAndProps, category, slotKey]);
 
   const customTaPreview = useMemo(() => {
     if (!open || !showCustomForm || !customDraftItem || typeof getDeltaTotalAttack !== 'function') {
@@ -395,6 +402,24 @@ export function EquipmentPickerModal({
                   />
                 </div>
 
+                {category === 'visual' && (
+                  <label className="block space-y-1.5">
+                    <span className="text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">
+                      Temporada do bônus de conjunto
+                    </span>
+                    <select
+                      value={customSetId}
+                      onChange={(e) => setCustomSetId(e.target.value)}
+                      className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-zinc-100"
+                    >
+                      <option value="">Sem bônus de conjunto</option>
+                      {Object.values(VISUAL_SETS).map((set) => (
+                        <option key={set.id} value={set.id}>{set.name}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+
                 {availableImages.length > 0 && (
                   <div className="space-y-1.5">
                     <label className="block text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">
@@ -452,7 +477,14 @@ export function EquipmentPickerModal({
                           <button
                             key={r.id}
                             type="button"
-                            onClick={() => setCustomRarity(r.id)}
+                            onClick={() => {
+                              setCustomRarity(r.id);
+                              if (category === 'equipment' && r.id !== 'ancestral') {
+                                setCustomProps(rows => rows.map(row =>
+                                  row.key === 'backAttackDmg' ? { key: '', value: '' } : row
+                                ));
+                              }
+                            }}
                             className={`px-2 py-1.5 rounded-lg border text-xs font-semibold transition-all text-center ${
                               active
                                 ? `${r.badgeClass} shadow-xs`
@@ -523,7 +555,7 @@ export function EquipmentPickerModal({
                               className="bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
                             >
                               <option value="">— Propriedade {idx + 1} —</option>
-                              {ALL_EQUIPMENT_PROPERTIES.map((opt) => (
+                              {customOptions.map((opt) => (
                                 <option key={opt.key} value={opt.key}>
                                   {opt.label} {opt.isPercent ? '(%)' : ''}
                                 </option>

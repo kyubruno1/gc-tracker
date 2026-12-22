@@ -56,12 +56,17 @@ export const POWER_RANGES = [
   { id: '2100k_plus', label: '2100k+', minK: 2100, dotColor: '#9869d1' },
 ];
 
+export const VOID_AT = {
+  armor: { easy: 200000, '2f': 350000, '3f': 550000 },
+  acc: { easy: 200000, '2f': 550000, '3f': 800000 },
+};
+
 export const HEADER_POWER_FILTERS = [
   { id: 'all', label: 'Poder: Todos', minK: 0 },
-  { id: '350k_plus', label: 'Poder: 350k+ (2F - Void 1, 2, 3)', minK: 350 },
-  { id: '550k_plus', label: 'Poder: 550k+ (3F - Void 1 e 2 / 2F - Void 4)', minK: 550 },
+  { id: '350k_plus', label: 'Poder: 350k+ (2F - Void 1, 2, 3)', minK: VOID_AT.armor['2f'] / 1000 },
+  { id: '550k_plus', label: 'Poder: 550k+ (3F - Void 1 e 2 / 2F - Void 4)', minK: VOID_AT.armor['3f'] / 1000 },
   { id: '700k_plus', label: 'Poder: 700k+', minK: 700 },
-  { id: '800k_plus', label: 'Poder: 800k+ (3F - Void 4)', minK: 800 },
+  { id: '800k_plus', label: 'Poder: 800k+ (3F - Void 4)', minK: VOID_AT.acc['3f'] / 1000 },
   { id: '1000k_plus', label: 'Poder: 1000k+', minK: 1000 },
   { id: '1500k_plus', label: 'Poder: 1500k+', minK: 1500 },
 ];

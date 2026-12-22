@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Header } from './components/layout/Header';
+import { applyVoidCredits } from './utils/voidFragments';
 import { SummaryDashboard } from './components/layout/SummaryDashboard';
 import { CloudTutorialModal } from './components/modals/CloudTutorialModal';
 import { ConfirmModal } from './components/ui/ConfirmModal';
@@ -324,7 +325,7 @@ export default function App() {
         ...prev,
         characters: {
           ...prev.characters,
-          [charId]: nextChar,
+          [charId]: applyVoidCredits(prev, charId, nextChar),
         },
       };
     });
@@ -359,7 +360,7 @@ export default function App() {
       for (const c of CHARACTERS) {
         if (!targetIds.has(c.id)) continue;
         const cur = nextCharacters[c.id] || createEmptyCharacterState();
-        nextCharacters[c.id] = {
+        nextCharacters[c.id] = applyVoidCredits(prev, c.id, {
           ...cur,
           weekly: {
             furnace: true,
@@ -370,7 +371,7 @@ export default function App() {
             abyssPath: true,
           },
           epicDungeon: { furnace: true, altar: true, tower: true },
-        };
+        });
       }
       return { ...prev, characters: nextCharacters };
     });
@@ -390,7 +391,7 @@ export default function App() {
       for (const c of CHARACTERS) {
         if (!targetIds.has(c.id)) continue;
         const cur = nextCharacters[c.id] || createEmptyCharacterState();
-        nextCharacters[c.id] = {
+        nextCharacters[c.id] = applyVoidCredits(prev, c.id, {
           ...cur,
           weekly: {
             furnace: false,
@@ -401,7 +402,7 @@ export default function App() {
             abyssPath: false,
           },
           epicDungeon: { furnace: false, altar: false, tower: false },
-        };
+        });
       }
       return { ...prev, characters: nextCharacters };
     });
@@ -667,6 +668,9 @@ export default function App() {
         >
         {activeTab === 'settings' ? (
           <SettingsTab
+            saveData={saveData}
+            orderedCharacters={orderedCharacters}
+            onVoidSettingsChange={(voidSettings) => setSaveData(prev => ({ ...prev, voidSettings }))}
             nextResetCountdown={nextResetCountdown}
             onResetOrder={handleResetOrder}
             onRequestWeeklyReset={() => setShowWeeklyResetConfirm(true)}

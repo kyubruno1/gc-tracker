@@ -228,6 +228,42 @@ export function findStonePropertyById(slotKey, rarityId, propId) {
   return pool.find((p) => p.id === propId) || null;
 }
 
+const BIS_PRIORITY = ['critDamage', 'critChance', 'attack', 'specialAttack', 'backAttackDmg', 'mpRecovery'];
+
+export function getBisProperties(item, slotKey) {
+  if (!canItemEditProperties(slotKey, item)) return [];
+  const rarity = inferEquipmentRarity(item);
+  const slots = getEquipmentRarityMeta(rarity).propertySlots;
+  const allowed = new Set(getAllowedPropertiesForItem(item).map(def => def.key));
+  const level = inferEquipmentLevel(item, slotKey);
+  return BIS_PRIORITY.filter(key => allowed.has(key)).slice(0, slots).map(key => ({
+    key,
+    value: rarity !== 'ancestral' ? getStandardPropertyDefault(key, level, item)
+      : key === 'backAttackDmg' && VOID_ACCESSORY_SLOTS.has(slotKey) ? 2.5
+      : EQUIPMENT_PROPERTY_MAP[key].ancestralMax,
+  }));
+}
+
+export function applyBisProperties(equipment) {
+  const next = { ...equipment };
+  for (const [slotKey, item] of Object.entries(next)) {
+    const properties = getBisProperties(item, slotKey);
+    if (properties.length) next[slotKey] = { ...item, properties };
+  }
+  return next;
+}
+
+export function getPerfectPropertyVariant(item, slotKey) {
+  const properties = item?.properties;
+  const slots = getEquipmentRarityMeta(inferEquipmentRarity(item)).propertySlots;
+  if (!Array.isArray(properties) || properties.length !== slots) return null;
+  const keys = new Set(properties.map((prop) => prop?.key).filter(Boolean));
+  if (keys.size !== slots) return null;
+  const bis = getBisProperties(item, slotKey);
+  if (bis.length === slots && bis.every(prop => keys.has(prop.key))) return 'bis';
+  return slots === 5 ? 'complete' : null;
+}
+
 /**
  * Propriedades de Equipamento (com ranges exatos do Ancestral/Void extraídos da tela Mudança de Atributo)
  */
@@ -649,6 +685,13 @@ export function inferEquipmentLevel(item, slotKey = null) {
 }
 
 export function getAllowedPropertiesForItem(item) {
+  const defs = getPackageProperties(item);
+  return !item || inferEquipmentRarity(item) === 'ancestral'
+    ? defs
+    : defs.filter(def => def.key !== 'backAttackDmg');
+}
+
+function getPackageProperties(item) {
   if (!item) return EQUIPMENT_PROPERTY_DEFS;
   const itemPropMap = getItemPropertyValuesMap(item);
   if (itemPropMap) {
