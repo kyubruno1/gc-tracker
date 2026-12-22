@@ -7,6 +7,7 @@ import {
 import {
   canItemEditProperties,
   getPerfectPropertyVariant,
+  DEFAULT_EQUIPMENT_PREFS,
   canSlotHaveStoneAndCards,
   getEquipmentRarityMeta,
   getStoneLevelStyle,
@@ -258,6 +259,7 @@ export function EquipmentSlotButton({
   disabled = false,
   compact = false,
   enableCustomize = false,
+  prefs = DEFAULT_EQUIPMENT_PREFS,
   isVisual = false,
   onOpenCards,
   onOpenStone,
@@ -325,7 +327,7 @@ export function EquipmentSlotButton({
       : 0;
 
   const editableProps = equipped && enableCustomize && !isVisual && canItemEditProperties(slotKey, item);
-  const variant = editableProps ? getPerfectPropertyVariant(item, slotKey) : null;
+  const variant = editableProps ? getPerfectPropertyVariant(item, slotKey, prefs) : null;
   const starLabel = variant === 'bis'
     ? `Propriedades BiS · ${rarityMeta.label}`
     : '5 propriedades completas';
@@ -446,9 +448,8 @@ export function EquipmentSlotButton({
                 role="img"
                 aria-label={starLabel}
                 title={starLabel}
-                className={`grid size-4 place-items-center rounded-full bg-zinc-950/90 text-sm leading-none ${
-                  variant === 'bis' ? 'text-yellow-300' : 'text-sky-300'
-                }`}
+                style={{ color: variant === 'bis' ? prefs.bisColor : prefs.completeColor }}
+                className="grid size-4 place-items-center rounded-full bg-zinc-950/90 text-sm leading-none"
               >
                 ★
               </span>

@@ -13,18 +13,23 @@ Aplicação web em **React 19 + Vite 6 + Tailwind CSS v4** para acompanhar a rot
 ### 2. Conta — Personagens (Build Planner Completo)
 - **Cálculo Completo de Ataque Total (MP, AP e Híbridos):**
   - Status base universais Nv. 90 integrados com equipamentos, cartas, pedras, propriedades, conjuntos, visual, mascote, título, runas, despertar, Ponto Chase e coleções da conta.
-  - **💡 Alerta de Cap de Crítico (`>120%`):** exibe aviso visual automático nos status e no Planejador de Upgrades quando a Chance Crítica ultrapassa `120%`, indicando o excesso que pode ser convertido em Dano Crítico ou Recuperação de MP.
+  - **Alerta de Acerto Crítico** — a ficha destaca o excesso acima do limite escolhido em Configuração (padrão de 120%).
 - **Perfis de Build `[1] [2]` & Compartilhamento:**
   - Alterne entre **2 perfis independentes por personagem** (ex.: build principal vs. build alternativa/teste) sem perder suas configurações.
-  - **🔗 Compartilhar / Importar Build (`GCB2:`):** gera um código compacto e comprimido (~95% menor que JSON puro, pronto para colar no Discord) para compartilhar ou importar builds completas, com suporte retroativo a códigos `GCB1:`.
+  - **Compartilhar e importar builds** — o tracker gera códigos compactos `GCB3:` e também aceita os formatos anteriores `GCB2:` e `GCB1:`.
   - **⚖️ Comparar Builds Lado a Lado:** compare dois personagens ou os perfis `[1]` e `[2]` com deltas coloridos de AT, Ataque, Crítico, Dano Crítico, Ataque Especial, Rec. MP, Defesa, HP, equipamentos, visual e runas.
 - **Equipamentos & Customização:**
+  - **Ações em Lote → ★ Aplicar propriedades BiS em tudo** substitui as propriedades editáveis dos itens equipados. Preserva cartas, pedras e propriedades fixas. Para conferir o resultado antes de salvar, use o simulador.
+  - **Prioridade BiS padrão** — Dano Crítico → Acerto Crítico → Ataque → Ataque Especial → Dano nas Costas → Recuperação de MP. O tracker pula propriedades incompatíveis e preenche de 1 a 5 espaços conforme a raridade. Um épico recebe as três primeiras quando disponíveis. Dano nas Costas é exclusivo dos ancestrais.
+  - **Estrelas nos equipamentos** — por padrão, a amarela indica a combinação BiS da grade, independentemente da ordem ou do valor das propriedades. A azul identifica outra combinação de cinco propriedades distintas.
+  - O editor mostra a imagem do item nas abas de propriedades, cartas e pedra, quando disponível.
   - Catálogo completo de **Vazio (Ancestral)**, **Verdadeiro Dragão de Ferro (Lendário)**, **Dragão de Ferro (Épico)**, **Guardiões Dimensionais (Épico)**, **Fênix Fantasma (Épico)**, **Anéis**, **Brincos & Piercings** (com regra de conjunto *cross-grade*), **Colares**, **Tornozeleiras** e **Mascote**.
   - **✨ Criador de Item Personalizado:** defina nome, ícone da categoria, grade (`Normal` / `Raro` / `Épico` / `Lendário` / `Ancestral`), status base e propriedades livres — com identificação explícita `*<nome> customizado` nos conjuntos ativos e suporte completo a cartas e pedra.
   - **Cartas de Monstro (820 cartas):** molduras visuais reais, filtro por slot compatível e atributo (incluindo *Resistência a Contaminação*), além de opção de **Carta Customizada**.
   - **Pedras de Fortificação (`+0` até `+18`):** valores e propriedades especiais da tabela KOG (`+3% Crítico` no `+18` Ancestral), badges com cores fiéis ao jogo (`+0..+9` branco, `+10..+15` azul, `+16` dourado, `+17` lilás, `+18` escarlate), ações em lote e sincronização automática de `Arma +17` em *Marcos*.
   - **Cores por Faixa de Roll (KOG `tableUID=690`):** propriedades de equipamentos Ancestrais e Núcleos de Despertar coloridas conforme o grau do roll in-game.
 - **Visual & Títulos:**
+  - Ao criar um visual personalizado, escolha a temporada para que a peça conte no bônus do conjunto ou selecione **Sem bônus de conjunto**.
   - Catálogo de **Sistema de Recompensas (SR 2ª até 11ª Temporada)**, **Visual Chase (5ª Temporada Épico)**, **Visual de Evento (11 peças)** e **9 Trajes Visuais**, com efeitos de conjunto por temporada/categoria e preview de variação de AT.
   - **9 Presets SR Mix Meta** (*4p S8 + 4p S9 + 4p S11* — Mid~Late e Endgame, com e sem Passe Chase) + presets completos por temporada.
   - **175 Títulos** com imagens, raridades e busca rápida.
@@ -37,7 +42,7 @@ Aplicação web em **React 19 + Vite 6 + Tailwind CSS v4** para acompanhar a rot
   - **🔎 Raio-X de Origem dos Status:** clique em qualquer status para ver exatamente quanto vem de cada fonte e expanda (`▶ / ▼`) para detalhar item por item.
   - **🧪 Modo Simulador ("E se?"):** teste alterações na build com delta em tempo real antes de aplicar ou descartar.
   - **📈 Planejador de Próximo Melhor Upgrade:** analisa a build atual e sugere upgrades em **Pedras, Cartas, Equipamentos, Visual (trocas para Dano Crítico / SR Mix), Despertar, Runas (combos `2× Raiva` BiS e `1× Raiva + Destruição/Caçada/Punição/Firmeza`) e Título**, com botão **Testar no Simulador** em 1 clique.
-  - **📸 Gerar Card PNG:** exporta um card estilizado do personagem (arte, AT, rank e principais status) pronto para compartilhar no Discord.
+  - **Exportar PNG** — **Status** mostra os atributos e **Itens** exibe equipamentos e visuais em uma grade compacta com níveis de reforço. Ambos incluem a arte do personagem, o Ataque Total, a soma de Ataque + Ataque Total e o percentual de dano nas costas.
   - **Atalhos de produtividade:** `★ Mains` fixados no topo da barra lateral, **Ações em Lote** e **Copiar Equipamentos / Visual / Runas** entre personagens.
 
 ### 3. Conta — Coleções da Conta
@@ -50,14 +55,51 @@ Aplicação web em **React 19 + Vite 6 + Tailwind CSS v4** para acompanhar a rot
 - Contador regressivo ao vivo até o reset automático toda **Quarta-feira às 03:00 BRT** (`06:00 UTC`), filtro **Pendentes Semana**, ações em lote e botão **Desfazer**.
 
 ### 5. Vazio
-- **Calculadora Caixa do Vazio:** conversão automática de fragmentos pela metade (`2 = 1` completo) e contagem de caixas (`40` fragmentos).
+- A **Calculadora do Vazio** considera cada par de pedaços como um inteiro no total. Uma caixa exige 40 inteiros. Armadura e Acessório têm saldos independentes por personagem.
 - **Armaduras do Vazio (7 peças)** e **Acessórios do Vazio (5 peças)** sincronizados automaticamente com a ficha do personagem.
+
+#### Contagem automática de fragmentos
+
+Em **Configuração**, ative **Adicionar fragmentos automaticamente na contagem**. A opção começa desativada e vale para novas marcações.
+
+- **Escolher por personagem** permite definir Fácil, 2F, 3F ou Não faz para cada categoria. Use **Aplicar em lote** para configurar uma ou ambas as categorias e depois ajustar personagens individuais.
+- **Automático por gear** escolhe a maior dificuldade disponível pelo Ataque Total calculado da build. Os limites abaixo são editáveis em **AT mínimo por dificuldade**. Apague um valor para restaurar seu padrão ou use **Restaurar limites padrão** para repor todos.
+
+| Dificuldade | AT mínimo de Armadura | AT mínimo de Acessório | Recompensa por marcação (2 idas) | Com conversão |
+|---|---:|---:|---|---:|
+| Fácil | 200.000 | 200.000 | 2 inteiros + 4 pedaços | 4 inteiros |
+| 2F | 350.000 | 550.000 | 4 inteiros + 8 pedaços | 8 inteiros |
+| 3F | 550.000 | 800.000 | 4 inteiros + 12 pedaços | 10 inteiros |
+
+Marcar um Void em **Semanais** ou na calculadora credita duas idas só naquela categoria. A regra também vale em lote. Desmarcar na mesma semana desfaz o crédito original. **O reset semanal preserva o saldo acumulado.**
+
+Ative **Converter pedaços em inteiros automaticamente** para converter os pares das novas recompensas. Para saldos anteriores, use **Converter** na calculadora. Se houver 5 pedaços, por exemplo, você recebe 2 inteiros e mantém 1 pedaço.
 
 ### 6. Progressão
 - **Marcos de Progressão:** AT automático vinculado à build (com fallback manual), mais sincronização de Vazio, Despertar, Brincos/Piercings e Arma +17.
 - **Despertar**, **Brincos & Piercings** (com contadores de *Núcleos Dimensionais* e *Fragmentos do Caos*) e **Runas**.
 
+#### Evolução de AT
+
+Em **Progressão → Evolução de AT**, selecione um personagem para ver o gráfico, o AT atual e a variação desde a primeira leitura da semana e do mês. Selecione um ponto para consultar a data e o valor. O ranking compara a variação absoluta de AT entre os personagens filtrados na semana, no mês ou desde o início do histórico.
+
+O primeiro acesso cria a referência inicial. O tracker registra as builds ativas no reset semanal e na virada do mês, no horário de Brasília. Se estiver fechado, registra os valores na próxima abertura, sem preencher períodos anteriores. O histórico acompanha os backups JSON e a sincronização em nuvem.
+
 ### 7. Configuração, Segurança & Busca Rápida
+
+#### Preferências de equipamentos
+
+As preferências valem para toda a conta. **Restaurar padrões** repõe as quatro preferências e mantém os itens equipados.
+
+| Preferência | Como usar |
+|---|---|
+| Prioridade BiS | Use as setas para reordenar a lista ou adicione outra propriedade ao topo. Para priorizar Recuperação de MP em ancestrais, mova-a acima de Dano nas Costas. As estrelas mudam imediatamente. Para alterar os itens, aplique o BiS em lote na ficha. |
+| Valor ancestral | Escolha Mínimo, Médio ou Máximo (padrão). O valor médio é o ponto médio do intervalo permitido, arredondado para a precisão do atributo. |
+| Cores das estrelas | Escolha separadamente a cor do BiS da grade e a das demais combinações de cinco propriedades. |
+| Limite de Acerto Crítico | Ao atingir o limite, o planejador deixa de sugerir Acerto Crítico nos espaços de propriedades livres e trocas de cartas que aumentem esse atributo. A fórmula de Ataque Total permanece igual. |
+
+#### Dados e atalhos
+
 - **Busca Rápida Global (`Ctrl+K`):** paleta de comandos acessível de qualquer aba para buscar entre **25 personagens**, **abas/sub-abas**, **820 cartas** e **175 títulos**.
 - **Pontos de Restauração & Backups Automáticos:** grava automaticamente até **6 snapshots de segurança** no navegador antes de importar JSON, carregar da nuvem, resetar a semana ou limpar tudo — além de snapshots manuais, restauração e download individual.
 - **Persistência & Nuvem:** salvamento automático no `localStorage`, Exportar/Importar **JSON** e sincronização opcional via **JSONBin.io**.
@@ -90,7 +132,7 @@ gc-tracker/
 │   └── visual/                    # Peças visuais por slot, temporada, evento e trajes
 ├── src/
 │   ├── constants/                 # Catálogos (personagens, equipamentos, cartas, títulos, runas, visuais, despertar, chase)
-│   ├── utils/                     # Cálculos (AT, Raio-X, planejador de upgrades, buildShare GCB2, reset semanal, storage, export PNG) + testes
+│   ├── utils/                     # AT e histórico, upgrades, GCB3, fragmentos, reset, persistência, exportação PNG e testes
 │   ├── hooks/                     # Drag-and-drop, atalhos de teclado e sync JSONBin.io
 │   ├── components/                # UI, layout (Header/Resumo), ficha de personagem e modais (Compartilhar, Comparar, Upgrades, Busca)
 │   ├── tabs/                      # Abas principais e sub-abas (lazy-loaded, incluindo Resumo da Conta)
@@ -106,19 +148,21 @@ gc-tracker/
 
 ## Como Rodar Localmente
 
-1. Instale as dependências:
+Use Node.js 24 para reproduzir o ambiente do GitHub Actions.
+
+1. Instale as dependências com o arquivo de lock do projeto.
    ```bash
-   npm install
+   npm ci --no-audit --no-fund
    ```
-2. Inicie o servidor de desenvolvimento:
+2. Inicie o servidor e abra o endereço indicado pelo Vite, normalmente [localhost:5173/gc-tracker/](http://localhost:5173/gc-tracker/).
    ```bash
    npm run dev
    ```
-3. Execute os testes unitários (Vitest — 48 testes):
+3. Execute a suíte do Vitest.
    ```bash
    npm test
    ```
-4. Gere o build de produção:
+4. Gere o build de produção.
    ```bash
    npm run build
    ```

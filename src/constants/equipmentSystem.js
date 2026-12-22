@@ -229,37 +229,71 @@ export function findStonePropertyById(slotKey, rarityId, propId) {
 }
 
 const BIS_PRIORITY = ['critDamage', 'critChance', 'attack', 'specialAttack', 'backAttackDmg', 'mpRecovery'];
+export const ROLL_LABELS = { min: 'Mínimo', mid: 'Médio', max: 'Máximo' };
+export const DEFAULT_EQUIPMENT_PREFS = {
+  priority: BIS_PRIORITY,
+  roll: 'max',
+  bisColor: '#fde047',
+  completeColor: '#7dd3fc',
+  critLimit: 120,
+};
 
-export function getBisProperties(item, slotKey) {
+export function equipmentPreferences(raw) {
+  const defaults = DEFAULT_EQUIPMENT_PREFS;
+  const keys = Array.isArray(raw?.priority) ? raw.priority.filter(key =>
+    typeof key === 'string' && Object.hasOwn(EQUIPMENT_PROPERTY_MAP, key)) : [];
+  const color = key => typeof raw?.[key] === 'string' && /^#[0-9a-f]{6}$/i.test(raw[key]) ? raw[key] : defaults[key];
+  return {
+    priority: [...new Set([...keys, ...BIS_PRIORITY])],
+    roll: typeof raw?.roll === 'string' && Object.hasOwn(ROLL_LABELS, raw.roll) ? raw.roll : defaults.roll,
+    bisColor: color('bisColor'),
+    completeColor: color('completeColor'),
+    critLimit: Number.isFinite(raw?.critLimit) && raw.critLimit > 0 ? raw.critLimit : defaults.critLimit,
+  };
+}
+
+function ancestralValue(key, slotKey, roll) {
+  const def = EQUIPMENT_PROPERTY_MAP[key];
+  const accessory = key === 'backAttackDmg' && VOID_ACCESSORY_SLOTS.has(slotKey);
+  const min = accessory ? 0.51 : def.ancestralMin;
+  const max = accessory ? 2.5 : def.ancestralMax;
+  if (roll === 'min') return min;
+  if (roll === 'mid') {
+    const scale = def.isPercent ? 100 : 1;
+    return Math.round((Math.round(min * scale) + Math.round(max * scale)) / 2) / scale;
+  }
+  return max;
+}
+
+export function getBisProperties(item, slotKey, prefs = DEFAULT_EQUIPMENT_PREFS) {
   if (!canItemEditProperties(slotKey, item)) return [];
   const rarity = inferEquipmentRarity(item);
   const slots = getEquipmentRarityMeta(rarity).propertySlots;
   const allowed = new Set(getAllowedPropertiesForItem(item).map(def => def.key));
   const level = inferEquipmentLevel(item, slotKey);
-  return BIS_PRIORITY.filter(key => allowed.has(key)).slice(0, slots).map(key => ({
+  return prefs.priority.filter(key => allowed.has(key)).slice(0, slots).map(key => ({
     key,
-    value: rarity !== 'ancestral' ? getStandardPropertyDefault(key, level, item)
-      : key === 'backAttackDmg' && VOID_ACCESSORY_SLOTS.has(slotKey) ? 2.5
-      : EQUIPMENT_PROPERTY_MAP[key].ancestralMax,
+    value: rarity === 'ancestral' ? ancestralValue(key, slotKey, prefs.roll)
+      : getStandardPropertyDefault(key, level, item),
   }));
 }
 
-export function applyBisProperties(equipment) {
+export function applyBisProperties(equipment, prefs) {
   const next = { ...equipment };
   for (const [slotKey, item] of Object.entries(next)) {
-    const properties = getBisProperties(item, slotKey);
+    const properties = getBisProperties(item, slotKey, prefs);
     if (properties.length) next[slotKey] = { ...item, properties };
   }
   return next;
 }
 
-export function getPerfectPropertyVariant(item, slotKey) {
+export function getPerfectPropertyVariant(item, slotKey, prefs) {
   const properties = item?.properties;
   const slots = getEquipmentRarityMeta(inferEquipmentRarity(item)).propertySlots;
   if (!Array.isArray(properties) || properties.length !== slots) return null;
   const keys = new Set(properties.map((prop) => prop?.key).filter(Boolean));
   if (keys.size !== slots) return null;
-  const bis = getBisProperties(item, slotKey);
+  const bis = getBisProperties(item, slotKey, prefs);
   if (bis.length === slots && bis.every(prop => keys.has(prop.key))) return 'bis';
   return slots === 5 ? 'complete' : null;
 }

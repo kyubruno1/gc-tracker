@@ -31,6 +31,8 @@ import {
 import {
   calculateEquipmentSetEffects,
   applyBisProperties,
+  DEFAULT_EQUIPMENT_PREFS,
+  ROLL_LABELS,
   canItemEditProperties,
   canSlotHaveStoneAndCards,
   getEquipmentRarityMeta,
@@ -116,6 +118,8 @@ export function CharactersTab({
   onApplyChaseToAll,
   forcedSubTab = null,
 }) {
+  const prefs = saveData.equipmentPrefs ?? DEFAULT_EQUIPMENT_PREFS;
+  const { critLimit } = prefs;
   const [selectedCharId, setSelectedCharId] = useState(
     () => focusCharId || filteredCharacters[0]?.id || 'elesis'
   );
@@ -632,7 +636,7 @@ export function CharactersTab({
   const handleBulkBis = () => {
     updateCharacter(selectedChar.id, prev => ({
       ...prev,
-      equipment: applyBisProperties(prev.equipment),
+      equipment: applyBisProperties(prev.equipment, prefs),
     }));
     setBulkMenuOpen(false);
   };
@@ -1141,7 +1145,7 @@ export function CharactersTab({
                           className="w-full text-left px-3 py-2 rounded-lg border border-yellow-400/30 bg-yellow-400/5 hover:bg-yellow-400/10">
                           <span className="block text-sm font-semibold text-yellow-200">★ Aplicar propriedades BiS em tudo</span>
                           <span className="block mt-1 text-xs text-zinc-300">
-                            Substitui as propriedades editáveis conforme a raridade. Usa valores máximos nos ancestrais.
+                            Substitui as propriedades editáveis conforme a prioridade da conta. Valor ancestral {ROLL_LABELS[prefs.roll].toLowerCase()}.
                           </span>
                         </button>
                       </div>
@@ -1794,6 +1798,7 @@ export function CharactersTab({
                         characterId={selectedChar.id}
                         charAccent={selectedChar.bgHex}
                         enableCustomize
+                        prefs={prefs}
                         setCounts={equipmentSetEffects.counts}
                         crossGradeOverrides={equipmentSetEffects.crossGradeOverrides}
                         tooltipAlign="right"
@@ -1889,6 +1894,7 @@ export function CharactersTab({
                         characterId={selectedChar.id}
                         charAccent={selectedChar.bgHex}
                         enableCustomize
+                        prefs={prefs}
                         setCounts={equipmentSetEffects.counts}
                         crossGradeOverrides={equipmentSetEffects.crossGradeOverrides}
                         tooltipAlign="left"
@@ -1941,6 +1947,7 @@ export function CharactersTab({
                               characterId={selectedChar.id}
                               charAccent={selectedChar.bgHex}
                               enableCustomize
+                              prefs={prefs}
                               setCounts={equipmentSetEffects.counts}
                               crossGradeOverrides={equipmentSetEffects.crossGradeOverrides}
                               tooltipAlign="left"
@@ -2322,7 +2329,7 @@ export function CharactersTab({
                     const snapVal = snapshotStats ? Number(snapshotStats[cell.key]) || 0 : val;
                     const diff = isSimulating ? val - snapVal : 0;
                     const hasDiff = Math.abs(diff) > 0.005;
-                    const isCritOverCap = cell.key === 'critChance' && val > 120;
+                    const isCritOverCap = cell.key === 'critChance' && val > critLimit;
 
                     return (
                       <button
@@ -2332,7 +2339,7 @@ export function CharactersTab({
                         }
                         title={
                           isCritOverCap
-                            ? `Acerto Crítico acima de 120% (+${(val - 120).toFixed(2)}% excedente) — considere trocar peças/cartas/visuais de Crítico por Dano Crítico ou Rec. MP. Clique para ver o Raio-X.`
+                            ? `Acerto Crítico acima de ${critLimit}% (+${(val - critLimit).toFixed(2)}% excedente) — considere trocar peças/cartas/visuais de Crítico por Dano Crítico ou Rec. MP. Clique para ver o Raio-X.`
                             : `Ver Raio-X de ${cell.label}`
                         }
                         className={`w-full flex items-center justify-between px-3.5 py-2 gap-2 text-left transition-colors ${
@@ -2347,7 +2354,7 @@ export function CharactersTab({
                         <span className="flex items-center gap-1.5 shrink-0 font-mono font-semibold">
                           {isCritOverCap && (
                             <span
-                              title={`Acima de 120% (+${(val - 120).toFixed(2)}% excedente)`}
+                              title={`Acima de ${critLimit}% (+${(val - critLimit).toFixed(2)}% excedente)`}
                               className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-400/20 border border-amber-400/80 text-amber-300 text-xs leading-none"
                             >
                               💡
@@ -2454,6 +2461,7 @@ export function CharactersTab({
 
         {upgradePlannerOpen && (
           <UpgradePlannerModal
+            critLimit={critLimit}
             open={upgradePlannerOpen}
             onClose={() => setUpgradePlannerOpen(false)}
             character={selectedChar}

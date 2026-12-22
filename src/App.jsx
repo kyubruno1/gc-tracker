@@ -673,6 +673,7 @@ export default function App() {
             saveData={saveData}
             orderedCharacters={orderedCharacters}
             onVoidSettingsChange={(voidSettings) => setSaveData(prev => ({ ...prev, voidSettings }))}
+            onEquipmentPrefsChange={equipmentPrefs => setSaveData(prev => ({ ...prev, equipmentPrefs }))}
             nextResetCountdown={nextResetCountdown}
             onResetOrder={handleResetOrder}
             onRequestWeeklyReset={() => setShowWeeklyResetConfirm(true)}

@@ -25,6 +25,7 @@ function formatDeltaStat(delta) {
 }
 
 export function UpgradePlannerModal({
+  critLimit,
   open,
   onClose,
   character,
@@ -61,9 +62,10 @@ export function UpgradePlannerModal({
       charState,
       character.resourceType || 'MP',
       accountCollections,
-      charactersState
+      charactersState,
+      critLimit
     );
-  }, [open, character, charState, accountCollections, charactersState]);
+  }, [open, character, charState, accountCollections, charactersState, critLimit]);
 
   const countsByCategory = useMemo(() => {
     const counts = { all: analysis.suggestions.length };
@@ -107,6 +109,7 @@ export function UpgradePlannerModal({
                 {analysis.baseTotalAttack.toLocaleString('pt-BR')}
               </strong>
               ), ranqueada pelo maior ganho real de Ataque Total.
+              {' '}Limite de Acerto Crítico para sugestões de cartas e propriedades: {critLimit}%.
             </p>
           </div>
           <button
