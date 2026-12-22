@@ -238,18 +238,18 @@ export function CollectionsTab({
     }));
   };
 
-  const updateHeroes = (updater) => {
+  const updateHeroes = (updater, bulk = false) => {
     onUpdateCollections((prev) => ({
       ...prev,
       heroes: updater(prev.heroes),
-    }));
+    }), bulk);
   };
 
-  const updateVisualChase = (updater) => {
+  const updateVisualChase = (updater, bulk = false) => {
     onUpdateCollections((prev) => ({
       ...prev,
       visualChase: updater(prev.visualChase),
-    }));
+    }), bulk);
   };
 
   const setAllHeroLevels = (level) => {
@@ -259,7 +259,7 @@ export function CollectionsTab({
         nextLevels[c.id] = level;
       }
       return { ...prev, levels: nextLevels };
-    });
+    }, true);
   };
 
   const setAllHeroClasses = (selectAll) => {
@@ -269,7 +269,7 @@ export function CollectionsTab({
         nextClasses[c.id] = selectAll ? c.classCount || 4 : 0;
       }
       return { ...prev, classes: nextClasses };
-    });
+    }, true);
   };
 
   return (
@@ -847,7 +847,7 @@ export function CollectionsTab({
               completedSets: nextCompletedSets,
               slotProgress: nextSlotProgress,
             };
-          });
+          }, true);
         };
 
         const setVisualForChar = (char, fillAll) => {
@@ -864,7 +864,7 @@ export function CollectionsTab({
               completedSets: { ...prev.completedSets, [char.id]: completedCount },
               slotProgress: { ...prev.slotProgress, [char.id]: nextCharSlots },
             };
-          });
+          }, true);
         };
 
         const isVisualFiltered =

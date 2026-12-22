@@ -365,7 +365,7 @@ export function AwakeningTab({
                       ...prev.milestones,
                       [mKey]: nextVal,
                     },
-                  }));
+                  }), true);
                 };
 
                 const toggleFullRow = () => {
@@ -382,7 +382,7 @@ export function AwakeningTab({
                       despertar1: nextVal,
                       despertar2: nextVal,
                     },
-                  }));
+                  }), true);
                 };
 
                 return (

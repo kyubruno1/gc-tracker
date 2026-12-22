@@ -133,7 +133,7 @@ export function VoidFragmentSettings({ data, characters, onChange }) {
               </button>
             </details>
           )}
-          {!auto && <BulkDifficulty settings={settings} onChange={onChange} />}
+          {!auto && <BulkDifficulty settings={settings} onChange={next => onChange(next, true)} />}
           <div className="max-h-72 overflow-auto rounded-xl border border-zinc-800">
             <table className="w-full text-xs text-zinc-300 text-center">
               <thead className="sticky top-0 bg-slate-950 text-zinc-400">

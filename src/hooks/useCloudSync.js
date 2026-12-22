@@ -1,3 +1,4 @@
+import { requireAccount } from '../utils/characterBackup';
 import { useEffect, useRef, useState } from 'react';
 import { CLOUD_CONFIG_KEY, JSONBIN_BASE_URL } from '../constants/storage';
 import { loadCloudConfig, sanitizeImportedData } from '../utils/storage';
@@ -7,7 +8,9 @@ export function useCloudSync({ saveData, setSaveData, showBanner, onBeforePull }
   const [cloudBusy, setCloudBusy] = useState(false);
 
   const autoSyncTimerRef = useRef(null);
-  const skipNextAutoSyncRef = useRef(true);
+  const lastAttempt = useRef(saveData);
+  const latest = useRef(saveData);
+  useEffect(() => { latest.current = saveData; }, [saveData]);
 
   useEffect(() => {
     try {
@@ -28,6 +31,7 @@ export function useCloudSync({ saveData, setSaveData, showBanner, onBeforePull }
       return;
     }
 
+    lastAttempt.current = dataToSend;
     setCloudBusy(true);
     try {
       const payload = {
@@ -83,9 +87,7 @@ export function useCloudSync({ saveData, setSaveData, showBanner, onBeforePull }
         }
       }
     } catch (err) {
-      if (!silent) {
-        showBanner('Falha ao salvar na nuvem: ' + err.message);
-      }
+      showBanner('Falha ao salvar na nuvem: ' + err.message);
     } finally {
       setCloudBusy(false);
     }
@@ -113,19 +115,21 @@ export function useCloudSync({ saveData, setSaveData, showBanner, onBeforePull }
         throw new Error(json?.message || `HTTP ${res.status}`);
       }
       const rawRecord = json?.record?.data || json?.record || json;
+      if (latest.current !== saveData) throw new Error('Dados locais alterados. Tente novamente.');
+      requireAccount(rawRecord);
       const sanitized = sanitizeImportedData(rawRecord);
       const snapshot = saveData;
       if (typeof onBeforePull === 'function') {
         onBeforePull(snapshot);
       }
-      skipNextAutoSyncRef.current = true;
-      setSaveData(sanitized);
+      lastAttempt.current = sanitized;
+      setSaveData(sanitized, 'Carregar da nuvem');
       const stamp = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
       setCloudConfig((prev) => ({
         ...prev,
         lastSyncedAt: stamp,
       }));
-      showBanner(`Dados carregados da nuvem às ${stamp} (backup local anterior salvo).`, snapshot);
+      showBanner(`Dados carregados da nuvem às ${stamp}.`, snapshot);
     } catch (err) {
       showBanner('Falha ao carregar da nuvem: ' + err.message);
     } finally {
@@ -134,11 +138,7 @@ export function useCloudSync({ saveData, setSaveData, showBanner, onBeforePull }
   };
 
   useEffect(() => {
-    if (skipNextAutoSyncRef.current) {
-      skipNextAutoSyncRef.current = false;
-      return;
-    }
-    if (!cloudConfig.autoSync || !cloudConfig.apiKey.trim()) {
+    if (cloudBusy || lastAttempt.current === saveData || !cloudConfig.autoSync || !cloudConfig.apiKey.trim()) {
       return;
     }
     if (autoSyncTimerRef.current) {
@@ -146,14 +146,14 @@ export function useCloudSync({ saveData, setSaveData, showBanner, onBeforePull }
     }
     autoSyncTimerRef.current = setTimeout(() => {
       pushToCloud(saveData, { silent: true });
-    }, 1200);
+    }, cloudConfig.intervalMs);
 
     return () => {
       if (autoSyncTimerRef.current) {
         clearTimeout(autoSyncTimerRef.current);
       }
     };
-  }, [saveData, cloudConfig.autoSync, cloudConfig.apiKey, cloudConfig.binId]);
+  }, [saveData, cloudBusy, cloudConfig.intervalMs, cloudConfig.autoSync, cloudConfig.apiKey, cloudConfig.binId]);
 
   return {
     cloudConfig,

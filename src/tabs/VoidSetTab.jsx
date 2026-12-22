@@ -88,7 +88,7 @@ export function VoidSetTab({
                   nextSet[p.key] = nextVal;
                 }
                 return { ...prev, voidSet: nextSet };
-              });
+              }, true);
             };
 
             return (

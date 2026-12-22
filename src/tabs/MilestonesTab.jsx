@@ -209,7 +209,7 @@ export function MilestonesTab({
                     voidSet: nextVoidSet,
                     voidAcc: nextVoidAcc,
                   };
-                });
+                }, true);
               };
 
               return (

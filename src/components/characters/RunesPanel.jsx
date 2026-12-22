@@ -89,7 +89,7 @@ export function RunesPanel({ char, charState, updateCharacter }) {
       ...prev,
       runeItems: [null, null, null, null, null],
       wrathRunes: [false, false, false, false, false],
-    }));
+    }), true);
   };
 
   return (

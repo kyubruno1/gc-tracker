@@ -1,3 +1,4 @@
+import { applyVoidCredits } from '../utils/voidFragments';
 import React from 'react';
 import { CharacterBadge } from '../components/ui/CharacterBadge';
 import { CheckBoxButton } from '../components/ui/CheckBoxButton';
@@ -98,14 +99,14 @@ export function WeeklyTab({
                             const nextCharacters = { ...prev.characters };
                             for (const c of filteredCharacters) {
                               const cur = nextCharacters[c.id] || createEmptyCharacterState();
-                              nextCharacters[c.id] = {
+                              nextCharacters[c.id] = applyVoidCredits(prev, c.id, {
                                 ...cur,
                                 weekly: { ...cur.weekly, [col.key]: nextVal },
                                 epicDungeon:
                                   col.key === 'furnace' || col.key === 'altar' || col.key === 'tower'
                                     ? { ...cur.epicDungeon, [col.key]: nextVal }
                                     : cur.epicDungeon,
-                              };
+                              });
                             }
                             return { ...prev, characters: nextCharacters };
                           });
@@ -168,7 +169,7 @@ export function WeeklyTab({
                     altar: nextVal,
                     tower: nextVal,
                   },
-                }));
+                }), true);
               };
 
               return (

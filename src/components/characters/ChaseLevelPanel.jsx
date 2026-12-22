@@ -43,14 +43,14 @@ export function ChaseLevelPanel({
         next[node.key] = 0;
       }
       return { ...prev, chasePoints: next };
-    });
+    }, true);
   };
 
   const resetAll = () => {
     updateCharacter(char.id, (prev) => ({
       ...prev,
       chasePoints: createDefaultChaseAllocations(),
-    }));
+    }), true);
   };
 
   const handleApplyToAll = () => {
