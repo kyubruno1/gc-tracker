@@ -30,6 +30,7 @@ import {
 } from '../constants/equipmentCatalog';
 import {
   calculateEquipmentSetEffects,
+  applyBisProperties,
   canItemEditProperties,
   canSlotHaveStoneAndCards,
   getEquipmentRarityMeta,
@@ -628,6 +629,14 @@ export function CharactersTab({
     setBulkMenuOpen(false);
   };
 
+  const handleBulkBis = () => {
+    updateCharacter(selectedChar.id, prev => ({
+      ...prev,
+      equipment: applyBisProperties(prev.equipment),
+    }));
+    setBulkMenuOpen(false);
+  };
+
   const handleBulkClearProperties = () => {
     updateCharacter(selectedChar.id, (prev) => {
       const prevEq = prev.equipment || {};
@@ -773,10 +782,10 @@ export function CharactersTab({
     }));
   };
 
-  const handleExportCard = async () => {
-    const ok = await exportCharacterCardPng({ char: selectedChar, charState, stats });
+  const handleExportCard = async (variant) => {
+    const ok = await exportCharacterCardPng({ char: selectedChar, charState, stats, variant });
     if (ok) {
-      setCardFeedback(true);
+      setCardFeedback(variant);
       setTimeout(() => setCardFeedback(false), 1800);
     }
   };
@@ -1126,7 +1135,16 @@ export function CharactersTab({
                       className="fixed inset-0 z-30"
                       onClick={() => setBulkMenuOpen(false)}
                     />
-                    <div className="absolute right-0 mt-2 w-80 z-40 rounded-xl border border-amber-500/35 bg-[#0e1424] shadow-2xl shadow-black/70 overflow-hidden">
+                    <div className="absolute right-0 mt-2 w-80 z-40 rounded-xl border border-amber-500/35 bg-[#0e1424] shadow-2xl shadow-black/70 max-h-[65vh] overflow-y-auto">
+                      <div className="p-2 border-b border-zinc-800">
+                        <button type="button" onClick={handleBulkBis}
+                          className="w-full text-left px-3 py-2 rounded-lg border border-yellow-400/30 bg-yellow-400/5 hover:bg-yellow-400/10">
+                          <span className="block text-sm font-semibold text-yellow-200">★ Aplicar propriedades BiS em tudo</span>
+                          <span className="block mt-1 text-xs text-zinc-300">
+                            Substitui as propriedades editáveis conforme a raridade. Usa valores máximos nos ancestrais.
+                          </span>
+                        </button>
+                      </div>
                       <div className="px-3.5 py-2.5 bg-[#0a0f1d] border-b border-zinc-800">
                         <div className="text-xs font-bold uppercase tracking-wider text-amber-300">
                           Pedra de Fortificação em Lote
@@ -1604,15 +1622,23 @@ export function CharactersTab({
               <span>Compartilhar</span>
             </button>
 
-            <button
-              type="button"
-              onClick={handleExportCard}
-              title="Gerar e baixar um Card PNG estilizado deste personagem (pronto para Discord)"
-              className="px-3 py-1.5 rounded-lg text-sm font-semibold border border-sky-500/40 bg-zinc-950 hover:bg-sky-500/15 hover:border-sky-400/70 text-sky-200 transition-colors inline-flex items-center gap-1.5"
-            >
-              <span>📸</span>
-              <span>{cardFeedback ? '✓ Card salvo!' : 'Gerar Card'}</span>
-            </button>
+            <div role="group" aria-label="Baixar imagem PNG" className="inline-flex rounded-lg border border-sky-500/40 bg-zinc-950 divide-x divide-sky-500/40 overflow-hidden">
+              {[
+                ['stats', 'Status', 'Baixar imagem com os atributos'],
+                ['items', 'Itens', 'Baixar imagem com equipamentos e visuais'],
+              ].map(([variant, label, title]) => (
+                <button
+                  key={variant}
+                  type="button"
+                  onClick={() => handleExportCard(variant)}
+                  title={title}
+                  aria-label={title}
+                  className="px-3 py-1.5 text-sm font-semibold text-sky-200 hover:bg-sky-500/15 transition-colors"
+                >
+                  {cardFeedback === variant ? '✓ Salvo!' : `📸 ${label}`}
+                </button>
+              ))}
+            </div>
 
             <button
               type="button"
@@ -2394,6 +2420,7 @@ export function CharactersTab({
       <Suspense fallback={null}>
         {customizeState && (
           <EquipmentCustomizeModal
+            characterId={selectedChar.id}
             open={Boolean(customizeState)}
             characterName={selectedChar.name}
             slotKey={customizeState?.slotKey}

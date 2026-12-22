@@ -352,7 +352,7 @@ export function analyzeCharacterUpgrades(
     if (existingProps.length >= maxProps) continue;
 
     const usedKeys = new Set(existingProps.map((p) => p.key));
-    const allowed = getAllowedPropertiesForItem(slotKey, item);
+    const allowed = getAllowedPropertiesForItem(item);
     const allowedKeys = new Set(allowed.map((p) => p.key));
     const itemLevel = inferEquipmentLevel(item);
     const isAncestral = rarity === 'ancestral';
