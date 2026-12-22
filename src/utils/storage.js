@@ -1,3 +1,4 @@
+import { recordAttack, sanitizeHistory } from './attackHistory';
 import { CHARACTERS, LEGACY_POWER_RANGE_MAP, POWER_RANGES, VOID_AT } from '../constants/characters';
 import {
   ALL_AWAKENING_NODES,
@@ -331,16 +332,16 @@ export function createInitialData(nowMs = Date.now()) {
   for (const c of CHARACTERS) {
     characters[c.id] = createEmptyCharacterState();
   }
-  return {
+  return recordAttack({
     lastWeeklyResetMs: getLatestWednesdayResetMs(nowMs),
     voidSettings: sanitizeVoidSettings(),
     characterOrder: CHARACTERS.map((c) => c.id),
     characters,
     accountCollections: createDefaultAccountCollections(),
-  };
+  }, nowMs);
 }
 
-export function applyWeeklyResetToData(data, resetTimestampMs) {
+export function applyWeeklyResetToData(data, resetTimestampMs, nowMs = resetTimestampMs) {
   const nextCharacters = {};
   for (const c of CHARACTERS) {
     const prev = data.characters[c.id] || createEmptyCharacterState();
@@ -363,15 +364,14 @@ export function applyWeeklyResetToData(data, resetTimestampMs) {
     };
   }
   return {
-    ...data,
+    ...recordAttack(data, nowMs),
     lastWeeklyResetMs: resetTimestampMs,
     characters: nextCharacters,
   };
 }
 
 export function sanitizeImportedData(raw, nowMs = Date.now()) {
-  const empty = createInitialData(nowMs);
-  if (!raw || typeof raw !== 'object') return empty;
+  if (!raw || typeof raw !== 'object') return createInitialData(nowMs);
 
   const validIds = new Set(CHARACTERS.map((c) => c.id));
   const rawOrder = Array.isArray(raw.characterOrder) ? raw.characterOrder : [];
@@ -562,6 +562,7 @@ export function sanitizeImportedData(raw, nowMs = Date.now()) {
 
   let result = {
     lastWeeklyResetMs: savedReset,
+    attackHistory: sanitizeHistory(raw.attackHistory, nowMs),
     voidSettings: sanitizeVoidSettings(raw.voidSettings),
     characterOrder: cleanOrder,
     characters,
@@ -569,10 +570,10 @@ export function sanitizeImportedData(raw, nowMs = Date.now()) {
   };
 
   if (latestReset > result.lastWeeklyResetMs) {
-    result = applyWeeklyResetToData(result, latestReset);
+    result = applyWeeklyResetToData(result, latestReset, nowMs);
   }
 
-  return result;
+  return recordAttack(result, nowMs);
 }
 
 export function loadWeeklyCriteria() {
