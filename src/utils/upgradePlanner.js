@@ -7,6 +7,7 @@ import {
 } from '../constants/equipmentCatalog';
 import {
   EQUIPMENT_PROPERTY_MAP,
+  DEFAULT_EQUIPMENT_PREFS,
   EQUIPMENT_RARITIES,
   FORTIFIABLE_SLOT_KEYS,
   canItemEditProperties,
@@ -147,7 +148,8 @@ export function analyzeCharacterUpgrades(
   charState,
   characterType = 'MP',
   accountCollections = null,
-  charactersState = null
+  charactersState = null,
+  critLimit = DEFAULT_EQUIPMENT_PREFS.critLimit
 ) {
   const baseStats = calculateCharacterStats(
     charState,
@@ -156,6 +158,7 @@ export function analyzeCharacterUpgrades(
     charactersState
   );
   const baseTotalAttack = baseStats.totalAttack || 0;
+  const critCapped = (Number(baseStats.critChance) || 0) >= critLimit;
   const suggestions = [];
 
   const evaluate = (meta, applyUpgrade) => {
@@ -286,6 +289,7 @@ export function analyzeCharacterUpgrades(
         accountCollections,
         charactersState
       );
+      if (critCapped && testStats.critChance > baseStats.critChance) continue;
       const delta = (testStats.totalAttack || 0) - baseTotalAttack;
       if (delta > 0) {
         scored.push({ card, delta });
@@ -358,7 +362,6 @@ export function analyzeCharacterUpgrades(
     const isAncestral = rarity === 'ancestral';
 
     const missingCount = maxProps - existingProps.length;
-    const critCapped = (Number(baseStats.critChance) || 0) >= 120;
     const propPriority = critCapped
       ? OFFENSIVE_PROP_PRIORITY.filter((k) => k !== 'critChance')
       : OFFENSIVE_PROP_PRIORITY;

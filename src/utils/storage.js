@@ -1,4 +1,5 @@
 import { recordAttack, sanitizeHistory } from './attackHistory';
+import { equipmentPreferences } from '../constants/equipmentSystem';
 import { CHARACTERS, LEGACY_POWER_RANGE_MAP, POWER_RANGES, VOID_AT } from '../constants/characters';
 import {
   ALL_AWAKENING_NODES,
@@ -335,6 +336,7 @@ export function createInitialData(nowMs = Date.now()) {
   return recordAttack({
     lastWeeklyResetMs: getLatestWednesdayResetMs(nowMs),
     voidSettings: sanitizeVoidSettings(),
+    equipmentPrefs: equipmentPreferences(),
     characterOrder: CHARACTERS.map((c) => c.id),
     characters,
     accountCollections: createDefaultAccountCollections(),
@@ -564,6 +566,7 @@ export function sanitizeImportedData(raw, nowMs = Date.now()) {
     lastWeeklyResetMs: savedReset,
     attackHistory: sanitizeHistory(raw.attackHistory, nowMs),
     voidSettings: sanitizeVoidSettings(raw.voidSettings),
+    equipmentPrefs: equipmentPreferences(raw.equipmentPrefs),
     characterOrder: cleanOrder,
     characters,
     accountCollections,

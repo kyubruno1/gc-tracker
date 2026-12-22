@@ -1,5 +1,6 @@
 import React from 'react';
 import { VoidFragmentSettings } from '../components/VoidFragmentSettings';
+import { EquipmentPreferences } from '../components/EquipmentPreferences';
 
 const CREDITS_LIST = [
   {
@@ -97,6 +98,7 @@ export function SettingsTab({
   saveData,
   orderedCharacters,
   onVoidSettingsChange,
+  onEquipmentPrefsChange,
   nextResetCountdown,
   onResetOrder,
   onRequestWeeklyReset,
@@ -119,6 +121,7 @@ export function SettingsTab({
     <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
       {/* METADE ESQUERDA: DADOS, BACKUPS, NUVEM & CRÉDITOS */}
       <div className="space-y-5">
+        <EquipmentPreferences prefs={saveData.equipmentPrefs} onChange={onEquipmentPrefsChange} />
         <VoidFragmentSettings data={saveData} characters={orderedCharacters} onChange={onVoidSettingsChange} />
         <div className="rounded-2xl border border-zinc-800/90 bg-[#111827] p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
