@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Header } from './components/layout/Header';
 import { applyVoidCredits } from './utils/voidFragments';
+import { recordAttack } from './utils/attackHistory';
 import { SummaryDashboard } from './components/layout/SummaryDashboard';
 import { CloudTutorialModal } from './components/modals/CloudTutorialModal';
 import { ConfirmModal } from './components/ui/ConfirmModal';
@@ -19,6 +20,7 @@ import { useDragReorder } from './hooks/useDragReorder';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { WeeklyTab } from './tabs/WeeklyTab';
 
+const AttackHistoryTab = lazy(() => import('./tabs/AttackHistoryTab'));
 const AccountOverviewTab = lazy(() =>
   import('./tabs/AccountOverviewTab').then((m) => ({ default: m.AccountOverviewTab }))
 );
@@ -203,9 +205,9 @@ export default function App() {
       const latestReset = getLatestWednesdayResetMs(current);
       setSaveData((prev) => {
         if (latestReset > prev.lastWeeklyResetMs) {
-          return applyWeeklyResetToData(prev, latestReset);
+          return applyWeeklyResetToData(prev, latestReset, current);
         }
-        return prev;
+        return recordAttack(prev, current);
       });
     }, 1000);
     return () => clearInterval(interval);
@@ -848,6 +850,9 @@ export default function App() {
                       setActiveTab('account');
                     }}
                   />
+                )}
+                {progressionSubTab === 'attackHistory' && (
+                  <AttackHistoryTab saveData={saveData} filteredCharacters={filteredCharacters} />
                 )}
                 {progressionSubTab === 'awakening' && <AwakeningTab {...sharedTabProps} />}
                 {progressionSubTab === 'earrings' && <EarringsTab {...sharedTabProps} />}

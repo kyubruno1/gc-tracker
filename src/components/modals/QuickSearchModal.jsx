@@ -125,6 +125,14 @@ const NAVIGATION_ITEMS = [
     subTab: 'milestones',
   },
   {
+    id: 'nav_prog_attack_history',
+    label: 'Evolução de AT',
+    path: 'Progressão › Evolução de AT',
+    keywords: 'historico evolucao ataque total grafico ranking ganho semanal mensal',
+    tab: 'progression',
+    subTab: 'attackHistory',
+  },
+  {
     id: 'nav_prog_awakening',
     label: 'Despertar (Checklist Global)',
     path: 'Progressão › Despertar',

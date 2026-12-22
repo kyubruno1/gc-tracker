@@ -94,6 +94,7 @@ export const VOID_SUBTABS = [
 
 export const PROGRESSION_SUBTABS = [
   { id: 'milestones', label: 'Marcos' },
+  { id: 'attackHistory', label: 'Evolução de AT' },
   { id: 'awakening', label: 'Despertar' },
   { id: 'earrings', label: 'Brincos' },
   { id: 'runes', label: 'Runas Raiva' },

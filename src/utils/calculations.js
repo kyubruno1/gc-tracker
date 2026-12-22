@@ -31,7 +31,6 @@ import {
 import { calculateHeroCollectionBonuses } from '../constants/heroCollectionCatalog';
 import { calculateRuneSetEffects, extractRuneStats } from '../constants/runeCatalog';
 import { VISUAL_CHASE_CATALOG } from '../constants/visualChaseCatalog';
-import { createEmptyCharacterState } from './storage';
 import { calculateTotalAttack } from './totalAttack';
 
 export function calculateAwakeningWeeksRemaining(steps, checks) {
@@ -102,7 +101,7 @@ export function computeAccountSummary(
   const totalVoidPiecesAll = totalVoidSetPieces + totalVoidAccPieces;
 
   for (const char of orderedCharacters) {
-    const st = charactersState[char.id] || createEmptyCharacterState();
+    const st = charactersState[char.id] || {};
     if (st.favorite) favoritesCount += 1;
 
     const resolvedPowerInfo = resolveCharacterPower(
