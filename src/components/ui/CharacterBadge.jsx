@@ -30,7 +30,7 @@ export function CharacterBadge({
         <span className={`hidden sm:inline ${isLightBg ? 'text-zinc-900/60' : 'text-white/75'} text-xs leading-none`}>
           ⋮⋮
         </span>
-        <CharacterAvatar char={char} compact={compact} />
+        <CharacterAvatar char={char} compact={compact} location="tables" />
         <span className="font-semibold text-xs sm:text-[13px] tracking-tight truncate">
           {char.name}
         </span>

@@ -3,8 +3,9 @@ import { exportCharacterCardPng } from '../exportCharacterCard';
 
 afterEach(() => vi.unstubAllGlobals());
 
-it.each(['stats', 'items'])('exporta o PNG de %s sem contagem de itens', async variant => {
+it.each([['stats', 'art'], ['items', 'art'], ['stats', 'avatar'], ['items', 'avatar']])('exporta o PNG de %s com %s sem contagem de itens', async (variant, portrait) => {
   const labels = [];
+  const images = [];
   const ctx = {
     fillText: text => labels.push(text),
     measureText: () => ({ width: 50 }),
@@ -20,10 +21,11 @@ it.each(['stats', 'items'])('exporta o PNG de %s sem contagem de itens', async v
   vi.stubGlobal('Image', class {
     width = 48;
     height = 48;
-    set src(value) { this.onload(); }
+    set src(value) { images.push(value); this.onload(); }
   });
   await exportCharacterCardPng({
     variant,
+    portrait,
     char: { id: 'elesis', name: 'Elesis' },
     stats: { equippedCount: 1, attack: 100, totalAttack: 200, backAttackDmg: 5 },
     charState: {
@@ -32,6 +34,7 @@ it.each(['stats', 'items'])('exporta o PNG de %s sem contagem de itens', async v
     },
   });
   expect(link.click).toHaveBeenCalledOnce();
+  expect(images[0]).toBe(portrait === 'avatar' ? './avatars/elesis.png' : './characters/elesis.webp');
   expect(labels.join(' ')).not.toContain('itens equipados');
   expect(labels).toContain('Ataque + Ataque Total: 300   |   Dano nas costas: 5.00%');
   if (variant === 'items') {

@@ -1,6 +1,9 @@
+import { dashboardMetrics } from '../../utils/dashboard';
+import { CARDS, PRESETS } from '../../utils/interface';
 import React from 'react';
 
 export function SummaryDashboard({
+  cards, characters, saveData,
   accountSummary,
   totalCharacters,
   onlyPendingWeekly,
@@ -9,9 +12,11 @@ export function SummaryDashboard({
   setOnlyFavorites,
   onNavigate,
 }) {
-  return (
-    <section className="max-w-[1640px] w-full mx-auto px-3 sm:px-6 pt-3">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+  const extra = cards.some(id => !PRESETS.Original.includes(id));
+  const metrics = React.useMemo(() => extra ? dashboardMetrics(saveData, characters, accountSummary) : {},
+    [extra, saveData, characters, accountSummary]);
+  const original = {
+    weekly: (
         <div className="rounded-xl border border-zinc-800/90 bg-[#111827]/95 hover:border-teal-500/45 px-3.5 py-3 transition-colors flex flex-col justify-between gap-2">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] uppercase tracking-wider text-zinc-400">
@@ -51,7 +56,8 @@ export function SummaryDashboard({
             </p>
           </div>
         </div>
-
+    ),
+    boxes: (
         <button
           type="button"
           onClick={() => onNavigate('void', 'voidCalc')}
@@ -87,7 +93,8 @@ export function SummaryDashboard({
             )}
           </div>
         </button>
-
+    ),
+    void: (
         <div className="rounded-xl border border-zinc-800/90 bg-[#111827]/95 hover:border-indigo-500/45 px-3.5 py-3 transition-colors flex flex-col justify-between gap-2">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] uppercase tracking-wider text-zinc-400">
@@ -131,7 +138,8 @@ export function SummaryDashboard({
             </p>
           </div>
         </div>
-
+    ),
+    mains: (
         <div className="rounded-xl border border-zinc-800/90 bg-[#111827]/95 hover:border-amber-400/45 px-3.5 py-3 transition-colors flex flex-col justify-between gap-1.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] uppercase tracking-wider text-zinc-400">
@@ -168,6 +176,22 @@ export function SummaryDashboard({
             <span className="text-emerald-300">{accountSummary.completeEarringChars}</span> full brincos
           </div>
         </div>
+    ),
+  };
+  return (
+    <section className="max-w-[1640px] w-full mx-auto px-3 sm:px-6 pt-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+        {cards.map(id => {
+          if (original[id]) return <React.Fragment key={id}>{original[id]}</React.Fragment>;
+          const [value, tab, sub] = metrics[id];
+          return (
+            <button type="button" key={id} onClick={() => onNavigate(tab, sub)}
+              className="rounded-xl border border-zinc-800 bg-[#111827] p-3.5 text-left transition-colors hover:border-indigo-400/60">
+              <span className="block text-[11px] uppercase tracking-wider text-zinc-400">{CARDS[id]}</span>
+              <strong className="mt-2 block font-mono text-lg text-indigo-200">{value}</strong>
+            </button>
+          );
+        })}
       </div>
     </section>
   );

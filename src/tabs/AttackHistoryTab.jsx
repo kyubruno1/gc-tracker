@@ -80,7 +80,7 @@ function AttackChart({ history, row }) {
   );
 }
 
-export default function AttackHistoryTab({ saveData, filteredCharacters }) {
+export default function AttackHistoryTab({ saveData, filteredCharacters, excluded = [] }) {
   const [selectedId, setSelectedId] = useState(filteredCharacters[0].id);
   const [period, setPeriod] = useState('week');
   const history = saveData.attackHistory;
@@ -89,8 +89,9 @@ export default function AttackHistoryTab({ saveData, filteredCharacters }) {
   const week = getLatestWednesdayResetMs(last);
   const month = monthStart(last);
   const start = period === 'week' ? week : period === 'month' ? month : 0;
-  const ranking = attackRanking(filteredCharacters, current, history, start);
-  const row = ranking.find(r => r.char.id === selectedId) || ranking.find(r => r.char.id === filteredCharacters[0].id);
+  const rows = attackRanking(filteredCharacters, current, history, start);
+  const ranking = rows.filter(r => !excluded.includes(r.char.id));
+  const row = rows.find(r => r.char.id === selectedId) || rows.find(r => r.char.id === filteredCharacters[0].id);
   const leader = ranking[0];
   const baseline = history.find(p => p.at >= start);
   const metrics = [['Na semana', week], ['No mês', month]].map(([label, since]) => {
@@ -146,7 +147,7 @@ export default function AttackHistoryTab({ saveData, filteredCharacters }) {
             ))}
           </div>
         </div>
-        {leader.gain > 0 && <div className="bg-emerald-500/10 px-4 py-2 text-sm text-emerald-300">
+        {leader?.gain > 0 && <div className="bg-emerald-500/10 px-4 py-2 text-sm text-emerald-300">
           Maior evolução · {leader.char.name} · {delta(leader.gain)} AT
         </div>}
         <div className="max-h-96 overflow-auto">
@@ -159,7 +160,7 @@ export default function AttackHistoryTab({ saveData, filteredCharacters }) {
                 <tr key={entry.char.id} className={entry === row ? 'bg-indigo-500/10' : 'hover:bg-zinc-800/60'}>
                   <td><button type="button" onClick={() => setSelectedId(entry.char.id)}
                     className="flex items-center gap-2 p-3 font-sans text-indigo-200 hover:underline">
-                    <CharacterAvatar char={entry.char} compact />{entry.char.name}
+                    <CharacterAvatar char={entry.char} compact location="ranking" />{entry.char.name}
                   </button></td>
                   <td className="px-2">{number(entry.previous)}</td><td>{number(entry.value)}</td>
                   <td className={'p-3 font-bold ' + color(entry.gain)}>{delta(entry.gain)}</td>

@@ -1,4 +1,6 @@
 import React from 'react';
+import { SETTINGS } from '../utils/interface';
+import { Appearance, DashboardSettings, RosterSettings } from '../components/InterfaceSettings';
 import { VoidFragmentSettings } from '../components/VoidFragmentSettings';
 import { EquipmentPreferences } from '../components/EquipmentPreferences';
 
@@ -95,6 +97,7 @@ function formatBackupDate(isoStr) {
 }
 
 export function SettingsTab({
+  section, setSection, uiPrefs, setUiPrefs,
   saveData,
   orderedCharacters,
   onVoidSettingsChange,
@@ -117,12 +120,23 @@ export function SettingsTab({
   onPushToCloud,
   onOpenCloudTutorial,
 }) {
+  const update = patch => setUiPrefs(prev => ({ ...prev, ...patch }));
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
-      {/* METADE ESQUERDA: DADOS, BACKUPS, NUVEM & CRÉDITOS */}
-      <div className="space-y-5">
-        <EquipmentPreferences prefs={saveData.equipmentPrefs} onChange={onEquipmentPrefsChange} />
-        <VoidFragmentSettings data={saveData} characters={orderedCharacters} onChange={onVoidSettingsChange} />
+    <div className="space-y-4">
+      <nav className="flex flex-wrap gap-1 rounded-xl border border-zinc-800 bg-[#0d1320] p-1">
+        {Object.entries(SETTINGS).map(([id, label]) => (
+          <button type="button" key={id} onClick={() => setSection(id)} aria-pressed={section === id}
+            className="rounded-lg px-3 py-2 text-xs font-semibold text-zinc-300 hover:bg-zinc-800 aria-pressed:bg-indigo-600 aria-pressed:text-white">
+            {label}
+          </button>
+        ))}
+      </nav>
+      {section === 'appearance' && <Appearance prefs={uiPrefs} update={update} />}
+      {section === 'characters' && <RosterSettings prefs={uiPrefs} update={update} characters={orderedCharacters} data={saveData} />}
+      {section === 'dashboard' && <DashboardSettings prefs={uiPrefs} update={update} />}
+      {section === 'equipment' && <EquipmentPreferences prefs={saveData.equipmentPrefs} onChange={onEquipmentPrefsChange} />}
+      {section === 'void' && <VoidFragmentSettings data={saveData} characters={orderedCharacters} onChange={onVoidSettingsChange} />}
+      {section === 'data' && <div className="grid items-start gap-5 xl:grid-cols-2">
         <div className="rounded-2xl border border-zinc-800/90 bg-[#111827] p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -331,6 +345,8 @@ export function SettingsTab({
           )}
         </div>
 
+      </div>}
+      {section === 'about' && <div className="grid items-start gap-5 xl:grid-cols-2">
         <div className="rounded-2xl border border-zinc-800/90 bg-[#111827] p-5 space-y-3.5">
           <div>
             <h2 className="text-base font-bold text-white">Créditos & Agradecimentos</h2>
@@ -363,9 +379,7 @@ export function SettingsTab({
             ))}
           </div>
         </div>
-      </div>
-
-      {/* METADE DIREITA: TO-DO / PENDÊNCIAS DO PROJETO */}
+      {/* Pendências do projeto */}
       <div className="rounded-2xl border border-zinc-800/90 bg-[#111827] p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -409,6 +423,7 @@ export function SettingsTab({
           ))}
         </div>
       </div>
+      </div>}
     </div>
   );
 }

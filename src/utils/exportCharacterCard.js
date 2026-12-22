@@ -99,7 +99,7 @@ function hexToRgba(hex, alpha) {
 /**
  * Gera e faz download de um Card PNG (1200x680) estilizado do personagem, pronto para Discord.
  */
-export async function exportCharacterCardPng({ char, charState, stats, variant = 'stats' }) {
+export async function exportCharacterCardPng({ char, charState, stats, variant = 'stats', portrait = 'art' }) {
   if (!char || !stats) return false;
 
   const W = 1200;
@@ -138,9 +138,10 @@ export async function exportCharacterCardPng({ char, charState, stats, variant =
   ctx.stroke();
 
   const charImg =
+    (portrait === 'avatar' && await loadImage(`./avatars/${char.id}.png`)) ||
     (await loadImage(`./characters/${char.id}.webp`)) ||
     (await loadImage(`./characters/${char.id}.png`)) ||
-    (await loadImage(`./avatars/${char.id}.webp`));
+    (await loadImage(`./avatars/${char.id}.png`));
   if (charImg) {
     ctx.save();
     drawRoundedRect(ctx, 40, 40, 372, H - 80, 18);

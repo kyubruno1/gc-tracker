@@ -1,5 +1,7 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Header } from './components/layout/Header';
+import { InterfaceContext } from './components/InterfaceContext';
+import { THEMES, themeVars } from './utils/interface';
 import { applyVoidCredits } from './utils/voidFragments';
 import { recordAttack } from './utils/attackHistory';
 import { SummaryDashboard } from './components/layout/SummaryDashboard';
@@ -98,11 +100,15 @@ export default function App() {
   const [showBulkClearConfirm, setShowBulkClearConfirm] = useState(false);
   const [showQuickSearch, setShowQuickSearch] = useState(false);
   const [autoBackups, setAutoBackups] = useState(loadAutoBackups);
-  const [activeTab, setActiveTab] = useState('weekly');
-  const [accountSubTab, setAccountSubTab] = useState('characters');
-  const [voidSubTab, setVoidSubTab] = useState('voidCalc');
-  const [progressionSubTab, setProgressionSubTab] = useState('milestones');
-  const [focusCharId, setFocusCharId] = useState(null);
+  const [initialTab, initialSub] = (uiPrefs.home === 'last' ? uiPrefs.lastRoute : uiPrefs.home).split('/');
+  const [activeTab, setActiveTab] = useState(initialTab);
+  const [accountSubTab, setAccountSubTab] = useState(initialTab === 'account' ? initialSub : 'characters');
+  const [voidSubTab, setVoidSubTab] = useState(initialTab === 'void' ? initialSub : 'voidCalc');
+  const [progressionSubTab, setProgressionSubTab] = useState(initialTab === 'progression' ? initialSub : 'milestones');
+  const [settingsTab, setSettingsTab] = useState(initialTab === 'settings' ? initialSub : 'appearance');
+  const [focusCharId, setFocusCharId] = useState(uiPrefs.remember ? uiPrefs.lastChar : null);
+  const sub = { account: accountSubTab, void: voidSubTab, progression: progressionSubTab, settings: settingsTab }[activeTab];
+  const route = sub ? activeTab + '/' + sub : activeTab;
   const [searchQuery, setSearchQuery] = useState('');
   const [onlyPendingWeekly, setOnlyPendingWeekly] = useState(false);
   const [onlyFavorites, setOnlyFavorites] = useState(false);
@@ -184,11 +190,13 @@ export default function App() {
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(UI_PREFS_KEY, JSON.stringify(uiPrefs));
+      window.localStorage.setItem(UI_PREFS_KEY, JSON.stringify({
+        ...uiPrefs, lastRoute: route, lastChar: uiPrefs.remember ? focusCharId : null,
+      }));
     } catch {
       // ignora
     }
-  }, [uiPrefs]);
+  }, [uiPrefs, route, focusCharId]);
 
   useEffect(() => {
     try {
@@ -225,27 +233,29 @@ export default function App() {
     return list;
   }, [saveData.characterOrder]);
 
+  const visible = useMemo(() => orderedCharacters.filter(c => !uiPrefs.hidden.includes(c.id)), [orderedCharacters, uiPrefs.hidden]);
+  const counted = useMemo(() => orderedCharacters.filter(c => !uiPrefs.excluded.includes(c.id)), [orderedCharacters, uiPrefs.excluded]);
   const accountSummary = useMemo(
     () =>
       computeAccountSummary(
-        orderedCharacters,
+        counted,
         saveData.characters,
         weeklyCriteria,
         saveData.accountCollections
       ),
-    [orderedCharacters, saveData.characters, weeklyCriteria, saveData.accountCollections]
+    [counted, saveData.characters, weeklyCriteria, saveData.accountCollections]
   );
 
   const accountSummaryText = useMemo(
-    () => formatAccountSummaryText(accountSummary, orderedCharacters.length),
-    [accountSummary, orderedCharacters.length]
+    () => formatAccountSummaryText(accountSummary, counted.length),
+    [accountSummary, counted.length]
   );
 
   const filteredCharacters = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const activePowerFilterObj = HEADER_POWER_FILTERS.find((pf) => pf.id === powerFilter);
 
-    const list = orderedCharacters.filter((c) => {
+    const list = visible.filter((c) => {
       const st = saveData.characters[c.id] || createEmptyCharacterState();
       if (q && !c.name.toLowerCase().includes(q)) return false;
       if (onlyFavorites && !st.favorite) return false;
@@ -308,7 +318,7 @@ export default function App() {
       return 0;
     });
   }, [
-    orderedCharacters,
+    visible,
     saveData.characters,
     saveData.accountCollections,
     weeklyCriteria,
@@ -548,7 +558,7 @@ export default function App() {
   };
 
   const nextResetCountdown = formatCountdown(getNextWednesdayResetMs(nowMs) - nowMs);
-  const compact = uiPrefs.compactMode;
+  const compact = uiPrefs.density !== 'normal';
   const cellPadY = compact ? 'py-1' : 'py-2';
   const activeCriteriaCols = WEEKLY_COLUMNS.filter((col) => Boolean(weeklyCriteria?.[col.key]));
   const effectiveCriteriaCols =
@@ -581,16 +591,31 @@ export default function App() {
     if (tab === 'account' && subTab) setAccountSubTab(subTab);
     if (tab === 'void' && subTab) setVoidSubTab(subTab);
     if (tab === 'progression' && subTab) setProgressionSubTab(subTab);
+    if (tab === 'settings' && subTab) setSettingsTab(subTab);
   };
 
   const handleQuickSelectCharacter = (charId) => {
+    clearFilters();
     setFocusCharId(charId);
     setAccountSubTab('characters');
     setActiveTab('account');
   };
 
+  const emptyRoster = (
+    <div className="rounded-xl border border-zinc-800 bg-[#111827] p-8 text-center text-sm text-zinc-400 space-y-2">
+      <p>{visible.length ? 'Nenhum personagem corresponde aos filtros selecionados.' : 'Todos os personagens estão ocultos.'}</p>
+      <button type="button" onClick={() => {
+        clearFilters();
+        if (!visible.length) handleNavigate('settings', 'characters');
+      }} className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600/25 text-indigo-200 border border-indigo-400/50 hover:bg-indigo-600/35">
+        {visible.length ? 'Limpar todos os filtros' : 'Escolher personagens visíveis'}
+      </button>
+    </div>
+  );
+
   return (
-    <div className="min-h-screen bg-[#090d16] text-zinc-100 flex flex-col">
+    <InterfaceContext.Provider value={uiPrefs}>
+    <div data-density={uiPrefs.density} data-custom-theme={uiPrefs.accent !== THEMES.Original || undefined} style={themeVars(uiPrefs.accent)} className="min-h-screen bg-[#090d16] text-zinc-100 flex flex-col">
       <Header
         nextResetCountdown={nextResetCountdown}
         searchInputRef={searchInputRef}
@@ -600,7 +625,7 @@ export default function App() {
         setOnlyPendingWeekly={setOnlyPendingWeekly}
         onlyFavorites={onlyFavorites}
         setOnlyFavorites={setOnlyFavorites}
-        favoritesCount={accountSummary.favoritesCount}
+        favoritesCount={visible.filter(c => saveData.characters[c.id].favorite).length}
         powerFilter={powerFilter}
         setPowerFilter={setPowerFilter}
         sortCriteria={sortCriteria}
@@ -614,15 +639,19 @@ export default function App() {
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         filteredCount={filteredCharacters.length}
+        visibleCount={visible.length}
         onBulkCompleteWeekly={handleBulkCompleteDisplayedWeekly}
         onRequestBulkClearWeekly={() => setShowBulkClearConfirm(true)}
         onOpenQuickSearch={() => setShowQuickSearch(true)}
       />
 
-      {uiPrefs.showDashboard && (
+      {uiPrefs.showDashboard && uiPrefs.cards.length > 0 && (
         <SummaryDashboard
+          cards={uiPrefs.cards}
+          characters={counted}
+          saveData={saveData}
           accountSummary={accountSummary}
-          totalCharacters={orderedCharacters.length}
+          totalCharacters={counted.length}
           onlyPendingWeekly={onlyPendingWeekly}
           setOnlyPendingWeekly={setOnlyPendingWeekly}
           onlyFavorites={onlyFavorites}
@@ -670,6 +699,10 @@ export default function App() {
         >
         {activeTab === 'settings' ? (
           <SettingsTab
+            section={settingsTab}
+            setSection={setSettingsTab}
+            uiPrefs={uiPrefs}
+            setUiPrefs={setUiPrefs}
             saveData={saveData}
             orderedCharacters={orderedCharacters}
             onVoidSettingsChange={(voidSettings) => setSaveData(prev => ({ ...prev, voidSettings }))}
@@ -715,31 +748,21 @@ export default function App() {
 
             {accountSubTab === 'overview' ? (
               <AccountOverviewTab
-                orderedCharacters={orderedCharacters}
+                orderedCharacters={counted}
+                hidden={uiPrefs.hidden}
                 charactersState={saveData.characters}
                 accountCollections={saveData.accountCollections}
                 weeklyCriteria={weeklyCriteria}
-                onSelectCharacter={(charId) => {
-                  setFocusCharId(charId);
-                  setAccountSubTab('characters');
-                }}
+                onSelectCharacter={handleQuickSelectCharacter}
               />
             ) : accountSubTab === 'characters' || accountSubTab === 'chase' ? (
               filteredCharacters.length === 0 ? (
-                <div className="rounded-xl border border-zinc-800 bg-[#111827] p-8 text-center text-sm text-zinc-400 space-y-2">
-                  <p>Nenhum personagem corresponde aos filtros selecionados.</p>
-                  <button
-                    type="button"
-                    onClick={clearFilters}
-                    className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600/25 text-indigo-200 border border-indigo-400/50 hover:bg-indigo-600/35"
-                  >
-                    Limpar todos os filtros
-                  </button>
-                </div>
+                emptyRoster
               ) : (
                 <CharactersTab
                   {...sharedTabProps}
                   focusCharId={focusCharId}
+                  onCharacterChange={setFocusCharId}
                   forcedSubTab={accountSubTab === 'chase' ? 'chase' : null}
                   onUpdateChaseAccount={(patch) =>
                     updateAccountCollections((prev) => ({
@@ -766,7 +789,7 @@ export default function App() {
               )
             ) : (
               <CollectionsTab
-                orderedCharacters={orderedCharacters}
+                visibleCharacters={visible}
                 charactersState={saveData.characters}
                 accountCollections={saveData.accountCollections}
                 onUpdateCollections={updateAccountCollections}
@@ -775,16 +798,7 @@ export default function App() {
             )}
           </div>
         ) : filteredCharacters.length === 0 ? (
-          <div className="rounded-xl border border-zinc-800 bg-[#111827] p-8 text-center text-sm text-zinc-400 space-y-2">
-            <p>Nenhum personagem corresponde aos filtros selecionados.</p>
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600/25 text-indigo-200 border border-indigo-400/50 hover:bg-indigo-600/35"
-            >
-              Limpar todos os filtros
-            </button>
-          </div>
+          emptyRoster
         ) : (
           <>
             {activeTab === 'weekly' && (
@@ -853,7 +867,7 @@ export default function App() {
                   />
                 )}
                 {progressionSubTab === 'attackHistory' && (
-                  <AttackHistoryTab saveData={saveData} filteredCharacters={filteredCharacters} />
+                  <AttackHistoryTab saveData={saveData} filteredCharacters={filteredCharacters} excluded={uiPrefs.excluded} />
                 )}
                 {progressionSubTab === 'awakening' && <AwakeningTab {...sharedTabProps} />}
                 {progressionSubTab === 'earrings' && <EarringsTab {...sharedTabProps} />}
@@ -876,6 +890,7 @@ export default function App() {
       <Suspense fallback={null}>
         {showQuickSearch && (
           <QuickSearchModal
+            characters={visible}
             open={showQuickSearch}
             onClose={() => setShowQuickSearch(false)}
             saveData={saveData}
@@ -939,5 +954,6 @@ export default function App() {
 
       <CloudTutorialModal open={showCloudTutorial} onClose={() => setShowCloudTutorial(false)} />
     </div>
+    </InterfaceContext.Provider>
   );
 }

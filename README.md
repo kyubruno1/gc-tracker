@@ -87,6 +87,14 @@ O primeiro acesso cria a referência inicial. O tracker registra as builds ativa
 
 ### 7. Configuração, Segurança & Busca Rápida
 
+#### Personalização da interface
+
+As preferências de interface ficam no navegador. As opções de equipamento e do Vazio continuam no save da conta.
+
+- **Aparência** permite escolher uma cor pronta ou HEX, aplicar a cor do personagem na ficha e ajustar a densidade das tabelas. Escolha a tela inicial ou retome a última tela, com opção de lembrar o personagem. Configure imagens da lista, tabelas, ranking, ficha e PNGs de forma independente.
+- **Personagens** separa a visibilidade nas listas da participação nas estatísticas. Ocultar mantém os dados e os bônus de coleção. Use **Mostrar todos** para voltar à lista completa.
+- O **Painel de Resumo** fica logo abaixo do cabeçalho. Use **Mostrar Resumo** para exibi-lo. Em **Configuração → Painel de Resumo**, escolha os indicadores e reordene os cartões por arraste ou pelas setas. Os conjuntos Original, Farmeiro, Endgame e Colecionador servem de ponto de partida.
+
 #### Preferências de equipamentos
 
 As preferências valem para toda a conta. **Restaurar padrões** repõe as quatro preferências e mantém os itens equipados.
