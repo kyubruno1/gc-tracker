@@ -88,7 +88,7 @@ export function VoidAccTab({
                   nextAcc[p.key] = nextVal;
                 }
                 return { ...prev, voidAcc: nextAcc };
-              });
+              }, true);
             };
 
             return (

@@ -373,6 +373,23 @@ export function applyWeeklyResetToData(data, resetTimestampMs, nowMs = resetTime
   };
 }
 
+function sanitizeProfile(saved) {
+  const equipment = createEmptyEquipmentSlots();
+  const visual = createEmptyVisualSlots();
+  for (const slotKey of ALL_EQUIPMENT_SLOT_KEYS) {
+    equipment[slotKey] = sanitizeEquippedItem(saved.equipment?.[slotKey]);
+  }
+  for (const slotKey of ALL_VISUAL_SLOT_KEYS) {
+    visual[slotKey] = sanitizeEquippedItem(saved.visual?.[slotKey]);
+  }
+
+  const runeItems = Array.isArray(saved.runeItems)
+    ? [0, 1, 2, 3, 4].map((idx) => sanitizeRuneItem(saved.runeItems[idx], idx))
+    : [null, null, null, null, null];
+
+  return { equipment, visual, runeItems, title: sanitizeEquippedItem(saved.title) };
+}
+
 export function sanitizeImportedData(raw, nowMs = Date.now()) {
   if (!raw || typeof raw !== 'object') return createInitialData(nowMs);
 
@@ -420,19 +437,6 @@ export function sanitizeImportedData(raw, nowMs = Date.now()) {
       return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
     };
 
-    const equipment = createEmptyEquipmentSlots();
-    const visual = createEmptyVisualSlots();
-    for (const slotKey of ALL_EQUIPMENT_SLOT_KEYS) {
-      equipment[slotKey] = sanitizeEquippedItem(saved.equipment?.[slotKey]);
-    }
-    for (const slotKey of ALL_VISUAL_SLOT_KEYS) {
-      visual[slotKey] = sanitizeEquippedItem(saved.visual?.[slotKey]);
-    }
-
-    const runeItems = Array.isArray(saved.runeItems)
-      ? [0, 1, 2, 3, 4].map((idx) => sanitizeRuneItem(saved.runeItems[idx], idx))
-      : [null, null, null, null, null];
-
     const rawCoreProps = saved.awakening?.coreProps;
     const coreProps = {};
     if (rawCoreProps && typeof rawCoreProps === 'object') {
@@ -472,11 +476,15 @@ export function sanitizeImportedData(raw, nowMs = Date.now()) {
         ['armorFull', 'armorHalf', 'accFull', 'accHalf'].map(key => [key, safeNum(saved.voidCredits?.[key])])
       ),
       wrathRunes: runes,
-      runeItems,
-      equipment,
-      visual,
+      ...sanitizeProfile(saved),
+      activeProfileIndex: saved.activeProfileIndex === 1 ? 1 : 0,
+      ...(Array.isArray(saved.buildProfiles) && {
+        buildProfiles: [0, 1].map(i => {
+          const profile = saved.buildProfiles[i];
+          return profile && typeof profile === 'object' ? sanitizeProfile(profile) : null;
+        }),
+      }),
       pet: sanitizeEquippedItem(saved.pet),
-      title: sanitizeEquippedItem(saved.title),
       awakening: {
         d1Checks: Array.isArray(saved.awakening?.d1Checks)
           ? D1_STEPS.map((_, i) => Boolean(saved.awakening.d1Checks[i]))
@@ -611,21 +619,24 @@ export function loadInitialState() {
   }
 }
 
+export const SYNC_DELAYS = [1200, 5000, 15000, 30000, 60000, 300000];
+
 export function loadCloudConfig() {
   try {
     const raw = window.localStorage.getItem(CLOUD_CONFIG_KEY);
     if (!raw) {
-      return { apiKey: '', binId: '', autoSync: false, lastSyncedAt: null };
+      return { apiKey: '', binId: '', autoSync: false, intervalMs: SYNC_DELAYS[0], lastSyncedAt: null };
     }
     const parsed = JSON.parse(raw);
     return {
       apiKey: typeof parsed.apiKey === 'string' ? parsed.apiKey : '',
       binId: typeof parsed.binId === 'string' ? parsed.binId : '',
       autoSync: Boolean(parsed.autoSync),
+      intervalMs: SYNC_DELAYS.includes(parsed.intervalMs) ? parsed.intervalMs : SYNC_DELAYS[0],
       lastSyncedAt: typeof parsed.lastSyncedAt === 'string' ? parsed.lastSyncedAt : null,
     };
   } catch {
-    return { apiKey: '', binId: '', autoSync: false, lastSyncedAt: null };
+    return { apiKey: '', binId: '', autoSync: false, intervalMs: SYNC_DELAYS[0], lastSyncedAt: null };
   }
 }
 

@@ -1,3 +1,4 @@
+import { requireAccount, restoreCharacter } from './utils/characterBackup';
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Header } from './components/layout/Header';
 import { InterfaceContext } from './components/InterfaceContext';
@@ -29,6 +30,13 @@ const AccountOverviewTab = lazy(() =>
 const AwakeningTab = lazy(() =>
   import('./tabs/AwakeningTab').then((m) => ({ default: m.AwakeningTab }))
 );
+const CHARACTER_FIELDS = {
+  weekly: 'semanais', favorite: 'favorito', equipment: 'equipamentos', visual: 'visuais',
+  title: 'título', pet: 'mascote', awakening: 'despertar', chasePoints: 'Chase',
+  runeItems: 'runas', voidSet: 'armadura do Vazio', voidAcc: 'acessórios do Vazio',
+  voidCalc: 'fragmentos', milestones: 'marcos', earrings: 'brincos', buildProfiles: 'perfis',
+};
+
 const CharactersTab = lazy(() =>
   import('./tabs/CharactersTab').then((m) => ({ default: m.CharactersTab }))
 );
@@ -90,7 +98,7 @@ import {
  * - Synchronized state across tabs (Conta, Semanais, Vazio, Progressão, Configuração)
  */
 export default function App() {
-  const [saveData, setSaveData] = useState(loadInitialState);
+  const [saveData, commitData] = useState(loadInitialState);
   const [weeklyCriteria, setWeeklyCriteria] = useState(loadWeeklyCriteria);
   const [undoSnapshot, setUndoSnapshot] = useState(null);
   const [uiPrefs, setUiPrefs] = useState(loadUiPrefs);
@@ -125,15 +133,40 @@ export default function App() {
     setUndoSnapshot(snapshot);
   }, []);
 
+  const latest = useRef(saveData);
+  const [history, setHistory] = useState([]);
+  const [backupError, setBackupError] = useState(false);
   const recordAutoBackup = useCallback((data, reason) => {
-    setAutoBackups((prev) => saveAutoBackup(data, reason, prev));
+    const entries = saveAutoBackup(data, reason);
+    setBackupError(!entries.length);
+    if (entries.length) setAutoBackups(entries);
+    return entries.length > 0;
   }, []);
 
-  const handleUndoLastAction = () => {
-    if (!undoSnapshot) return;
-    setSaveData(undoSnapshot);
+  const setSaveData = useCallback((updater, label = 'Ordem dos personagens', bulk = false) => {
+    const before = latest.current;
+    const next = typeof updater === 'function' ? updater(before) : updater;
+    if (next === before) return;
+    if (typeof label === 'function') label = label(before, next);
+    if (bulk) recordAutoBackup(before, 'Antes de ' + (label || 'reset semanal'));
+    if (label) {
+      const entry = { before, label, time: Date.now() };
+      setHistory(items => [entry, ...items].slice(0, 30));
+    } else {
+      setHistory([]);
+    }
     setUndoSnapshot(null);
-    setBannerMsg('Última alteração em lote desfeita com sucesso.');
+    latest.current = next;
+    commitData(next);
+  }, [recordAutoBackup]);
+
+  const handleUndoLastAction = () => {
+    if (!history.length || latest.current !== saveData) return;
+    const { before, label } = history[0];
+    latest.current = before;
+    commitData(before);
+    setHistory(items => items.slice(1));
+    showBanner('Alteração desfeita — ' + label);
   };
 
   const { cloudConfig, setCloudConfig, cloudBusy, pushToCloud, pullFromCloud } = useCloudSync({
@@ -216,7 +249,7 @@ export default function App() {
           return applyWeeklyResetToData(prev, latestReset, current);
         }
         return recordAttack(prev, current);
-      });
+      }, null, latestReset > latest.current.lastWeeklyResetMs);
     }, 1000);
     return () => clearInterval(interval);
   }, []);
@@ -329,7 +362,7 @@ export default function App() {
     sortCriteria,
   ]);
 
-  const updateCharacter = (charId, updater) => {
+  const updateCharacter = (charId, updater, bulk = false) => {
     setSaveData((prev) => {
       const currentChar = prev.characters[charId] || createEmptyCharacterState();
       const nextChar = typeof updater === 'function' ? updater(currentChar) : { ...currentChar, ...updater };
@@ -340,7 +373,12 @@ export default function App() {
           [charId]: applyVoidCredits(prev, charId, nextChar),
         },
       };
-    });
+    }, (before, after) => {
+      const name = CHARACTERS.find(c => c.id === charId)?.name || charId;
+      const character = after.characters[charId];
+      const field = Object.keys(CHARACTER_FIELDS).find(key => character[key] !== before.characters[charId]?.[key]);
+      return name + ' — ' + (CHARACTER_FIELDS[field] || 'progresso') + (bulk ? ' em lote' : '');
+    }, bulk);
   };
 
   const toggleCharacterFavorite = (charId) => {
@@ -386,7 +424,7 @@ export default function App() {
         });
       }
       return { ...prev, characters: nextCharacters };
-    });
+    }, 'concluir semanais', true);
     showBanner(
       `Semanais marcadas como concluídas em lote para ${filteredCharacters.length} personagem(ns) exibido(s).`,
       snapshot
@@ -417,7 +455,7 @@ export default function App() {
         });
       }
       return { ...prev, characters: nextCharacters };
-    });
+    }, 'Limpar semanais');
     showBanner(
       `Semanais limpas em lote para ${filteredCharacters.length} personagem(ns) exibido(s).`,
       snapshot
@@ -429,7 +467,7 @@ export default function App() {
     setSaveData((prev) => ({
       ...prev,
       characterOrder: CHARACTERS.map((c) => c.id),
-    }));
+    }), 'restaurar ordem', true);
     showBanner('Ordem dos personagens restaurada para a ordem original.', snapshot);
   };
 
@@ -437,9 +475,9 @@ export default function App() {
     const snapshot = saveData;
     recordAutoBackup(snapshot, 'Antes do reset semanal manual');
     const latestReset = getLatestWednesdayResetMs(Date.now());
-    setSaveData((prev) => applyWeeklyResetToData(prev, Math.max(prev.lastWeeklyResetMs, latestReset)));
+    setSaveData((prev) => applyWeeklyResetToData(prev, Math.max(prev.lastWeeklyResetMs, latestReset)), 'Reset semanal');
     setShowWeeklyResetConfirm(false);
-    showBanner('Atividades semanais resetadas manualmente em todos os 25 personagens (backup salvo).', snapshot);
+    showBanner('Atividades semanais resetadas manualmente em todos os 25 personagens.', snapshot);
   };
 
   const downloadJsonData = (dataObj, filename) => {
@@ -470,12 +508,13 @@ export default function App() {
     const reader = new FileReader();
     reader.onload = (ev) => {
       try {
-        const snapshot = saveData;
+        const snapshot = latest.current;
         const parsed = JSON.parse(String(ev.target?.result || ''));
+        requireAccount(parsed);
         const sanitized = sanitizeImportedData(parsed);
         recordAutoBackup(snapshot, 'Antes de importar JSON');
-        setSaveData(sanitized);
-        showBanner('Dados importados com sucesso (backup automático do estado anterior salvo).', snapshot);
+        setSaveData(sanitized, 'Importar conta');
+        showBanner('Dados importados com sucesso.', snapshot);
       } catch (err) {
         showBanner('Arquivo JSON inválido: ' + err.message);
       } finally {
@@ -488,27 +527,33 @@ export default function App() {
   const handleWipeAllData = () => {
     const snapshot = saveData;
     recordAutoBackup(snapshot, 'Antes de limpar todos os dados');
-    setSaveData(createInitialData());
+    setSaveData(createInitialData(), 'Limpar conta');
     setShowWipeConfirm(false);
     try {
       window.localStorage.removeItem(STORAGE_KEY);
     } catch {
       // ignora
     }
-    showBanner('Todos os dados locais foram apagados (backup automático salvo na aba Configuração).', snapshot);
+    showBanner('Todos os dados locais foram apagados.', snapshot);
   };
 
   const handleCreateManualBackup = () => {
-    recordAutoBackup(saveData, 'Snapshot manual');
+    if (!recordAutoBackup(saveData, 'Snapshot manual')) return;
     showBanner('Ponto de restauração manual salvo com sucesso.');
   };
 
   const handleRestoreAutoBackup = (backupEntry) => {
     if (!backupEntry?.data) return;
+    try {
+      requireAccount(backupEntry.data);
+    } catch (err) {
+      showBanner(err.message);
+      return;
+    }
     const snapshot = saveData;
     recordAutoBackup(snapshot, 'Antes de restaurar snapshot');
     const sanitized = sanitizeImportedData(backupEntry.data);
-    setSaveData(sanitized);
+    setSaveData(sanitized, 'Restaurar conta');
     showBanner(`Ponto de restauração ("${backupEntry.reason}") aplicado com sucesso.`, snapshot);
   };
 
@@ -567,7 +612,7 @@ export default function App() {
   const sharedTabProps = {
     filteredCharacters,
     saveData,
-    setSaveData,
+    setSaveData: updater => setSaveData(updater, 'editar coluna em lote', true),
     updateCharacter,
     toggleCharacterFavorite,
     showBanner,
@@ -576,14 +621,14 @@ export default function App() {
     drag,
   };
 
-  const updateAccountCollections = (updater) => {
+  const updateAccountCollections = (updater, bulk = false) => {
     setSaveData((prev) => {
       const current = prev.accountCollections || createDefaultAccountCollections();
       return {
         ...prev,
         accountCollections: updater(current),
       };
-    });
+    }, 'editar coleções', bulk);
   };
 
   const handleNavigate = (tab, subTab = null) => {
@@ -660,12 +705,13 @@ export default function App() {
         />
       )}
 
+      {backupError && <p role="alert" className="p-2 text-amber-300">Não foi possível salvar o backup local. Libere espaço e exporte seus dados.</p>}
       {bannerMsg && (
         <div className="max-w-[1640px] w-full mx-auto px-3 sm:px-6 pt-3">
           <div className="flex items-center justify-between gap-3 bg-indigo-950/50 border border-indigo-500/35 text-indigo-100 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm">
             <span>{bannerMsg}</span>
             <div className="flex items-center gap-2 shrink-0">
-              {undoSnapshot && (
+              {undoSnapshot && history[0]?.before === undoSnapshot && (
                 <button
                   type="button"
                   onClick={handleUndoLastAction}
@@ -705,8 +751,8 @@ export default function App() {
             setUiPrefs={setUiPrefs}
             saveData={saveData}
             orderedCharacters={orderedCharacters}
-            onVoidSettingsChange={(voidSettings) => setSaveData(prev => ({ ...prev, voidSettings }))}
-            onEquipmentPrefsChange={equipmentPrefs => setSaveData(prev => ({ ...prev, equipmentPrefs }))}
+            onVoidSettingsChange={(voidSettings, bulk = false) => setSaveData(prev => ({ ...prev, voidSettings }), 'configurar Vazio', bulk)}
+            onEquipmentPrefsChange={equipmentPrefs => setSaveData(prev => ({ ...prev, equipmentPrefs }), 'Preferências de equipamentos')}
             nextResetCountdown={nextResetCountdown}
             onResetOrder={handleResetOrder}
             onRequestWeeklyReset={() => setShowWeeklyResetConfirm(true)}
@@ -714,6 +760,12 @@ export default function App() {
             onTriggerImportJson={() => fileInputRef.current?.click()}
             onRequestWipe={() => setShowWipeConfirm(true)}
             autoBackups={autoBackups}
+            backupTools={{ history, onUndo: handleUndoLastAction, downloadJsonData,
+              onRestore: (raw, char) => {
+                setSaveData(prev => restoreCharacter(prev, raw, char.id), 'restaurar ' + char.name, true);
+                showBanner(char.name + ' restaurado com sucesso.', saveData);
+              },
+            }}
             onCreateManualBackup={handleCreateManualBackup}
             onRestoreAutoBackup={handleRestoreAutoBackup}
             onDownloadAutoBackup={handleDownloadAutoBackup}
@@ -783,7 +835,7 @@ export default function App() {
                         };
                       }
                       return { ...prev, characters: nextChars };
-                    });
+                    }, 'aplicar Chase a todos', true);
                   }}
                 />
               )

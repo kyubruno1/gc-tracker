@@ -215,7 +215,7 @@ export function CharactersTab({
   const charState = isSimulating ? simState.draft : realCharState;
 
   const updateCharacter = useCallback(
-    (charId, updater) => {
+    (charId, updater, bulk = false) => {
       if (isSimulating && charId === selectedChar?.id) {
         setSimState((prev) => {
           if (!prev || prev.charId !== charId) return prev;
@@ -224,7 +224,7 @@ export function CharactersTab({
         });
         return;
       }
-      commitCharacterUpdate(charId, updater);
+      commitCharacterUpdate(charId, updater, bulk);
     },
     [isSimulating, selectedChar?.id, commitCharacterUpdate]
   );
@@ -244,7 +244,7 @@ export function CharactersTab({
 
   const handleApplySimulation = () => {
     if (!isSimulating || !simState) return;
-    commitCharacterUpdate(simState.charId, () => cloneCharState(simState.draft));
+    commitCharacterUpdate(simState.charId, () => cloneCharState(simState.draft), true);
     setSimState(null);
   };
 
@@ -326,7 +326,7 @@ export function CharactersTab({
         ...prev,
         buildProfiles: existingProfiles,
       };
-    });
+    }, true);
     setProfileCopyFeedback(true);
     setTimeout(() => setProfileCopyFeedback(false), 1800);
   };
@@ -362,7 +362,7 @@ export function CharactersTab({
 
   const handleApplyImportedBuild = (decoded) => {
     if (!selectedChar || !decoded?.build) return;
-    updateCharacter(selectedChar.id, (prev) => applyImportedBuildFields(prev, decoded.build));
+    updateCharacter(selectedChar.id, (prev) => applyImportedBuildFields(prev, decoded.build), true);
   };
 
   const effectiveCharactersMap = useMemo(() => {
@@ -537,7 +537,7 @@ export function CharactersTab({
         ...(voidSetTouched ? { voidSet: nextVoidSet } : {}),
         ...(voidAccTouched ? { voidAcc: nextVoidAcc } : {}),
       };
-    });
+    }, true);
 
     setPresetMenuOpen(false);
   };
@@ -552,7 +552,7 @@ export function CharactersTab({
         nextVisual[slotKey] = item;
       }
       return { ...prev, visual: nextVisual };
-    });
+    }, true);
     setPresetMenuOpen(false);
   };
 
@@ -560,7 +560,7 @@ export function CharactersTab({
     updateCharacter(selectedChar.id, (prev) => ({
       ...prev,
       visual: {},
-    }));
+    }), true);
   };
 
   // Pedra em lote: '17' aplica +17 em todas as peças fortificáveis equipadas; 'max' aplica +18 nos Ancestrais e +17 nos demais
@@ -598,7 +598,7 @@ export function CharactersTab({
           ? { milestones: { ...(prev.milestones || {}), arma17: true } }
           : {}),
       };
-    });
+    }, true);
     setBulkMenuOpen(false);
   };
 
@@ -616,7 +616,7 @@ export function CharactersTab({
         }
       }
       return changed ? { ...prev, equipment: nextEq } : prev;
-    });
+    }, true);
     setBulkMenuOpen(false);
   };
 
@@ -633,7 +633,7 @@ export function CharactersTab({
         }
       }
       return changed ? { ...prev, equipment: nextEq } : prev;
-    });
+    }, true);
     setBulkMenuOpen(false);
   };
 
@@ -641,7 +641,7 @@ export function CharactersTab({
     updateCharacter(selectedChar.id, prev => ({
       ...prev,
       equipment: applyBisProperties(prev.equipment, prefs),
-    }));
+    }), true);
     setBulkMenuOpen(false);
   };
 
@@ -658,7 +658,7 @@ export function CharactersTab({
         }
       }
       return changed ? { ...prev, equipment: nextEq } : prev;
-    });
+    }, true);
     setBulkMenuOpen(false);
   };
 
@@ -702,7 +702,7 @@ export function CharactersTab({
         ...(voidAccTouched ? { voidAcc: nextVoidAcc } : {}),
         ...(milestonesTouched ? { milestones: nextMilestones } : {}),
       };
-    });
+    }, true);
     setBulkMenuOpen(false);
   };
 
@@ -751,7 +751,7 @@ export function CharactersTab({
         ...(voidAccTouched ? { voidAcc: nextVoidAcc } : {}),
         ...(milestonesTouched ? { milestones: nextMilestones } : {}),
       };
-    });
+    }, true);
     setBulkMenuOpen(false);
   };
 
@@ -765,7 +765,7 @@ export function CharactersTab({
         nextVisual[slotKey] = item ? JSON.parse(JSON.stringify(item)) : null;
       }
       return { ...prev, visual: nextVisual };
-    });
+    }, true);
     setCopyMenuOpen(false);
   };
 
@@ -778,7 +778,7 @@ export function CharactersTab({
       wrathRunes: Array.isArray(sourceState.wrathRunes)
         ? [...sourceState.wrathRunes]
         : [false, false, false, false, false],
-    }));
+    }), true);
     setCopyMenuOpen(false);
   };
 
@@ -787,7 +787,7 @@ export function CharactersTab({
       ...prev,
       runeItems: [null, null, null, null, null],
       wrathRunes: [false, false, false, false, false],
-    }));
+    }), true);
   };
 
   const handleExportCard = async (variant) => {
@@ -850,7 +850,7 @@ export function CharactersTab({
         };
       }
       return { ...prev, ...patch };
-    });
+    }, true);
     setCustomizeState(null);
   };
 

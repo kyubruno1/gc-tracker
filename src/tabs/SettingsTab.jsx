@@ -1,3 +1,5 @@
+import { BackupTools } from '../components/BackupTools';
+import { SYNC_DELAYS } from '../utils/storage';
 import React from 'react';
 import { SETTINGS } from '../utils/interface';
 import { Appearance, DashboardSettings, RosterSettings } from '../components/InterfaceSettings';
@@ -108,6 +110,7 @@ export function SettingsTab({
   onExportJson,
   onTriggerImportJson,
   onRequestWipe,
+  backupTools,
   autoBackups = [],
   onCreateManualBackup,
   onRestoreAutoBackup,
@@ -137,6 +140,7 @@ export function SettingsTab({
       {section === 'equipment' && <EquipmentPreferences prefs={saveData.equipmentPrefs} onChange={onEquipmentPrefsChange} />}
       {section === 'void' && <VoidFragmentSettings data={saveData} characters={orderedCharacters} onChange={onVoidSettingsChange} />}
       {section === 'data' && <div className="grid items-start gap-5 xl:grid-cols-2">
+        <BackupTools data={saveData} backups={autoBackups} {...backupTools} />
         <div className="rounded-2xl border border-zinc-800/90 bg-[#111827] p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -199,7 +203,7 @@ export function SettingsTab({
                 </span>
               </h2>
               <p className="text-xs text-zinc-400 mt-0.5">
-                Um ponto de segurança é gravado automaticamente antes de importar JSON, carregar da nuvem, resetar a semana ou limpar tudo.
+                O tracker salva uma cópia local antes de ações em lote, importações, restaurações, carregamentos da nuvem, resets semanais e limpeza da conta.
               </p>
             </div>
             <button
@@ -307,6 +311,14 @@ export function SettingsTab({
             </div>
           </div>
 
+          <label className="block text-xs text-zinc-300">Sincronizar após a última alteração
+            <select className="ml-2 rounded-lg border border-zinc-700 bg-zinc-950 p-2" value={cloudConfig.intervalMs}
+              onChange={e => setCloudConfig(prev => ({ ...prev, intervalMs: Number(e.target.value) }))}>
+              {SYNC_DELAYS.map(ms => <option key={ms} value={ms}>
+                {ms >= 60000 ? ms / 60000 + ' min' : (ms / 1000).toLocaleString('pt-BR') + ' s'}
+              </option>)}
+            </select>
+          </label>
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <label className="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer select-none">
               <input
