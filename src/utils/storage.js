@@ -41,6 +41,8 @@ import {
   RUNE_TIERS,
   calculateRunePrimaryValue,
   calculateRuneSecondaryValue,
+  getSecondaryUpgradeCount,
+  getUnlockedSecondarySlots,
 } from '../constants/runeCatalog';
 import { getLatestWednesdayResetMs } from './dateReset';
 
@@ -150,10 +152,13 @@ function sanitizeRuneItem(item, slotIndex) {
       ? item.primaryStat.key
       : shape.primaryStats[0];
     const pVal = calculateRunePrimaryValue(pKey, rarity, tier, level);
+    let remaining = getSecondaryUpgradeCount(rarity, level);
+    const unlocked = getUnlockedSecondarySlots(rarity, level);
     const secondaryStats = [0, 1, 2].map((i) => {
       const sec = item.secondaryStats?.[i];
       const key = sec && RUNE_STAT_CATALOG[sec.key] && sec.key !== pKey ? sec.key : '';
-      const upgrades = key ? Math.max(0, Math.min(2, Math.floor(Number(sec.upgrades) || 0))) : 0;
+      const upgrades = key && i < unlocked ? Math.max(0, Math.min(remaining, Math.floor(Number(sec.upgrades) || 0))) : 0;
+      remaining -= upgrades;
       const value = key ? calculateRuneSecondaryValue(key, tier, upgrades) : 0;
       return { key, upgrades, value };
     });

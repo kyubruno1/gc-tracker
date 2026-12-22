@@ -1,3 +1,4 @@
+import { BuildOptimizer } from '../BuildOptimizer';
 import React, { useEffect, useMemo, useState } from 'react';
 import { analyzeCharacterUpgrades, UPGRADE_CATEGORIES } from '../../utils/upgradePlanner';
 
@@ -25,6 +26,7 @@ function formatDeltaStat(delta) {
 }
 
 export function UpgradePlannerModal({
+  prefs, onApply, simulating,
   critLimit,
   open,
   onClose,
@@ -34,6 +36,8 @@ export function UpgradePlannerModal({
   charactersState,
   onSimulateUpgrade,
 }) {
+  const [optimizer, setOptimizer] = useState(false);
+  const [strict, setStrict] = useState(false);
   const [activeCategory, setActiveCategory] = useState('all');
 
   useEffect(() => {
@@ -63,9 +67,9 @@ export function UpgradePlannerModal({
       character.resourceType || 'MP',
       accountCollections,
       charactersState,
-      critLimit
+      critLimit, strict
     );
-  }, [open, character, charState, accountCollections, charactersState, critLimit]);
+  }, [open, character, charState, accountCollections, charactersState, critLimit, strict]);
 
   const countsByCategory = useMemo(() => {
     const counts = { all: analysis.suggestions.length };
@@ -100,16 +104,18 @@ export function UpgradePlannerModal({
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-lg">📈</span>
               <h2 className="text-base sm:text-lg font-bold text-white">
-                Próximo Melhor Upgrade — {character.name}
+                {optimizer ? 'Otimizador de build' : 'Próximo Melhor Upgrade'} — {character.name}
               </h2>
             </div>
             <p className="text-xs text-zinc-400 mt-1">
+              {optimizer ? 'Prioriza o crítico útil, depois o menor excesso e o ganho estimado de AT.' : <>
               Simulação automática sobre a build atual (AT atual:{' '}
               <strong className="font-mono text-amber-300">
                 {analysis.baseTotalAttack.toLocaleString('pt-BR')}
               </strong>
               ), ranqueada pelo maior ganho real de Ataque Total.
               {' '}Limite de Acerto Crítico para sugestões de cartas e propriedades: {critLimit}%.
+              </>}
             </p>
           </div>
           <button
@@ -121,6 +127,15 @@ export function UpgradePlannerModal({
           </button>
         </div>
 
+        <div className="flex gap-2 px-4 py-2 border-b border-zinc-800 text-xs">
+          {['Upgrades individuais', 'Otimizador'].map((name, i) => (
+            <button key={name} aria-pressed={optimizer === Boolean(i)} onClick={() => setOptimizer(Boolean(i))}
+              className="rounded-lg px-3 py-2 font-semibold text-zinc-300 aria-pressed:bg-emerald-800 aria-pressed:text-white">{name}</button>
+          ))}
+          {!optimizer && strict && <span className="self-center text-amber-300">Modo B ativo</span>}
+        </div>
+        {optimizer ? <BuildOptimizer {...{ prefs, character, charState, accountCollections, charactersState,
+          strict, setStrict, onApply, simulating, onSimulateUpgrade }} /> : <>
         {/* Filtros por categoria */}
         <div className="px-5 py-2.5 border-b border-zinc-800/80 bg-[#0f1626] flex flex-wrap items-center gap-1.5">
           {UPGRADE_CATEGORIES.map((cat) => {
@@ -270,6 +285,7 @@ export function UpgradePlannerModal({
           </span>
           <span>{visibleSuggestions.length} sugestão(ões)</span>
         </div>
+        </>}
       </div>
     </div>
   );
