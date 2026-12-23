@@ -27,7 +27,7 @@ it.each([['stats', 'art'], ['items', 'art'], ['stats', 'avatar'], ['items', 'ava
     variant,
     portrait,
     char: { id: 'elesis', name: 'Elesis' },
-    stats: { equippedCount: 1, attack: 100, totalAttack: 200, backAttackDmg: 5 },
+    stats: { equippedCount: 1, attack: 32456.75, totalAttack: 1234567, specialAttack: 9000.5, backAttackDmg: 5 },
     charState: {
       equipment: { arma: { image: 'arma.png', stone: { level: 12 } } },
       visual: { traje: { image: 'traje.png' } },
@@ -37,12 +37,15 @@ it.each([['stats', 'art'], ['items', 'art'], ['stats', 'avatar'], ['items', 'ava
   expect(link.click).not.toHaveBeenCalled();
   expect(images[0]).toBe(portrait === 'avatar' ? './avatars/elesis.png' : './characters/elesis.webp');
   expect(labels.join(' ')).not.toContain('itens equipados');
-  expect(labels).toContain('Ataque + Ataque Total: 300   |   Dano nas costas: 5.00%');
+  expect(labels).toContain('1.234.567');
+  expect(labels).toContain('Ataque + Ataque Especial: 41.457,25   |   Dano nas costas: 5.00%');
   if (variant === 'items') {
     expect(ctx.drawImage).toHaveBeenCalledTimes(3);
     expect(labels).toEqual(expect.arrayContaining(['Arma', '+12', 'Piercing', 'Traje', 'Arma 4ª', 'Escudos']));
     expect(labels).not.toContain('Defesa');
   } else {
+    expect(labels).toContain('32.456,75');
+    expect(labels).toContain('9.000,5');
     expect(labels).toContain('Defesa');
     expect(labels).not.toContain('VISUAIS');
   }

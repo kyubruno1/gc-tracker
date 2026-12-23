@@ -42,7 +42,7 @@ Aplicação web em **React 19 + Vite 6 + Tailwind CSS v4** para acompanhar a rot
   - **🔎 Raio-X de Origem dos Status:** clique em qualquer status para ver exatamente quanto vem de cada fonte e expanda (`▶ / ▼`) para detalhar item por item.
   - **🧪 Modo Simulador ("E se?"):** teste alterações na build com delta em tempo real antes de aplicar ou descartar.
   - **📈 Planejador de Próximo Melhor Upgrade:** analisa a build atual e sugere upgrades em **Pedras, Cartas, Equipamentos, Visual (trocas para Dano Crítico / SR Mix), Despertar, Runas (combos `2× Raiva` BiS e `1× Raiva + Destruição/Caçada/Punição/Firmeza`) e Título**, com botão **Testar no Simulador** em 1 clique.
-  - **Exportar PNG** — **Status** mostra os atributos e **Itens** exibe equipamentos e visuais em uma grade compacta com níveis de reforço. Ambos incluem a arte do personagem, o Ataque Total, a soma de Ataque + Ataque Total e o percentual de dano nas costas.
+  - **Exportar PNG** — **Status** mostra os atributos e **Itens** exibe equipamentos e visuais em uma grade compacta com níveis de reforço. Ambos incluem a arte do personagem, o Ataque Total, a soma de Ataque + Ataque Especial e o percentual de dano nas costas.
   - **Atalhos de produtividade:** `★ Mains` fixados no topo da barra lateral, **Ações em Lote** e **Copiar Equipamentos / Visual / Runas** entre personagens.
 
 ### 3. Conta — Coleções da Conta
