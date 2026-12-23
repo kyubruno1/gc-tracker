@@ -28,7 +28,7 @@ O Grand Chase Tracker é um aplicativo web para acompanhar o progresso da conta 
 - Mantenha a aplicação em lote e a estrela BiS alinhadas com `getBisProperties`. A prioridade padrão é Dano Crítico → Acerto Crítico → Ataque → Ataque Especial → Dano nas Costas → Recuperação de MP. Preencha de 1 a 5 espaços conforme a grade, pulando atributos incompatíveis. Preserve propriedades fixas, cartas e pedras.
 - Dano nas Costas só entra em ancestrais. Nos acessórios do Vazio, respeite o intervalo de 0,51% a 2,5%. O lote aceita mínimo, ponto médio ou máximo (padrão). A estrela BiS compara as chaves, sem exigir valores máximos. A segunda estrela exige cinco propriedades distintas fora da combinação BiS.
 - Mudar preferências atualiza os indicadores sem reescrever a build. A ficha avisa acima do limite de crítico (120% por padrão). Ao atingir o limite, o planejador evita aumentar crítico nas sugestões de cartas e de propriedades livres. Preserve a fórmula de `src/utils/totalAttack.js`.
-- Visuais personalizados podem contar para a temporada escolhida. O editor de propriedades, cartas e pedras usa a imagem do item. Em `src/utils/exportCharacterCard.js`, preserve os PNGs de Status e Itens, ambos com AT, soma de Ataque + AT e dano nas costas.
+- Visuais personalizados podem contar para a temporada escolhida. O editor de propriedades, cartas e pedras usa a imagem do item. Em `src/utils/exportCharacterCard.js`, preserve os PNGs de Status e Itens, ambos com AT, soma de Ataque + Ataque Especial e dano nas costas.
 
 ### Fragmentos do Vazio
 

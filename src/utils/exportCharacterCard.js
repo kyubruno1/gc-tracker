@@ -229,10 +229,11 @@ export async function renderCharacterCard({ char, charState, stats, variant = 's
   const fmtNum = (n) => Math.round(Number(n) || 0).toLocaleString('pt-BR');
   const fmtPct = (n) => `${(Number(n) || 0).toFixed(2)}%`;
 
-  const combinedAttack = (Number(stats.attack) || 0) + (Number(stats.totalAttack) || 0);
+  const fmtAttack = n => (Number(n) || 0).toLocaleString('pt-BR');
+  const combinedAttack = (Number(stats.attack) || 0) + (Number(stats.specialAttack) || 0);
   ctx.font = '600 16px system-ui, sans-serif';
   ctx.fillText(
-    `Ataque + Ataque Total: ${fmtNum(combinedAttack)}   |   Dano nas costas: ${fmtPct(stats.backAttackDmg)}`,
+    `Ataque + Ataque Especial: ${fmtAttack(combinedAttack)}   |   Dano nas costas: ${fmtPct(stats.backAttackDmg)}`,
     rx + 22, 192, rw - 44
   );
 
@@ -240,12 +241,12 @@ export async function renderCharacterCard({ char, charState, stats, variant = 's
     await drawItemGrid(ctx, char, charState, rx, rw);
   } else {
     const statItems = [
-      { label: 'Ataque', value: fmtNum(stats.attack) },
+      { label: 'Ataque', value: fmtAttack(stats.attack) },
       { label: 'Defesa', value: fmtNum(stats.defense) },
       { label: 'Chance de Crítico', value: fmtPct(stats.critChance) },
       { label: 'HP', value: fmtNum(stats.hp) },
       { label: 'Dano Crítico', value: fmtPct(stats.critDamage) },
-      { label: 'Ataque Especial', value: fmtNum(stats.specialAttack) },
+      { label: 'Ataque Especial', value: fmtAttack(stats.specialAttack) },
       { label: 'Rec. de MP/AP', value: fmtPct(stats.mpRecovery) },
       { label: 'Resist. Contaminação', value: fmtPct(stats.contaminationResist) },
       { label: 'Dano a Chefes', value: fmtPct(stats.bossDmg) },
